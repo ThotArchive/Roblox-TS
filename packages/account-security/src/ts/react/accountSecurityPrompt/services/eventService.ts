@@ -1,6 +1,6 @@
-import Roblox from 'Roblox';
-import { EVENT_CONSTANTS } from '../app.config';
-import ModalState from '../store/modalState';
+import { sendEventWithTarget, targetTypes } from "@rbx/core-scripts/event-stream";
+import { EVENT_CONSTANTS } from "../app.config";
+import ModalState from "../store/modalState";
 
 /**
  * A class encapsulating the events fired by this web app.
@@ -13,14 +13,14 @@ export class EventServiceDefault {
   }
 
   sendModalStateViewedEvent(state: ModalState): void {
-    Roblox.EventStream.SendEventWithTarget(
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName,
       EVENT_CONSTANTS.context.modalStateViewed,
       {
         promptType: this.promptType,
-        state
+        state,
       },
-      Roblox.EventStream.TargetTypes.WWW
+      targetTypes.WWW,
     );
   }
 }

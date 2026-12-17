@@ -1,5 +1,6 @@
-import React from 'react';
-import { StyledText } from '../types/NotificationTemplateTypes';
+import React from "react";
+import { StyledText } from "../types/NotificationTemplateTypes";
+import type { JSX } from "react";
 
 export const highlightElement = (e: JSX.Element, key: number): JSX.Element => {
   return <b key={key}>{e}</b>;
@@ -13,7 +14,7 @@ type TextSlice = {
 
 const FormatMapping: { [format: string]: (e: JSX.Element, key: number) => JSX.Element } = {
   highlight: highlightElement,
-  warning: highlightElement
+  warning: highlightElement,
 };
 
 // Takes a StyledText object and returns the array of styled JSX elements
@@ -39,7 +40,7 @@ export const formatText = (TextObject: StyledText): Array<JSX.Element> => {
   // set up as segments
   const RenderedTextSlices: Array<TextSlice> = [
     { Position: 0 },
-    { Position: TextObject.text.length }
+    { Position: TextObject.text.length },
   ];
   for (let i = 0; i < TextObject.styledElements.length; i++) {
     const styleSpan = TextObject.styledElements[i]!;
@@ -47,12 +48,12 @@ export const formatText = (TextObject: StyledText): Array<JSX.Element> => {
     RenderedTextSlices.push({
       Position: offset,
       Format: styleSpan.styledElementType!,
-      ReferenceCount: 1
+      ReferenceCount: 1,
     });
     RenderedTextSlices.push({
       Position: offset + styleSpan.length!,
       Format: styleSpan.styledElementType!,
-      ReferenceCount: -1
+      ReferenceCount: -1,
     });
   }
   RenderedTextSlices.sort((a, b) => a.Position - b.Position);

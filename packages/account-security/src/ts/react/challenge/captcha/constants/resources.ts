@@ -1,37 +1,27 @@
-import { CAPTCHA_LANGUAGE_RESOURCES } from '../app.config';
-import { ErrorCode } from '../interface';
+import type { Translator } from "@rbx/www-common/i18n";
+import { ErrorCode } from "../interface";
 
-/**
- * A type adapted from the base type of `translate`, which we use to limit the
- * keys that can be translated.
- */
-type TranslateFunction = (
-  resourceId: typeof CAPTCHA_LANGUAGE_RESOURCES[number],
-  parameters?: Record<string, unknown>
-) => string;
-
-// IMPORTANT: Add resource keys to `app.config.ts` as well.
-export const getResources = (translate: TranslateFunction) =>
+export const getResources = (translate: Translator<"Authentication.Captcha">) =>
   ({
     Action: {
-      PleaseTryAgain: translate('Action.PleaseTryAgain'),
-      Reload: translate('Action.Reload')
+      PleaseTryAgain: translate("Action.PleaseTryAgain"),
+      Reload: translate("Action.Reload"),
     },
     Description: {
-      VerifyingYouAreNotBot: translate('Description.VerifyingYouAreNotBot')
+      VerifyingYouAreNotBot: translate("Description.VerifyingYouAreNotBot"),
     },
     Message: {
       Error: {
-        Default: translate('Message.Error.Default')
-      }
-    }
-  } as const);
+        Default: translate("Message.Error.Default"),
+      },
+    },
+  }) as const;
 
 export type CaptchaResources = ReturnType<typeof getResources>;
 
 export const mapChallengeErrorCodeToResource = (
   resources: CaptchaResources,
-  errorCode: ErrorCode
+  errorCode: ErrorCode,
 ): string => {
   switch (errorCode) {
     default:

@@ -1,17 +1,22 @@
-import { localStorageService } from 'core-roblox-utilities';
-import React, { useEffect, useState } from 'react';
-import { Modal } from 'react-style-guide';
-import { RostileError, Solution } from '../../../../common/request/types/rostile';
-import InlineChallenge from '../../../common/inlineChallenge';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import { FragmentModalHeader, HeaderButtonType } from '../../../common/modalHeader';
-import VisiblePuzzle from '../components/rostileVisiblePuzzle';
-import { challengeIdKey, modalCloseDelay } from '../constants/challengeConfig';
-import { mapRostileErrorToChallengeErrorCode } from '../constants/resources';
-import { AnswerState } from '../constants/types';
-import useRostileContext from '../hooks/useRostileContext';
-import { ErrorCode, PuzzleType } from '../interface';
-import { RostileActionType } from '../store/action';
+import { getItem, setItem } from "@rbx/core-lib/local-storage";
+import React, { useEffect, useState } from "react";
+import { DialogBody } from "@rbx/foundation-ui";
+import { RostileError, Solution } from "../../../../common/request/types/rostile";
+import AccountSecurityDialog from "../../../common/accountSecurityDialog";
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../common/accountSecurityDialogHeader";
+import InlineChallenge from "../../../common/inlineChallenge";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
+import "../../../../../css/challenge/rostile/rostileDialog.css";
+import VisiblePuzzle from "../components/rostileVisiblePuzzle";
+import { challengeIdKey, modalCloseDelay } from "../constants/challengeConfig";
+import { mapRostileErrorToChallengeErrorCode } from "../constants/resources";
+import { AnswerState } from "../constants/types";
+import useRostileContext from "../hooks/useRostileContext";
+import { ErrorCode, PuzzleType } from "../interface";
+import { RostileActionType } from "../store/action";
 
 /**
  * A container element for the Rostile UI.
@@ -27,9 +32,9 @@ const Rostile: React.FC = () => {
       eventService,
       metricsService,
       onChallengeDisplayed,
-      isModalVisible
+      isModalVisible,
     },
-    dispatch
+    dispatch,
   } = useRostileContext();
 
   /*
@@ -48,14 +53,14 @@ const Rostile: React.FC = () => {
 
   const closeModal = () => {
     dispatch({
-      type: RostileActionType.HIDE_MODAL_CHALLENGE
+      type: RostileActionType.HIDE_MODAL_CHALLENGE,
     });
   };
 
   const closeModalAbandon = () => {
     resetChallengeState();
     dispatch({
-      type: RostileActionType.SET_CHALLENGE_ABANDONED
+      type: RostileActionType.SET_CHALLENGE_ABANDONED,
     });
     closeModal();
   };
@@ -73,8 +78,8 @@ const Rostile: React.FC = () => {
           type: RostileActionType.SET_CHALLENGE_INVALIDATED,
           onChallengeInvalidatedData: {
             errorCode: mapRostileErrorToChallengeErrorCode(result.error),
-            errorMessage: resources.Description.VerificationError
-          }
+            errorMessage: resources.Description.VerificationError,
+          },
         });
       } else {
         // CASE: Miscellaneous error. Retry the challenge.
@@ -89,8 +94,8 @@ const Rostile: React.FC = () => {
       dispatch({
         type: RostileActionType.SET_CHALLENGE_COMPLETED,
         onChallengeCompletedData: {
-          redemptionToken: result.value.redemptionToken
-        }
+          redemptionToken: result.value.redemptionToken,
+        },
       });
       setTimeout(() => isModalVisible && closeModal(), modalCloseDelay);
     }
@@ -112,28 +117,26 @@ const Rostile: React.FC = () => {
   useEffect(() => {
     // Check if the component with the same challenge id has been initialized previously.
     // If so then we quit early, if not then we will memoize it in the local storage.
-    const currentChallengeId = localStorageService.getLocalStorage(challengeIdKey) as
-      | string
-      | undefined;
+    const currentChallengeId = getItem(challengeIdKey);
     if (challengeId === currentChallengeId) {
       // eslint-disable-next-line @typescript-eslint/no-empty-function
       return;
     }
-    localStorageService.setLocalStorage(challengeIdKey, challengeId);
+    setItem(challengeIdKey, challengeId);
     eventService.sendChallengeInitializedEvent();
     metricsService.fireChallengeInitializedEvent();
 
     switch (puzzleType) {
       case PuzzleType.VISIBLE:
         dispatch({
-          type: RostileActionType.SHOW_MODAL_CHALLENGE
+          type: RostileActionType.SHOW_MODAL_CHALLENGE,
         });
         onChallengeDisplayed({ displayed: true });
         break;
       case PuzzleType.INVISIBLE:
         handleInvisibleSolve().then(
           () => undefined,
-          () => undefined
+          () => undefined,
         );
         break;
       default:
@@ -141,8 +144,8 @@ const Rostile: React.FC = () => {
           type: RostileActionType.SET_CHALLENGE_INVALIDATED,
           onChallengeInvalidatedData: {
             errorCode: ErrorCode.UNKNOWN,
-            errorMessage: resources.Description.VerificationError
-          }
+            errorMessage: resources.Description.VerificationError,
+          },
         });
         if (isModalVisible) {
           closeModal();
@@ -156,7 +159,7 @@ const Rostile: React.FC = () => {
    */
 
   const getPageContent = () => {
-    const BodyElement = renderInline ? InlineChallengeBody : Modal.Body;
+    const BodyElement = renderInline ? InlineChallengeBody : DialogBody;
 
     switch (puzzleType) {
       case PuzzleType.VISIBLE:
@@ -183,16 +186,17 @@ const Rostile: React.FC = () => {
         answerState !== AnswerState.COMPLETED_ERROR
           ? resources.Description.VerificationHeader
           : resources.Description.VerificationErrorHeader
-      }>
+      }
+    >
       {getPageContent()}
     </InlineChallenge>
   ) : (
-    <Modal
-      className='modal-modern modal-modern-challenge-rostile'
-      show={isModalVisible}
-      onHide={answerState === AnswerState.COMPLETED_ERROR ? closeModal : closeModalAbandon}
-      backdrop='static'>
-      <FragmentModalHeader
+    <AccountSecurityDialog
+      className="challenge-rostile-dialog"
+      open={isModalVisible}
+      onClose={answerState === AnswerState.COMPLETED_ERROR ? closeModal : closeModalAbandon}
+    >
+      <AccountSecurityDialogHeader
         headerText={
           answerState !== AnswerState.COMPLETED_ERROR
             ? resources.Description.VerificationHeader
@@ -208,7 +212,7 @@ const Rostile: React.FC = () => {
         headerInfo={null}
       />
       {getPageContent()}
-    </Modal>
+    </AccountSecurityDialog>
   );
 };
 export default Rostile;

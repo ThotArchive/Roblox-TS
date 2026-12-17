@@ -1,4 +1,4 @@
-import { DAYS_REMAINING_TO_FORCE_RESET_DEFAULT } from '../app.config';
+import { DAYS_REMAINING_TO_FORCE_RESET_DEFAULT } from "../app.config";
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 

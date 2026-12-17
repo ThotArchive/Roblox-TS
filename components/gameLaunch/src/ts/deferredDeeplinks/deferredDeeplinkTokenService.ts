@@ -9,13 +9,42 @@ export type TCreateDeeplinkTokenResponse = {
   expirationTime: string;
 };
 
+export type CreateDeeplinkTokenOptions = {
+  authTicket?: string;
+  btId?: string;
+  downloadSource?: string;
+  launchContext?: string;
+};
+
 const createDeeplinkToken = async (
   experienceAffiliateReferralUrl: string,
+  options: CreateDeeplinkTokenOptions = {},
 ): Promise<string | null> => {
-  const createDeeplinkTokenRequestBody = {
+  const { authTicket, btId, downloadSource, launchContext } = options;
+  const createDeeplinkTokenRequestBody: {
+    linkId: string;
+    group: string;
+    authTicket?: string;
+    btId?: string;
+    downloadSource?: string;
+    launchContext?: string;
+  } = {
     linkId: experienceAffiliateReferralUrl,
     group: deferredDeeplinkGroupName,
   };
+
+  if (authTicket) {
+    createDeeplinkTokenRequestBody.authTicket = authTicket;
+  }
+  if (btId) {
+    createDeeplinkTokenRequestBody.btId = btId;
+  }
+  if (downloadSource) {
+    createDeeplinkTokenRequestBody.downloadSource = downloadSource;
+  }
+  if (launchContext) {
+    createDeeplinkTokenRequestBody.launchContext = launchContext;
+  }
 
   const urlConfig = {
     withCredentials: true,

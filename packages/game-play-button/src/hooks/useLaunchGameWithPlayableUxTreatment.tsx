@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from "react";
+import { fireEvent } from "@rbx/www-common/event-tracker";
 import {
   PlayableUxTreatmentEnum,
   TPlayableUxTreatmentData,
@@ -40,11 +41,14 @@ const useLaunchGameWithPlayableUxTreatment = (
   universeId: string,
   doGameLaunch: () => void,
   pageContext: TPlayButtonPageContext,
+  skipPlayabilityFetch = false,
 ): TLaunchGameWithPlayableUxTreatment => {
   const [isReconfirmModalOpen, setIsReconfirmModalOpen] = useState<boolean>(false);
 
-  const { playabilityStatus, playableUxTreatment, isFetchingPlayability } =
-    usePlayabilityStatus(universeId);
+  const { playabilityStatus, playableUxTreatment, isFetchingPlayability } = usePlayabilityStatus(
+    universeId,
+    !skipPlayabilityFetch,
+  );
 
   const sendUnlockPlayIntent = useCallback(
     (upsellName: string) => {
@@ -54,15 +58,18 @@ const useLaunchGameWithPlayableUxTreatment = (
   );
 
   const doGameLaunchWithPlayableUxTreatment = useCallback(() => {
+    if (skipPlayabilityFetch) {
+      doGameLaunch();
+      return;
+    }
+
     if (isFetchingPlayability) {
       // When we render play buttons with disableLoadingState, we intentionally want to support
       // game launch even when playability status fails or has not resolved to unblock play.
       // Launch game, and log a counter to understand how prevalant this case is.
       doGameLaunch();
 
-      window.EventTracker?.fireEvent(
-        counterEvents.PlayableUxTreatmentPlayabilityStatusStillLoading,
-      );
+      fireEvent(counterEvents.PlayableUxTreatmentPlayabilityStatusStillLoading);
       sendUnlockPlayIntent(unlockPlayIntentConstants.gameLaunchFallbackUpsellName);
       return;
     }
@@ -77,7 +84,7 @@ const useLaunchGameWithPlayableUxTreatment = (
       // Unsupported playableUxTreatment: log counter and proceed with game launch
       doGameLaunch();
 
-      window.EventTracker?.fireEvent(counterEvents.PlayableUxTreatmentUnknownTreatment);
+      fireEvent(counterEvents.PlayableUxTreatmentUnknownTreatment);
       sendUnlockPlayIntent(unlockPlayIntentConstants.gameLaunchFallbackUpsellName);
       return;
     }
@@ -86,7 +93,7 @@ const useLaunchGameWithPlayableUxTreatment = (
       // Malformed treatment data: log counter and proceed with game launch
       doGameLaunch();
 
-      window.EventTracker?.fireEvent(counterEvents.PlayableUxTreatmentMalformedData);
+      fireEvent(counterEvents.PlayableUxTreatmentMalformedData);
       sendUnlockPlayIntent(unlockPlayIntentConstants.gameLaunchFallbackUpsellName);
       return;
     }
@@ -98,6 +105,7 @@ const useLaunchGameWithPlayableUxTreatment = (
     isFetchingPlayability,
     playabilityStatus,
     playableUxTreatment,
+    skipPlayabilityFetch,
     doGameLaunch,
     sendUnlockPlayIntent,
   ]);

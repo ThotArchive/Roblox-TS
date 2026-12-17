@@ -1,4 +1,4 @@
-import { CLIENT_TRIGGER_TRUSTED_FRIENDS_MODAL_EVENT } from '../constants/clientTriggerConstants';
+import { CLIENT_TRIGGER_TRUSTED_FRIENDS_MODAL_EVENT } from "../constants/clientTriggerConstants";
 
 export type TrustedFriendsAcceptModalRequestDetail = {
   userId: number;
@@ -20,8 +20,8 @@ export function requestTrustedFriendsAcceptModal(options: {
             linkTokens: options.linkTokens,
             resolve,
           },
-        }
-      )
+        },
+      ),
     );
   });
 }

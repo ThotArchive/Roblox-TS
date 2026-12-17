@@ -1,6 +1,6 @@
-import Roblox from 'Roblox';
-import { EVENT_CONSTANTS } from '../app.config';
-import { ActionType } from '../interface';
+import { sendEventWithTarget, targetTypes } from "@rbx/core-scripts/event-stream";
+import { EVENT_CONSTANTS } from "../app.config";
+import { ActionType } from "../interface";
 
 /**
  * A class encapsulating the events fired by this web app.
@@ -18,21 +18,21 @@ export class EventServiceDefault {
     isSuccessful: boolean,
     sessionToken: string,
     unifiedCaptchaId: string,
-    providerVersion: string
+    providerVersion: string,
   ): void {
-    const success = isSuccessful ? 'true' : 'false';
-    Roblox.EventStream.SendEventWithTarget(
+    const success = isSuccessful ? "true" : "false";
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName.captcha,
       actionType,
       {
         solveDuration,
         success,
         provider: this.provider,
-        session: sessionToken || '',
-        ucid: unifiedCaptchaId || '',
-        providerVersion
+        session: sessionToken || "",
+        ucid: unifiedCaptchaId || "",
+        providerVersion,
       },
-      Roblox.EventStream.TargetTypes.WWW
+      targetTypes.WWW,
     );
   }
 
@@ -42,20 +42,20 @@ export class EventServiceDefault {
     sessionToken: string | null,
     unifiedCaptchaId: string,
     errorMessage: string | null,
-    providerVersion: string
+    providerVersion: string,
   ): void {
-    Roblox.EventStream.SendEventWithTarget(
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName.captchaInitiated,
       actionType,
       {
         type: captchaInitiatedChallengeType,
         provider: this.provider,
-        ucid: unifiedCaptchaId || '',
-        session: sessionToken || '',
-        message: errorMessage || '',
-        providerVersion
+        ucid: unifiedCaptchaId || "",
+        session: sessionToken || "",
+        message: errorMessage || "",
+        providerVersion,
       },
-      Roblox.EventStream.TargetTypes.WWW
+      targetTypes.WWW,
     );
   }
 }

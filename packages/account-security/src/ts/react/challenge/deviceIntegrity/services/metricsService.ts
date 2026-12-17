@@ -1,7 +1,7 @@
-import EventTimer from '../../../../common/eventTimer';
-import { RequestServiceDefault } from '../../../../common/request';
-import { MetricName } from '../../../../common/request/types/metrics';
-import { FEATURE_NAME, METRICS_CONSTANTS } from '../app.config';
+import EventTimer from "../../../../common/eventTimer";
+import { RequestServiceDefault } from "../../../../common/request";
+import { MetricName } from "../../../../common/request/types/metrics";
+import { FEATURE_NAME, METRICS_CONSTANTS } from "../app.config";
 
 /**
  * A class encapsulating the metrics fired by this web app.
@@ -16,7 +16,7 @@ export class MetricsServiceDefault {
   private requestServiceDefault: RequestServiceDefault;
 
   constructor(appType: string | undefined, requestServiceDefault: RequestServiceDefault) {
-    this.appType = appType || 'unknown';
+    this.appType = appType || "unknown";
     this.requestServiceDefault = requestServiceDefault;
     this.eventTimer = new EventTimer();
     this.challengeSolveTimeSequenceName = `${FEATURE_NAME}_${METRICS_CONSTANTS.sequence.challengeSolveTime}`;
@@ -49,8 +49,8 @@ export class MetricsServiceDefault {
         value: 1,
         labelValues: {
           event_type: `${FEATURE_NAME}_${metricName}`,
-          application_type: this.appType
-        }
+          application_type: this.appType,
+        },
       })
       // Swallow errors if metrics failed to send; this should not be fatal.
       // eslint-disable-next-line @typescript-eslint/no-empty-function
@@ -66,8 +66,8 @@ export class MetricsServiceDefault {
           value: eventTime,
           labelValues: {
             event_type: `${FEATURE_NAME}_${metricName}`,
-            application_type: this.appType
-          }
+            application_type: this.appType,
+          },
         })
         // Swallow errors if metrics failed to send; this should not be fatal.
         // eslint-disable-next-line @typescript-eslint/no-empty-function

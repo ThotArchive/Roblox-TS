@@ -1,14 +1,10 @@
 import { TranslationProvider } from "@rbx/core-scripts/react";
-import ReminderOfNormsProvider from "./hooks/ReminderOfNormsProvider";
-import ReminderOfNormsDialog from "./components/ReminderOfNormsDialog";
-import "./reminderOfNorms.scss";
+import HomepageReminderDialog from "./components/HomepageReminderDialog";
 
 function App(): JSX.Element {
   return (
-    <TranslationProvider config={["Feature.Home"]}>
-      <ReminderOfNormsProvider>
-        <ReminderOfNormsDialog />
-      </ReminderOfNormsProvider>
+    <TranslationProvider config={["Feature.Home", "CommonUI.Controls"]}>
+      <HomepageReminderDialog />
     </TranslationProvider>
   );
 }

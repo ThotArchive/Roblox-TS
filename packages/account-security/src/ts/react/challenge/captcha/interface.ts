@@ -13,28 +13,28 @@
  * Parallels `CaptchaActionType` in the global typings.
  */
 export enum ActionType {
-  Login = 'Login',
-  AppLogin = 'AppLogin',
-  Signup = 'Signup',
-  AppSignup = 'AppSignup',
-  JoinGroup = 'JoinGroup',
-  GroupWallPost = 'GroupWallPost',
-  ResetPassword = 'ResetPassword',
-  ToyCodeRedeem = 'ToyCodeRedeem',
-  GameCardRedeem = 'GameCardRedeem',
-  FollowUser = 'FollowUser',
-  Generic = 'Generic',
-  SupportRequest = 'SupportRequest',
-  AssetComment = 'AssetComment',
-  Marketplace = 'Marketplace',
-  Passive = 'Passive'
+  Login = "Login",
+  AppLogin = "AppLogin",
+  Signup = "Signup",
+  AppSignup = "AppSignup",
+  JoinGroup = "JoinGroup",
+  GroupWallPost = "GroupWallPost",
+  ResetPassword = "ResetPassword",
+  ToyCodeRedeem = "ToyCodeRedeem",
+  GameCardRedeem = "GameCardRedeem",
+  FollowUser = "FollowUser",
+  Generic = "Generic",
+  SupportRequest = "SupportRequest",
+  AssetComment = "AssetComment",
+  Marketplace = "Marketplace",
+  Passive = "Passive",
 }
 
 /**
  * An error code for a captcha challenge.
  */
 export enum ErrorCode {
-  UNKNOWN = 0
+  UNKNOWN = 0,
 }
 
 /*

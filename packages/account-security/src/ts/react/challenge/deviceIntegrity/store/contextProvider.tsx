@@ -1,24 +1,24 @@
 import React, {
   createContext,
-  ReactChild,
+  ReactNode,
   ReactElement,
   useState,
   useReducer,
-  useEffect
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { DeviceIntegrityAction } from './action';
-import { DeviceIntegrityState } from './state';
+  useEffect,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { DeviceIntegrityAction } from "./action";
+import { DeviceIntegrityState } from "./state";
 import {
   OnChallengeCompletedCallback,
   OnChallengeDisplayedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from '../interface';
-import deviceIntegrityStateReducer from './stateReducer';
-import { getResources } from '../constants/resources';
-import { EventService } from '../services/eventService';
-import { MetricsService } from '../services/metricsService';
+  OnModalChallengeAbandonedCallback,
+} from "../interface";
+import deviceIntegrityStateReducer from "./stateReducer";
+import { getResources } from "../constants/resources";
+import { EventService } from "../services/eventService";
+import { MetricsService } from "../services/metricsService";
 
 export type DeviceIntegrityContext = {
   state: DeviceIntegrityState;
@@ -34,12 +34,11 @@ type Props = {
   renderInline: boolean;
   eventService: EventService;
   metricsService: MetricsService;
-  translate: TranslateFunction;
   onChallengeDisplayed: OnChallengeDisplayedCallback;
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 /**
@@ -55,15 +54,15 @@ export const DeviceIntegrityContextProvider = ({
   renderInline,
   eventService,
   metricsService,
-  translate,
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
-  children
+  children,
 }: Props): ReactElement => {
   // We declare these variables as lazy-initialized state variables since they
   // do not need to be re-computed if this component re-renders.
+  const translate = useTranslations("Feature.DeviceIntegrityChallenge");
   const [resources] = useState(() => getResources(translate));
   const [initialState] = useState<DeviceIntegrityState>(() => ({
     // Immutable parameters:
@@ -80,7 +79,7 @@ export const DeviceIntegrityContextProvider = ({
     // Mutable state:
     onChallengeCompletedData: null,
     onChallengeInvalidatedData: null,
-    isModalVisible: false
+    isModalVisible: false,
   }));
 
   // Components will access and mutate state via these variables:
@@ -118,7 +117,7 @@ export const DeviceIntegrityContextProvider = ({
     metricsService,
     state.onChallengeCompletedData,
     state.onChallengeInvalidatedData,
-    onChallengeInvalidated
+    onChallengeInvalidated,
   ]);
 
   return (

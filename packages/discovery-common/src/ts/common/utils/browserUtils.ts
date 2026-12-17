@@ -1,12 +1,9 @@
 import { authenticatedUser } from "@rbx/core-scripts/meta/user";
 import { attachRelativeUrlLocale } from "@rbx/core-scripts/endpoints";
 import { game } from "@rbx/core-scripts/entity-url";
-import {
-  getUrlWithQueries,
-  getAbsoluteUrl,
-  getRelativeUrlWithQueries,
-} from "@rbx/core-scripts/util/url";
-import { formatSeoName } from "@rbx/core-scripts/format/string";
+import { getUrlWithQueries, getAbsoluteUrl } from "@rbx/core-scripts/util/url";
+import { getRelativeUrlWithQueries } from "@rbx/core-scripts/util/query-string";
+import { formatStableSeoName } from "@rbx/core-scripts/format/string";
 import { url } from "../constants/browserConstants";
 import { TSortDetailReferral, TGameDetailReferral } from "../constants/eventStreamConstants";
 import { PageContext } from "../types/pageContext";
@@ -19,21 +16,8 @@ export const buildGameDetailUrl = (
   canonicalUrlPath?: string,
 ): string => {
   const basePath =
-    canonicalUrlPath || `${game.getRelativePath(placeId)}/${formatSeoName(placeName)}`;
+    canonicalUrlPath || `${game.getRelativePath(placeId)}/${formatStableSeoName(placeName)}`;
   return getUrlWithQueries(basePath, eventProperties);
-};
-
-export const buildAddGamePassUrl = (placeId: string): string => {
-  const parsedParams = {
-    selectedPlaceId: placeId,
-    Page: "game-passes",
-  };
-  const addGamePassUrl = getUrlWithQueries("/develop", parsedParams);
-  return addGamePassUrl;
-};
-
-export const buildGamePassDetailUrl = (passId: string, passName: string): string => {
-  return getAbsoluteUrl(`/game-pass/${passId}/${formatSeoName(passName)}`);
 };
 
 export const buildReportAbuseRevampUrl = ({
@@ -112,7 +96,6 @@ export const isElementInWindow = <T extends HTMLElement>(element: T): boolean =>
 export const getHttpReferrer = (): string => document.referrer;
 
 export default {
-  buildAddGamePassUrl,
   buildReportAbuseRevampUrl,
   buildSortDetailUrl,
   buildSortDetailRelativeUrl,

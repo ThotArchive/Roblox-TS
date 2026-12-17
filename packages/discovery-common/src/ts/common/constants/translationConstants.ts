@@ -35,6 +35,8 @@ export const SearchGlobalSearch = {
 
 export const CommonUIMessages = {
   ActionClose: "Action.Close",
+  ActionReturnHome: "Action.ReturnHome",
+  LabelLoading: "Label.Loading",
   ResponseUnexpectedError: "Response.UnexpectedError",
 };
 
@@ -52,8 +54,13 @@ export const FeaturePlacesList = {
 export const FeatureGameDetails = {
   HeadingDescription: "Heading.Description",
   LabelAgeGuidelines: "Label.AgeGuidelines",
+  LabelOfficialBadge: "Label.OfficialBadge",
+  LabelLicensedBadge: "Label.LicensedBadge",
+  TooltipOfficialBadge: "Tooltip.OfficialBadge",
+  TooltipLicensedBadge: "Tooltip.LicensedBadge",
   LabelLearnMore: "Label.LearnMore",
   LabelBy: "Label.By",
+  DescriptionMadeWithBuild: "Description.MadeWithBuild",
   LabelPlaying: "Label.Playing",
   LabelFavorites: "Label.Favorites",
   LabelVisits: "Label.Visits",
@@ -89,6 +96,9 @@ export const FeatureGameDetails = {
   InExperiencePurchase: "Notes.InExperiencePurchase",
   ActionNotInterested: "Action.NotInterested",
   ActionReportAd: "Action.ReportAd",
+  ActionRemoveFromFavorites: "Action.RemoveFromFavorites",
+  MessageRemovedFromFavorites: "Message.RemovedFromFavorites",
+  ActionReport: "Action.Report",
   ActionUndo: "Action.Undo",
   ActionGiveFeedback: "Action.GiveFeedback",
   MessageSuggestLessOften: "Message.SuggestLessOften",
@@ -111,18 +121,14 @@ export const FeatureGameDetails = {
   MessageSponsoredDisclosureU18: "Message.SponsoredDisclosure.U18",
 };
 
+export const FeatureExperienceDetails = {
+  UpdateMaturitySettingModalLabelTitle: "UpdateMaturitySettingModal.Label.Title",
+};
+
 export const FeatureCommunityLinks = {
   HeadingCommunityTitle: "Heading.CommunityTitle",
   DescriptionCommunityDefault: "Description.CommunityDefault",
   LabelViewButton: "Label.ViewButton",
-};
-
-export const FeatureGamePass = {
-  ActionAddPass: "Action.AddPass",
-  HeadingPassesForThisGame: "Heading.PassesForThisGame",
-  LabelBuy: "Label.Buy",
-  LabelOwned: "Label.Owned",
-  LabelNoPasses: "Label.NoPasses",
 };
 
 export const FeatureDeveloperProducts = {
@@ -132,7 +138,6 @@ export const FeatureDeveloperProducts = {
   LoadingDetails: "Heading.LoadingDetails",
   HeadingError: "Heading.Error",
   ErrorTryAgain: "ErrorTryAgain",
-  LabelPendingMessageTooltip: "Label.PendingMessageTooltip",
 };
 
 export const FeatureSduiLandingPage = {
@@ -171,9 +176,9 @@ export default {
   CommonUIControls,
   FeatureGameDetails,
   FeatureGamePage,
-  FeatureGamePass,
   FeaturePlacesList,
   FeatureSduiLandingPage,
   FeatureSocialShare,
   FeatureCommunityLinks,
+  FeatureExperienceDetails,
 };

@@ -1,4 +1,4 @@
-import $ from "jquery";
+/// <reference types="jquery" />
 import { getDeviceMeta } from "@rbx/core-scripts/meta/device";
 import { sendEventWithTarget } from "../../event-stream";
 
@@ -17,8 +17,11 @@ export const startDesktopAndMobileWebChat = ({ userId }: { userId: number | stri
       window.location.href = `roblox://navigation/chat?userId=${userId}&entryPoint=AppShellWebView`;
     } else if (deviceType?.isUniversalApp) {
       window.location.href = `roblox://navigation/chat?userId=${userId}&entryPoint=AppShellWebView`;
+    } else if ("jQuery" in window) {
+      // Legacy listeners read userId from jQuery's extra args.
+      jQuery(document).triggerHandler("Roblox.Chat.StartChat", { userId });
     } else {
-      $(document).triggerHandler("Roblox.Chat.StartChat", { userId });
+      document.dispatchEvent(new CustomEvent("Roblox.Chat.StartChat", { detail: { userId } }));
     }
     sendEventWithTarget("startChatByUser", "click", { userId });
   } else {

@@ -1,10 +1,10 @@
-import { mapChallengeErrorCodeToResource } from '../constants/resources';
-import { PhoneVerificationAction, PhoneVerificationActionType } from './action';
-import { PhoneVerificationState } from './state';
+import { mapChallengeErrorCodeToResource } from "../constants/resources";
+import { PhoneVerificationAction, PhoneVerificationActionType } from "./action";
+import { PhoneVerificationState } from "./state";
 
 const phoneVerificationStateReducer = (
   oldState: PhoneVerificationState,
-  action: PhoneVerificationAction
+  action: PhoneVerificationAction,
 ): PhoneVerificationState => {
   const newState = { ...oldState };
   switch (action.type) {
@@ -15,7 +15,7 @@ const phoneVerificationStateReducer = (
     case PhoneVerificationActionType.SET_CHALLENGE_INVALIDATED:
       newState.onChallengeInvalidatedData = {
         errorCode: action.errorCode,
-        errorMessage: mapChallengeErrorCodeToResource(oldState.resources, action.errorCode)
+        errorMessage: mapChallengeErrorCodeToResource(oldState.resources, action.errorCode),
       };
       newState.isModalVisible = false;
       return newState;

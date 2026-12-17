@@ -1,5 +1,6 @@
-import React from 'react';
-import useTwoStepVerificationContext from '../hooks/useTwoStepVerificationContext';
+import React from "react";
+import { Checkbox } from "@rbx/foundation-ui";
+import useTwoStepVerificationContext from "../hooks/useTwoStepVerificationContext";
 
 type Props = {
   disabled: boolean;
@@ -16,28 +17,26 @@ const RememberDeviceCheckBox: React.FC<Props> = ({
   disabled,
   rememberDevice,
   setRememberDevice,
-  className
+  className,
 }: Props) => {
   const {
-    state: { resources }
+    state: { resources },
   } = useTwoStepVerificationContext();
 
-  const onCheckBoxChanged = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setRememberDevice(event.target.checked);
-  };
-
   return (
-    <p className={className}>
-      <input
-        id='remember-device'
-        type='checkbox'
-        onChange={onCheckBoxChanged}
-        checked={rememberDevice}
-        disabled={disabled}
-        tabIndex={0}
-      />{' '}
-      <label htmlFor='remember-device'>{resources.Label.TrustThisDevice}</label>
-    </p>
+    <div
+      className={`challenge-checkbox flex justify-center ${className ?? ""}`}
+      data-testid="remember-device-checkbox"
+    >
+      <Checkbox
+        size="Large"
+        placement="Start"
+        label={resources.Label.TrustThisDevice}
+        isChecked={rememberDevice}
+        isDisabled={disabled}
+        onCheckedChange={isChecked => setRememberDevice(isChecked === true)}
+      />
+    </div>
   );
 };
 

@@ -1,7 +1,8 @@
+import type { EmittablePageName } from "@rbx/page-names";
+
 /*
- * Internal page names are defined in PageNameProvider.cs in the Website (www).
- * If you want to use specific page names, please add here.
- * We are trying to maintain only page names front-end code needs instead of adding them all.
+ * Internal page names are listed in @rbx/page-names (workspace/packages/page-names). This enum keeps
+ * the ones the legacy `pageName` global exposes; tests/pageName.test.ts checks each is in the list.
  */
 export enum PageNames {
   RollerCoaster = "RollerCoaster",
@@ -24,7 +25,7 @@ export class PageNameProvider {
     return PageNameProvider.internalPageName;
   }
 
-  static setInternalPageName(pageName: string): void {
+  static setInternalPageName(pageName: EmittablePageName): void {
     const metaTag = document.querySelector<HTMLMetaElement>('meta[name="page-meta"]');
     if (metaTag?.dataset.internalPageName != null) {
       metaTag.dataset.internalPageName = pageName;

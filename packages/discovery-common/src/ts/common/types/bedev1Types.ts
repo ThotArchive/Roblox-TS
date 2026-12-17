@@ -7,14 +7,6 @@ export enum TPageType {
   Games = "Games",
 }
 
-export enum TContentType {
-  Games = "Games",
-}
-
-export enum TTreatmentType {
-  Carousel = "Carousel",
-}
-
 export enum TMetainfoValue {
   Invalid = "Invalid",
   HasLootBoxes = "HasLootBoxes",
@@ -35,31 +27,6 @@ export enum TPaginationMethod {
   Scroll = "Scroll",
   Button = "Button",
 }
-
-export type TGamePassesResponse = {
-  data: TGamePass[];
-};
-
-export type TGamePass = {
-  id: number;
-  name: string;
-  displayName: string;
-  productId: number;
-  price: number;
-  sellerName: string;
-  sellerId: number;
-  isOwned: boolean;
-};
-
-export type TSort = {
-  token: string;
-  name: string;
-  displayName: string;
-  gameSetTargetId?: number;
-  gameSetTypeId: number;
-  contextCountryRegionId: number;
-  tokenExpiryInSeconds: number;
-};
 
 export type TMetaData = {
   suggestedKeyword?: string;
@@ -91,20 +58,31 @@ export type TMediaLayoutData = {
 
 export enum TLayoutComponentType {
   TextLabel = "TextLabel",
+  RatingWithGenre = "RatingWithGenre",
 }
+
+type TGameTileFooterAnalytics = {
+  textLiteral?: string;
+  locKey?: string;
+};
 
 export type TGameTileTextFooter = {
   type: TLayoutComponentType.TextLabel;
   text: {
     textLiteral: string;
   };
-  analytics?: {
-    textLiteral?: string;
-    locKey?: string;
-  };
+  analytics?: TGameTileFooterAnalytics;
 };
 
-type TGameTileFooter = TGameTileTextFooter;
+export type TGameTileRatingWithGenreFooter = {
+  type: TLayoutComponentType.RatingWithGenre;
+  genre: {
+    textLiteral: string;
+  };
+  analytics?: TGameTileFooterAnalytics;
+};
+
+type TGameTileFooter = TGameTileTextFooter | TGameTileRatingWithGenreFooter;
 
 export type TGameTilePillComponent = {
   types: string[];
@@ -242,25 +220,6 @@ export type TRating = {
   RatingProviderUrl: string;
 };
 
-// GetOmniRecommendations
-export type TOmniRecommendation = {
-  ContentType: TContentType.Games;
-  ContentId: number;
-};
-
-export type TOmniRecommendationSort = {
-  Topic: string;
-  TopicId: number;
-  TreatmentType: TTreatmentType;
-  RecommendationList: TOmniRecommendation[];
-};
-
-export type TGetOmniRecommendationsMetadataResponse = {
-  ContentMetadata: {
-    [TContentType.Games]: Record<number, TGameData>;
-  };
-};
-
 export type TRefundPolicy = {
   policyText: string;
   learnMoreBaseUrl?: string;
@@ -323,9 +282,16 @@ export type TGetGameDetails = {
   sourceName?: string;
   sourceDescription?: string;
   licenseDescription?: string;
+  /** Official brand license, from games hydration. */
+  isOfficiallyLicensed?: boolean;
+  /** Community (third-party) brand license, from games hydration. */
+  isCommunityLicensed?: boolean;
   refundLink?: string;
   localizedFiatPrice?: string;
   refundPolicy?: TRefundPolicy;
+  isContentRestricted?: boolean;
+  /** Studio creation source (e.g. "build" for Build experiences). */
+  creationSource?: string;
 };
 
 // GetFriends

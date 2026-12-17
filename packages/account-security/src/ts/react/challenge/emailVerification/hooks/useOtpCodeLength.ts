@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { getMetadata } from '../../../../common/request/apis/otp';
-import * as Otp from '../../../../common/request/types/otp';
+import { useEffect, useState } from "react";
+import { getMetadata } from "../../../../common/request/apis/otp";
+import * as Otp from "../../../../common/request/types/otp";
 
 export const useOtpCodeLength = (): number => {
   // Default to a sensible value.

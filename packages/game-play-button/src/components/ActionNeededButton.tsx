@@ -1,38 +1,43 @@
 import React from "react";
-import { Button } from "@rbx/core-ui/legacy/react-style-guide";
-import { TranslateFunction, withTranslations } from "@rbx/core-scripts/legacy/react-utilities";
+import classNames from "classnames";
+import { Button } from "@rbx/foundation-ui";
 import playButtonConstants from "../constants/playButtonConstants";
-import { translations } from "../constants/translations";
+import { usePlayButtonTranslate } from "../hooks/usePlayButtonTranslate";
+import {
+  buttonWidths,
+  fuiButtonStyle,
+  fullWidthClassName,
+  TButtonWidth,
+} from "../constants/buttonWidths";
 
 const { playButtonTextTranslationMap } = playButtonConstants;
 
-type ValueOf<T> = T[keyof T];
-
 export type TActionNeededProps = {
   onButtonClick: (e: React.MouseEvent) => void;
-  buttonWidth?: ValueOf<typeof Button.widths>;
+  buttonWidth?: TButtonWidth;
   buttonClassName?: string;
 };
 
 const ActionNeededButton = ({
   onButtonClick,
-  buttonWidth = Button.widths.full,
-  buttonClassName = "btn-common-play-game-action-needed-lg",
-  translate,
-}: TActionNeededProps & {
-  translate: TranslateFunction;
-}) => (
-  <React.Fragment>
-    <Button
-      data-testid="play-action-needed-button"
-      width={buttonWidth}
-      className={buttonClassName}
-      onClick={onButtonClick}
-    >
-      {translate(playButtonTextTranslationMap.Unlock)}
-    </Button>
-    <div id="access-management-upsell-container-v1" />
-  </React.Fragment>
-);
+  buttonWidth = buttonWidths.full,
+  buttonClassName = "game-play-button-action-needed-lg",
+}: TActionNeededProps) => {
+  const translate = usePlayButtonTranslate();
+  return (
+    <React.Fragment>
+      <Button
+        data-testid="play-action-needed-button"
+        variant="Emphasis"
+        style={fuiButtonStyle}
+        className={classNames(fullWidthClassName(buttonWidth), buttonClassName)}
+        onClick={onButtonClick}
+      >
+        {translate(playButtonTextTranslationMap.Unlock)}
+      </Button>
+      <div id="access-management-upsell-container-v1" />
+    </React.Fragment>
+  );
+};
 
-export default withTranslations<TActionNeededProps>(ActionNeededButton, translations);
+export default ActionNeededButton;

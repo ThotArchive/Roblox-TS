@@ -1,34 +1,30 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import classNames from "classnames";
-import { Modal, Link } from "@rbx/core-ui";
-import {
-  TranslateFunction,
-  WithTranslationsProps,
-  withTranslations,
-} from "@rbx/core-scripts/react";
-import {
-  Thumbnail2d,
-  ThumbnailTypes,
-  ThumbnailFormat,
-  ThumbnailGameIconSize,
-  ThumbnailAvatarHeadshotSize,
-} from "@rbx/thumbnails";
+import { Button } from "@rbx/foundation-ui";
+import type { TranslateFunction, WithTranslationsProps } from "@rbx/core-scripts/react";
+import { Thumbnail2d, ThumbnailGameIconSize } from "@rbx/thumbnail-common";
 import parsingUtils, { GAME_STATS_PLACEHOLDER_STRING } from "../utils/parsingUtils";
 import browserUtils from "../utils/browserUtils";
 import { common, homePage } from "../constants/configConstants";
-import { CommonGameSorts, FeatureGamePage } from "../constants/translationConstants";
-import { TGameDetailReferral } from "../constants/eventStreamConstants";
+import {
+  CommonGameSorts,
+  FeatureGameDetails,
+  FeatureGamePage,
+} from "../constants/translationConstants";
+import { GameTileHiddenActionType, TGameDetailReferral } from "../constants/eventStreamConstants";
+import { GameTileHiddenReason } from "../types/gameTileHiddenReason";
+import useGameTileHiddenAction from "../hooks/useGameTileHiddenAction";
 import {
   TGameData,
   TGetPlaceDetails,
   TGetFriendsResponse,
+  TGameTileRatingWithGenreFooter,
   TGameTileTextFooter,
 } from "../types/bedev1Types";
 import { TComponentType, TTreatmentType } from "../types/bedev2Types";
 // @ts-expect-error TODO: old, migrated code.
 import PlayerInteractionModal from "../../../js/gamePlayers/containers/PlayerInteractionModal";
-import placesListTranslationConfig from "../../homePage/translation.config";
-import "../../../css/common/_gameTiles.scss";
+import "../../../css/common/gameTiles.css";
 import { PageContext } from "../types/pageContext";
 import GamesInfoTooltip from "./GamesInfoTooltip";
 import {
@@ -39,6 +35,8 @@ import {
 } from "../constants/tileDisplayConfigConstants";
 import useGetGameLayoutData from "../hooks/useGetGameLayoutData";
 import GameTileOverlayPill from "./GameTileOverlayPill";
+
+export { GameTileHiddenReason };
 
 const gameIconSize = 32;
 const gameIconOverlap = 10;
@@ -72,8 +70,8 @@ export const GameTileBase = ({
   const gameLayoutData = useGetGameLayoutData(gameData, topicId);
 
   return (
-    <Link
-      url={browserUtils.buildGameDetailUrl(
+    <a
+      href={browserUtils.buildGameDetailUrl(
         gameData.placeId,
         gameData.name,
         buildEventProperties(gameData, id),
@@ -87,14 +85,16 @@ export const GameTileBase = ({
       <GameTileOverlayPill gameLayoutData={gameLayoutData} isFocused={!!isFocused} />
       <div className="game-card-thumb-container">
         <Thumbnail2d
-          type={ThumbnailTypes.gameIcon}
+          type="GameIcon"
           size={iconSize}
           targetId={gameData.universeId}
           // The Games Page relies on staticly defined heights for the thumbnail
           // so it needs to use "game-card-thumb" whereas other pages rely on
           // the height being filled
-          containerClass={page === PageContext.GamesPage ? "game-card-thumb" : "game-tile-thumb"}
-          format={ThumbnailFormat.jpeg}
+          containerClassName={
+            page === PageContext.GamesPage ? "game-card-thumb" : "game-tile-thumb"
+          }
+          format="jpeg"
           altName={gameData.name}
         />
       </div>
@@ -103,7 +103,7 @@ export const GameTileBase = ({
         {gameData.name}
       </div>
       {children}
-    </Link>
+    </a>
   );
 };
 
@@ -187,6 +187,28 @@ export const GameTileTextFooter = ({
   );
 };
 
+export const GameTileRatingWithGenreFooter = ({
+  footerData,
+  totalDownVotes,
+  totalUpVotes,
+}: {
+  footerData: TGameTileRatingWithGenreFooter;
+  totalUpVotes: number | undefined;
+  totalDownVotes: number | undefined;
+}): JSX.Element => {
+  const votes = parsingUtils.getVotePercentageValue(totalUpVotes, totalDownVotes);
+  const voteDisplayValue = votes?.toString() ?? GAME_STATS_PLACEHOLDER_STRING;
+
+  return (
+    <div className="game-card-info" data-testid="game-tile-stats-rating-with-genre">
+      <span className="info-label icon-votes-gray" />
+      <span className="info-label text-label-with-icon">
+        {`${voteDisplayValue}% \u2022 ${footerData.genre.textLiteral}`}
+      </span>
+    </div>
+  );
+};
+
 export const GameTileIconWithTextFooter = ({
   iconClassName,
   text,
@@ -236,15 +258,55 @@ export const GameTileSponsoredFooter = ({
   );
 };
 
+export const GameTileHiddenTileMessage = ({ message }: { message: string }): JSX.Element => (
+  <span className="text-body-medium">{message}</span>
+);
+
+export const GameTileUndoButton = ({
+  translate,
+  onUndo,
+  className,
+  universeId,
+  topicId,
+  page,
+  hiddenReason,
+}: {
+  translate: WithTranslationsProps["translate"];
+  onUndo?: () => void;
+  className?: string;
+  universeId: number;
+  topicId?: string;
+  page?: PageContext;
+  hiddenReason?: GameTileHiddenReason;
+}): JSX.Element => {
+  const sendGameTileHiddenAction = useGameTileHiddenAction(universeId, topicId, page);
+
+  const handleClick = useCallback(
+    (e: React.MouseEvent) => {
+      // Undo button shouldn't fire click events for the whole tile
+      e.stopPropagation();
+      sendGameTileHiddenAction(GameTileHiddenActionType.GameTileHiddenUndone, hiddenReason);
+      onUndo?.();
+    },
+    [sendGameTileHiddenAction, hiddenReason, onUndo],
+  );
+
+  return (
+    <Button className={className} variant="Standard" size="XSmall" onClick={handleClick}>
+      {translate(FeatureGameDetails.ActionUndo, undefined, "Undo")}
+    </Button>
+  );
+};
+
 const GameTileAvatarThumbnail = ({ user }: { user: TGetFriendsResponse }): JSX.Element => {
   return (
     <Thumbnail2d
-      type={ThumbnailTypes.avatarHeadshot}
-      size={ThumbnailAvatarHeadshotSize.size48}
+      type="AvatarHeadShot"
+      size="48x48"
       targetId={user.id}
-      containerClass="avatar avatar-headshot avatar-headshot-xs"
+      containerClassName="avatar avatar-headshot avatar-headshot-xs"
       imgClassName="avatar-card-image"
-      format={ThumbnailFormat.webp}
+      format="webp"
       altName={user.displayName}
     />
   );
@@ -421,31 +483,22 @@ type TShimmedPlayerInteractionModalComponentProps = {
   game: TGetPlaceDetails;
 };
 
-export const ShimmedPlayerInteractionModalComponent = ({
+export const ShimmedPlayerInteractionModal = ({
   show,
   onHide,
   friendsDataInGame,
   game,
-  translate,
-}: TShimmedPlayerInteractionModalComponentProps & WithTranslationsProps): JSX.Element => (
-  <Modal show={show} onHide={onHide} size="lg">
-    <PlayerInteractionModal
-      friendsData={friendsDataInGame.map(friend => {
-        return { ...friend, nameForDisplay: friend.displayName };
-      })}
-      friendsInGame={friendsDataInGame.map(friend => friend.id)}
-      game={game}
-      dismissModal={onHide}
-      translate={translate}
-    />
-  </Modal>
+}: TShimmedPlayerInteractionModalComponentProps): JSX.Element => (
+  <PlayerInteractionModal
+    show={show}
+    onHide={onHide}
+    friendsData={friendsDataInGame.map(friend => {
+      return { ...friend, nameForDisplay: friend.displayName };
+    })}
+    friendsInGame={friendsDataInGame.map(friend => friend.id)}
+    game={game}
+  />
 );
-
-export const ShimmedPlayerInteractionModal =
-  withTranslations<TShimmedPlayerInteractionModalComponentProps>(
-    ShimmedPlayerInteractionModalComponent,
-    placesListTranslationConfig,
-  );
 
 export const getNumCarouselTiles = (
   page: PageContext.HomePage | PageContext.GamesPage | PageContext.SearchLandingPage,

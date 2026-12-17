@@ -1,18 +1,16 @@
-import React from 'react';
-import { withTranslations, WithTranslationsProps } from 'react-utilities';
-import { RequestService } from '../../../common/request';
-import { TRANSLATION_CONFIG } from './app.config';
-import Rostile from './containers/rostile';
+import React from "react";
+import { RequestService } from "../../../common/request";
+import Rostile from "./containers/rostile";
 import {
   OnChallengeDisplayedCallback,
   OnChallengeCompletedCallback,
   OnChallengeInvalidatedCallback,
   OnModalChallengeAbandonedCallback,
-  PuzzleType
-} from './interface';
-import { EventService } from './services/eventService';
-import { MetricsService } from './services/metricsService';
-import { RostileContextProvider } from './store/contextProvider';
+  PuzzleType,
+} from "./interface";
+import { EventService } from "./services/eventService";
+import { MetricsService } from "./services/metricsService";
+import { RostileContextProvider } from "./store/contextProvider";
 
 type Props = {
   challengeId: string;
@@ -25,7 +23,7 @@ type Props = {
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-} & WithTranslationsProps;
+};
 
 const App: React.FC<Props> = ({
   challengeId,
@@ -34,11 +32,10 @@ const App: React.FC<Props> = ({
   eventService,
   metricsService,
   requestService,
-  translate,
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
-  onModalChallengeAbandoned
+  onModalChallengeAbandoned,
 }: Props) => {
   return (
     <RostileContextProvider
@@ -48,14 +45,14 @@ const App: React.FC<Props> = ({
       eventService={eventService}
       metricsService={metricsService}
       requestService={requestService}
-      translate={translate}
       onChallengeDisplayed={onChallengeDisplayed}
       onChallengeCompleted={onChallengeCompleted}
       onChallengeInvalidated={onChallengeInvalidated}
-      onModalChallengeAbandoned={onModalChallengeAbandoned}>
+      onModalChallengeAbandoned={onModalChallengeAbandoned}
+    >
       <Rostile />
     </RostileContextProvider>
   );
 };
 
-export default withTranslations(App, TRANSLATION_CONFIG);
+export default App;

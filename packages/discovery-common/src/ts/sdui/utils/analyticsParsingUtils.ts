@@ -1,12 +1,7 @@
 import { EventContext, SessionInfo, parseEventParams } from "@rbx/unified-logging";
 import { sendEvent } from "@rbx/core-scripts/event-stream";
 import { PageContext } from "../../common/types/pageContext";
-import {
-  TAnalyticsContext,
-  TAnalyticsData,
-  TSduiContext,
-  TSduiPageContext,
-} from "../system/SduiTypes";
+import { TAnalyticsContext, TAnalyticsData, TSduiPageContext } from "../system/SduiTypes";
 import logSduiError, { SduiErrorNames } from "./logSduiError";
 
 /**
@@ -28,27 +23,7 @@ export const parseStringField = (
   return defaultValue;
 };
 
-/**
- * Parse a number field from a string, number, or boolean input.
- * Returns the default value if the input is not a valid number or undefined.
- */
-export const parseMaybeStringNumberField = (
-  input: string | number | boolean | undefined,
-  defaultValue: number,
-): number => {
-  if (typeof input === "number") {
-    return input;
-  }
-
-  if (typeof input === "string") {
-    const parsed = parseInt(input, 10);
-    if (!Number.isNaN(parsed)) {
-      return parsed;
-    }
-  }
-
-  return defaultValue;
-};
+export { parseMaybeStringNumberField } from "../../common/utils/parseMaybeStringNumberField";
 
 /**
  * Parse a boolean field from a string, number, or boolean input.
@@ -59,6 +34,10 @@ export const parseBooleanField = (
   defaultValue: boolean,
   pageContext: TSduiPageContext,
 ): boolean => {
+  if (input === undefined) {
+    return defaultValue;
+  }
+
   if (typeof input === "boolean") {
     return input;
   }
@@ -152,27 +131,35 @@ export const filterInvalidEventParams = (
 
 type TPageSessionAnalyticsData = {
   [SessionInfo.HomePageSessionInfo]?: string;
+  [SessionInfo.GameSearchSessionInfo]?: string;
   [SessionInfo.DiscoverPageSessionInfo]?: string;
   [SessionInfo.SpotlightPageSessionInfo]?: string;
+  [SessionInfo.PreAuthLandingPageSessionInfo]?: string;
 };
 
 export const getSessionInfoKey = (
   pageContext: TSduiPageContext,
 ):
   | SessionInfo.HomePageSessionInfo
+  | SessionInfo.GameSearchSessionInfo
   | SessionInfo.DiscoverPageSessionInfo
   | SessionInfo.SpotlightPageSessionInfo
+  | SessionInfo.PreAuthLandingPageSessionInfo
   | null => {
   const currentPage = pageContext.pageName;
   switch (currentPage) {
     case PageContext.HomePage:
       return SessionInfo.HomePageSessionInfo;
+    case PageContext.SearchPage:
+      return SessionInfo.GameSearchSessionInfo;
     case PageContext.GamesPage:
-      return SessionInfo.DiscoverPageSessionInfo;
     case PageContext.SongListPage:
+    case PageContext.SortDetailPageDiscover:
       return SessionInfo.DiscoverPageSessionInfo;
     case PageContext.SpotlightPage:
       return SessionInfo.SpotlightPageSessionInfo;
+    case PageContext.PreAuthLandingPage:
+      return SessionInfo.PreAuthLandingPageSessionInfo;
     default:
       logSduiError(
         SduiErrorNames.SessionInfoKeyNotFound,
@@ -187,17 +174,17 @@ export const getSessionInfoKey = (
 
 export const buildSessionAnalyticsData = (
   pageSessionInfo: string,
-  sduiContext: TSduiContext,
+  pageContext: TSduiPageContext,
 ): TPageSessionAnalyticsData => {
-  const currentPage = sduiContext.pageContext.pageName;
-  const sessionInfoKey = getSessionInfoKey(sduiContext.pageContext);
+  const currentPage = pageContext.pageName;
+  const sessionInfoKey = getSessionInfoKey(pageContext);
   if (!sessionInfoKey) {
     logSduiError(
       SduiErrorNames.InvalidPageForSessionAnalytics,
       `Invalid page context for session analytics: ${
         currentPage ? JSON.stringify(currentPage) : "undefined"
       } with session info: ${pageSessionInfo}`,
-      sduiContext.pageContext,
+      pageContext,
     );
     return {};
   }
@@ -214,7 +201,10 @@ export const getEventContext = (pageContext: TSduiPageContext): EventContext | n
   switch (currentPage) {
     case PageContext.HomePage:
       return EventContext.Home;
+    case PageContext.SearchPage:
+      return EventContext.SearchPage;
     case PageContext.GamesPage:
+    case PageContext.SortDetailPageDiscover:
       return EventContext.Games;
     case PageContext.SpotlightPage:
       return EventContext.Spotlight;
@@ -222,6 +212,8 @@ export const getEventContext = (pageContext: TSduiPageContext): EventContext | n
       return EventContext.SongList;
     case PageContext.GameDetailPage:
       return EventContext.GameDetail;
+    case PageContext.PreAuthLandingPage:
+      return EventContext.PreAuthLanding;
     default:
       // direct logging to event stream to avoid recursive calls on
       // getEventContext <-> logSduiError <-> getEventContext

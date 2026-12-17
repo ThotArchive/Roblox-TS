@@ -1,26 +1,43 @@
-import { GameLauncher } from "@rbx/core-scripts/legacy/Roblox";
+import { UrlSearchParams } from "@rbx/core-lib/url";
 import environmentUrls from "@rbx/environment-urls";
+import { getAbsoluteUrl } from "@rbx/core-scripts/endpoints";
 import "@rbx/core-scripts/global";
+import { JoinDataProperties, buildPlayGameProperties } from "@rbx/core-scripts/game";
 import {
-  JoinDataProperties,
-  launchGame as launchPlayGame,
-  buildPlayGameProperties,
-} from "@rbx/core-scripts/game";
-import { eventStreamService } from "@rbx/core-scripts/legacy/core-roblox-utilities";
-import * as urlService from "@rbx/core-scripts/util/url";
-import { uuidService } from "@rbx/core-scripts/legacy/core-utilities";
+  eventTypes,
+  sendEvent,
+  sendEventWithTarget,
+  targetTypes,
+} from "@rbx/core-scripts/event-stream";
+import { composeQueryString } from "@rbx/core-scripts/util/url";
+import { generateRandomUuid } from "@rbx/core-lib/uuid";
+import { getDeviceMeta, isIos13Ipad } from "@rbx/core-scripts/meta/device";
+import { fireEvent } from "@rbx/www-common/event-tracker";
 import {
-  deviceMeta as DeviceMeta,
-  jsClientDeviceIdentifier,
-} from "@rbx/core-scripts/legacy/header-scripts";
-import playButtonConstants from "../constants/playButtonConstants";
+  showAvatarVideoOptInOverlay,
+  showVoiceOptInOverlay,
+  startVerificationFlow as startIdentityVerificationFlow,
+} from "@rbx/www-common/identity-verification";
+import { isJoinAttemptIdEnabled, launchPlayGame } from "./gameLauncher";
+import { getStartAccessManagementUpsell } from "./accessManagementUpsell";
 import { PlayabilityStatus } from "../constants/playabilityStatus";
 import {
   TAppsFlyerReferralProperties,
   TPlayabilityStatus,
   TPlayabilityStatusWithUnplayableError,
   type TPlayButtonPageContext,
+  type TPrivatePlaytestInfo,
 } from "../types/playButtonTypes";
+import playButtonConstants, {
+  playGameClickedEventContext,
+  playOnWebActionType,
+} from "../constants/playButtonConstants";
+
+export const PlaytestUnlockUpsellType = {
+  AgeVerification: "AgeVerification",
+  UpdatePlaytestSettings: "UpdatePlaytestSettings",
+  AddTrustedFriend: "AddTrustedFriend",
+} as const;
 
 const {
   unlockPlayIntentConstants,
@@ -28,6 +45,8 @@ const {
   ageCheckUpsellFeatureName,
   ageCheckUpsellNamespace,
   counterEvents,
+  mobileWebSignupEntryParameter,
+  mobileWebSignupEntryValue,
 } = playButtonConstants;
 
 type TEventProperties = Record<string, string | number | undefined>;
@@ -37,14 +56,13 @@ type TJoinAttemptProperties = {
 };
 
 function getJoinAttemptProperties(eventProperties: TEventProperties): TJoinAttemptProperties {
-  if (!GameLauncher?.isJoinAttemptIdEnabled()) {
+  if (!isJoinAttemptIdEnabled()) {
     return {};
   }
 
   const { joinAttemptOrigin } = eventProperties;
   let { joinAttemptId } = eventProperties;
-  joinAttemptId =
-    typeof joinAttemptId === "string" ? joinAttemptId : uuidService.generateRandomUuid();
+  joinAttemptId = typeof joinAttemptId === "string" ? joinAttemptId : generateRandomUuid();
   return { joinAttemptId, joinAttemptOrigin };
 }
 
@@ -52,30 +70,42 @@ function sendPlayGameClickedEvent(
   eventProperties: TEventProperties,
   placeId: string,
   joinDataProperties: JoinDataProperties,
+  actionType?: string,
+  context = playGameClickedEventContext,
 ): TEventProperties {
-  const mergedProperties = {
+  const {
+    getPlayOnWeb: _getPlayOnWeb,
+    offersDownload: _offersDownload,
+    ...joinDataEventProperties
+  } = joinDataProperties;
+  const mergedProperties: TEventProperties = {
     placeId,
     ...eventProperties,
     ...getJoinAttemptProperties(eventProperties),
-    ...joinDataProperties,
+    ...joinDataEventProperties,
+    ...(actionType == null ? {} : { actionType }),
   };
 
-  eventStreamService.sendEventWithTarget("playGameClicked", "click", mergedProperties);
+  sendEventWithTarget("playGameClicked", context, mergedProperties);
 
   return mergedProperties;
 }
 
-function getEncodedUniversalLink(placeId: string, eventProperties: TEventProperties = {}): string {
-  let universalLink = `${environmentUrls.websiteUrl}/games/start?placeid=${placeId}`;
+function getJoinQueryString(
+  eventProperties: TEventProperties,
+  isEarlyTesting = false,
+  showedMaturityRating = false,
+): string {
+  let joinQueryString = "";
 
-  if (GameLauncher?.isJoinAttemptIdEnabled()) {
+  if (isJoinAttemptIdEnabled()) {
     const { joinAttemptId, joinAttemptOrigin } = getJoinAttemptProperties(eventProperties);
 
     if (typeof joinAttemptId === "string" && joinAttemptId.length > 0) {
-      universalLink += `&joinAttemptId=${joinAttemptId}`;
+      joinQueryString += `&joinAttemptId=${joinAttemptId}`;
 
       if (typeof joinAttemptOrigin === "string" && joinAttemptOrigin.length > 0) {
-        universalLink += `&joinAttemptOrigin=${joinAttemptOrigin}`;
+        joinQueryString += `&joinAttemptOrigin=${joinAttemptOrigin}`;
       }
     }
   }
@@ -83,13 +113,43 @@ function getEncodedUniversalLink(placeId: string, eventProperties: TEventPropert
   // append join data
   const { launchData, eventId } = eventProperties;
   if (typeof launchData === "string" && launchData.length > 0) {
-    universalLink += `&launchData=${launchData}`;
+    joinQueryString += `&launchData=${launchData}`;
   }
   if (typeof eventId === "string" && eventId.length > 0) {
-    universalLink += `&eventId=${eventId}`;
+    joinQueryString += `&eventId=${eventId}`;
+  }
+  if (isEarlyTesting) {
+    joinQueryString += "&isEarlyTesting=true";
+  }
+  if (showedMaturityRating) {
+    joinQueryString += "&showedMaturityRating=true";
   }
 
-  return encodeURIComponent(universalLink);
+  return joinQueryString;
+}
+
+function getEncodedUniversalLink(
+  placeId: string,
+  eventProperties: TEventProperties = {},
+  isEarlyTesting = false,
+  showedMaturityRating = false,
+): string {
+  return encodeURIComponent(
+    `${environmentUrls.websiteUrl}/games/start?placeid=${placeId}${getJoinQueryString(eventProperties, isEarlyTesting, showedMaturityRating)}`,
+  );
+}
+
+// af_dp must be a custom scheme: browsers without Universal Link support (e.g. iOS Chrome) load an
+// https af_dp as a web page instead of falling back to the app store when the app is not installed.
+function getEncodedAppLaunchLink(
+  placeId: string,
+  eventProperties: TEventProperties = {},
+  isEarlyTesting = false,
+  showedMaturityRating = false,
+): string {
+  return encodeURIComponent(
+    `roblox://experiences/start?placeId=${placeId}${getJoinQueryString(eventProperties, isEarlyTesting, showedMaturityRating)}`,
+  );
 }
 
 export const launchGame = (
@@ -100,27 +160,42 @@ export const launchGame = (
   eventProperties: TEventProperties = {},
   joinData: JoinDataProperties = {},
   appsFlyerReferralProperties: TAppsFlyerReferralProperties = {},
+  actionType?: string,
+  isEarlyTesting = false,
+  showedMaturityRating = false,
 ): void => {
-  const deviceMeta = DeviceMeta.getDeviceMeta();
+  const deviceMeta = getDeviceMeta();
   if (
     deviceMeta?.isIosDevice ||
     deviceMeta?.isAndroidDevice ||
-    jsClientDeviceIdentifier.isIos13Ipad ||
+    isIos13Ipad() ||
     deviceMeta?.isChromeOs
   ) {
     const playGameClickedEventProperties = sendPlayGameClickedEvent(
       eventProperties,
       placeId,
       joinData,
+      actionType,
     );
 
-    const encodedUniversalLink = getEncodedUniversalLink(placeId, playGameClickedEventProperties);
-    const afDeeplinkParams = urlService.composeQueryString({
+    const encodedUniversalLink = getEncodedUniversalLink(
+      placeId,
+      playGameClickedEventProperties,
+      isEarlyTesting,
+      showedMaturityRating,
+    );
+    const encodedAppLaunchLink = getEncodedAppLaunchLink(
+      placeId,
+      playGameClickedEventProperties,
+      isEarlyTesting,
+      showedMaturityRating,
+    );
+    const afDeeplinkParams = composeQueryString({
       ...defaultAfReferralProperties,
       ...appsFlyerReferralProperties,
     });
     window.open(
-      `https://ro.blox.com/Ebh5?${afDeeplinkParams}&af_dp=${encodedUniversalLink}&af_web_dp=${encodedUniversalLink}&deep_link_value=${encodedUniversalLink}`,
+      `https://ro.blox.com/Ebh5?${afDeeplinkParams}&af_dp=${encodedAppLaunchLink}&af_web_dp=${encodedUniversalLink}&deep_link_value=${encodedUniversalLink}`,
       "_self",
     );
   } else {
@@ -149,8 +224,11 @@ export const launchGame = (
         privateServerLinkCode,
         referredByPlayerId,
         joinData,
+        isEarlyTesting,
+        showedMaturityRating,
       ),
       playButtonConstants.eventStreamProperties(placeId, eventProperties),
+      actionType,
     );
     if (window.localStorage.getItem("ref_info")) {
       window.localStorage.removeItem("ref_info");
@@ -161,37 +239,86 @@ export const launchGame = (
 export const launchLogin = (
   placeId: string,
   appsFlyerReferralProperties: TAppsFlyerReferralProperties = {},
+  showedMaturityRating = false,
 ): void => {
-  const deviceMeta = DeviceMeta.getDeviceMeta();
+  const deviceMeta = getDeviceMeta();
   if (
     deviceMeta?.isIosDevice ||
     deviceMeta?.isAndroidDevice ||
-    jsClientDeviceIdentifier.isIos13Ipad ||
+    isIos13Ipad() ||
     deviceMeta?.isChromeOs
   ) {
     const playGameClickedEventProperties = sendPlayGameClickedEvent({}, placeId, {});
-    const encodedUniversalLink = getEncodedUniversalLink(placeId, playGameClickedEventProperties);
-    const afDeeplinkParams = urlService.composeQueryString({
+    const encodedUniversalLink = getEncodedUniversalLink(
+      placeId,
+      playGameClickedEventProperties,
+      false,
+      showedMaturityRating,
+    );
+    const encodedAppLaunchLink = getEncodedAppLaunchLink(
+      placeId,
+      playGameClickedEventProperties,
+      false,
+      showedMaturityRating,
+    );
+    const afDeeplinkParams = composeQueryString({
       ...defaultAfReferralProperties,
       ...appsFlyerReferralProperties,
     });
     window.open(
-      `https://ro.blox.com/Ebh5?${afDeeplinkParams}&af_dp=${encodedUniversalLink}&af_web_dp=${encodedUniversalLink}&deep_link_value=${encodedUniversalLink}`,
+      `https://ro.blox.com/Ebh5?${afDeeplinkParams}&af_dp=${encodedAppLaunchLink}&af_web_dp=${encodedUniversalLink}&deep_link_value=${encodedUniversalLink}`,
       "_self",
     );
   } else {
     launchPlayGame(
-      buildPlayGameProperties(undefined, placeId),
+      buildPlayGameProperties(
+        undefined,
+        placeId,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        false,
+        showedMaturityRating,
+      ),
       playButtonConstants.eventStreamProperties(placeId, {}),
     );
   }
 };
 
+// Mirrors website#2241's game page check: /CreateAccount only offers sign-up for these returnUrls.
+const gamePagePathPattern = /^(\/[a-z]{2}(-[a-z]{2})?)?\/games\/[0-9]+(\/|$)/i;
+
+export const launchSignup = (placeId: string): void => {
+  sendPlayGameClickedEvent({}, placeId, {});
+  // The game page also renders on /games/start (WASM links), which isn't a game page returnUrl.
+  const returnUrl = gamePagePathPattern.test(window.location.pathname)
+    ? window.location.href
+    : getAbsoluteUrl(`/games/${placeId}`);
+  // Not through getSignupUrl: its /account/signupredir rewrite keeps only returnUrl.
+  const signupQuery = composeQueryString({
+    returnUrl,
+    [mobileWebSignupEntryParameter]: mobileWebSignupEntryValue,
+  });
+  window.location.assign(`${getAbsoluteUrl("/CreateAccount")}?${signupQuery}`);
+};
+
+// The global type declares this service as required, but it is only installed by the
+// IdVerification SCC and window.Roblox is absent in Next.js, so check it at runtime.
+type IdentityVerificationService = Window["Roblox"]["IdentityVerificationService"];
+
+const getIdentityVerificationService = (): IdentityVerificationService | undefined =>
+  (window as { Roblox?: { IdentityVerificationService?: IdentityVerificationService } }).Roblox
+    ?.IdentityVerificationService;
+
 export const startVerificationFlow = async (): Promise<[boolean, boolean]> => {
   try {
+    const service = getIdentityVerificationService();
+    const flow = service ? service.startVerificationFlow() : startIdentityVerificationFlow();
     // TODO: old, migrated code
     // eslint-disable-next-line @typescript-eslint/return-await
-    return window.Roblox.IdentityVerificationService.startVerificationFlow();
+    return flow;
   } catch {
     return [false, false];
   }
@@ -202,12 +329,13 @@ export const startVoiceOptInOverlayFlow = async (
   useVoiceUpsellV2Design: boolean,
 ): Promise<boolean> => {
   try {
+    const service = getIdentityVerificationService();
+    const flow = service
+      ? service.showVoiceOptInOverlay(requireExplicitVoiceConsent, useVoiceUpsellV2Design)
+      : showVoiceOptInOverlay(requireExplicitVoiceConsent, useVoiceUpsellV2Design);
     // TODO: old, migrated code
     // eslint-disable-next-line @typescript-eslint/return-await
-    return window.Roblox.IdentityVerificationService.showVoiceOptInOverlay(
-      requireExplicitVoiceConsent,
-      useVoiceUpsellV2Design,
-    );
+    return flow;
   } catch {
     return false;
   }
@@ -218,12 +346,13 @@ export const startAvatarVideoOptInOverlayFlow = async (
   useCameraU13Design: boolean,
 ): Promise<boolean> => {
   try {
+    const service = getIdentityVerificationService();
+    const flow = service
+      ? service.showAvatarVideoOptInOverlay(requireExplicitCameraConsent, useCameraU13Design)
+      : showAvatarVideoOptInOverlay(requireExplicitCameraConsent, useCameraU13Design);
     // TODO: old, migrated code
     // eslint-disable-next-line @typescript-eslint/return-await
-    return window.Roblox.IdentityVerificationService.showAvatarVideoOptInOverlay(
-      requireExplicitCameraConsent,
-      useCameraU13Design,
-    );
+    return flow;
   } catch {
     return false;
   }
@@ -252,13 +381,9 @@ export const startAgeCheckAccessManagementUpsellFlow = async ({
       },
     };
 
-    return (
-      (await window.Roblox.AccessManagementUpsellV2Service?.startAccessManagementUpsell(params)) ??
-      false
-    );
+    return (await getStartAccessManagementUpsell()?.(params)) ?? false;
   } catch (e) {
-    const { fireEvent } = window.EventTracker ?? {};
-    fireEvent?.(counterEvents.PlayButtonUpsellAgeRestrictionVerificationError);
+    fireEvent(counterEvents.PlayButtonUpsellAgeRestrictionVerificationError);
     // re-throw the error to allow clients to handle their specific requirements
     // when an error happens
     throw e;
@@ -267,24 +392,21 @@ export const startAgeCheckAccessManagementUpsellFlow = async ({
 
 export const handleShareLinkEventLogging = (placeId: string, universeId: string): void => {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    const shareLinkSourceType = window.Roblox.UrlParser?.getParameterValueByName(
+    const shareLinkSourceType = UrlSearchParams.parse(window.location.search).get(
       "shareLinkSourceType",
-      false,
     );
     if (shareLinkSourceType?.toLowerCase() !== "experiencedetails") {
       return;
     }
 
-    const { EventStream } = window.Roblox;
-    EventStream?.SendEventWithTarget(
+    sendEventWithTarget(
       "shareLinkGameJoin",
       "GamePlayButtonWeb",
       {
         placeId,
         universeId,
       },
-      EventStream.TargetTypes.WWW,
+      targetTypes.WWW,
     );
   } catch {
     // ignore
@@ -338,14 +460,93 @@ export const sendUnlockPlayIntentEvent = (
     pg: pageContext,
   };
 
-  eventStreamService.sendEvent(
+  sendEvent(
     {
       name: unlockPlayIntentConstants.eventName,
       type: unlockPlayIntentConstants.eventName,
-      context: eventStreamService.eventTypes.formInteraction,
+      context: eventTypes.formInteraction,
     },
     eventParams,
   );
+};
+
+export const getPlaytestUnlockUpsellType = (
+  playabilityStatus: TPlayabilityStatus | undefined,
+): (typeof PlaytestUnlockUpsellType)[keyof typeof PlaytestUnlockUpsellType] | undefined => {
+  if (
+    playabilityStatus === PlayabilityStatus.ContextualPlayabilityUnverifiedSeventeenPlusUser ||
+    playabilityStatus === PlayabilityStatus.ContextualPlayabilityAgeCheckRequired
+  ) {
+    return PlaytestUnlockUpsellType.AgeVerification;
+  }
+
+  if (
+    playabilityStatus === PlayabilityStatus.ContextualPlayabilityRequireParentApproval ||
+    playabilityStatus === PlayabilityStatus.ContextualPlayabilityPlaytestDisabled
+  ) {
+    return PlaytestUnlockUpsellType.UpdatePlaytestSettings;
+  }
+
+  if (playabilityStatus === PlayabilityStatus.ContextualPlayabilityTrustedFriendRequired) {
+    return PlaytestUnlockUpsellType.AddTrustedFriend;
+  }
+
+  return undefined;
+};
+
+export const isPrivatePlaytestAvailable = (
+  privatePlaytestInfo: TPrivatePlaytestInfo | undefined,
+): privatePlaytestInfo is TPrivatePlaytestInfo =>
+  privatePlaytestInfo !== undefined &&
+  (privatePlaytestInfo.isPlayable ||
+    getPlaytestUnlockUpsellType(privatePlaytestInfo.playabilityStatus) !== undefined);
+
+export const navigateToPlaytestSettings = (): void => {
+  window.location.assign(
+    getAbsoluteUrl("/my/account#!/privacy/ContentRestrictions/PrivatePlaytest"),
+  );
+};
+
+export const navigateToUserProfile = (userId: number): void => {
+  window.location.assign(getAbsoluteUrl(`/users/${userId}/profile`));
+};
+
+export const getJoindata = (launchDataFromProps?: string) => {
+  // Allow launchData to be passed from props for direct joins
+  const launchData =
+    new URLSearchParams(window.location.search).get("launchData") ?? launchDataFromProps;
+  const eventId = new URLSearchParams(window.location.search).get("eventId") ?? undefined;
+  return {
+    launchData,
+    eventId,
+  };
+};
+
+export const sendPlayOnWebClickEvents = (
+  placeId: string,
+  universeId: string,
+  eventProperties: TEventProperties = {},
+  joinData: JoinDataProperties = {},
+  context?: string,
+): TJoinAttemptProperties => {
+  handleShareLinkEventLogging(placeId, universeId);
+  const { joinAttemptId, joinAttemptOrigin } = sendPlayGameClickedEvent(
+    eventProperties,
+    placeId,
+    joinData,
+    playOnWebActionType,
+    context,
+  );
+  if (!isJoinAttemptIdEnabled() || typeof joinAttemptId !== "string" || joinAttemptId === "") {
+    return {};
+  }
+  return {
+    joinAttemptId,
+    joinAttemptOrigin:
+      typeof joinAttemptOrigin === "string" && joinAttemptOrigin.length > 0
+        ? joinAttemptOrigin
+        : undefined,
+  };
 };
 
 export default {

@@ -1,18 +1,19 @@
-import React, { useEffect, useState } from 'react';
-import { Modal } from 'react-style-guide';
-import * as TwoStepVerification from '../../../../common/request/types/twoStepVerification';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import { TIMEOUT_BEFORE_CALLBACK_MILLISECONDS } from '../app.config';
+import React, { useEffect, useState } from "react";
+import { Button, DialogBody } from "@rbx/foundation-ui";
+import environmentUrls from "@rbx/environment-urls";
+import * as TwoStepVerification from "../../../../common/request/types/twoStepVerification";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
+import { TIMEOUT_BEFORE_CALLBACK_MILLISECONDS } from "../app.config";
 import {
   mapTwoStepVerificationErrorToChallengeErrorCode,
-  mapTwoStepVerificationErrorToResource
-} from '../constants/resources';
-import { useActiveMediaType } from '../hooks/useActiveMediaType';
-import useTwoStepVerificationContext from '../hooks/useTwoStepVerificationContext';
-import { TwoStepVerificationActionType } from '../store/action';
-import { useDelayedVerificationBodyText } from '../delay/text';
+  mapTwoStepVerificationErrorToResource,
+} from "../constants/resources";
+import { useActiveMediaType } from "../hooks/useActiveMediaType";
+import useTwoStepVerificationContext from "../hooks/useTwoStepVerificationContext";
+import { TwoStepVerificationActionType } from "../store/action";
+import { useDelayedVerificationBodyText } from "../delay/text";
 
-const HELP_PAGE_URL = 'https://www.roblox.com/info/2sv';
+const HELP_PAGE_URL = `${environmentUrls.websiteUrl}/info/2sv`;
 const DEBOUNCE_INTERVAL_MILLISECONDS = 3000;
 const POLLING_INTERVAL_MILLISECONDS = 3000;
 
@@ -33,7 +34,7 @@ const CD2SVInput: React.FC<Props> = ({
   setRequestInFlight,
   setModalTitleText,
   setShowChangeMediaType,
-  children
+  children,
 }: Props) => {
   const {
     state: {
@@ -46,9 +47,9 @@ const CD2SVInput: React.FC<Props> = ({
       eventService,
       metricsService,
       requestService,
-      onModalChallengeAbandoned
+      onModalChallengeAbandoned,
     },
-    dispatch
+    dispatch,
   } = useTwoStepVerificationContext();
   const activeMediaType = useActiveMediaType();
 
@@ -58,7 +59,7 @@ const CD2SVInput: React.FC<Props> = ({
 
   const [requestError, setRequestError] = useState<string | null>(null);
   const [modalDescription, setModalDescription] = useState<string>(
-    resources.Label.ApproveWithDevice
+    resources.Label.ApproveWithDevice,
   );
   const [showRetryButton, setShowRetryButton] = useState<boolean>(true);
   const [showHelpCenterLink, setShowHelpCenterLink] = useState<boolean>(false);
@@ -71,7 +72,7 @@ const CD2SVInput: React.FC<Props> = ({
 
   const closeModal = () => {
     dispatch({
-      type: TwoStepVerificationActionType.HIDE_MODAL_CHALLENGE
+      type: TwoStepVerificationActionType.HIDE_MODAL_CHALLENGE,
     });
 
     eventService.sendChallengeAbandonedEvent(activeMediaType, actionType);
@@ -84,10 +85,10 @@ const CD2SVInput: React.FC<Props> = ({
         () =>
           onModalChallengeAbandoned(() =>
             dispatch({
-              type: TwoStepVerificationActionType.SHOW_MODAL_CHALLENGE
-            })
+              type: TwoStepVerificationActionType.SHOW_MODAL_CHALLENGE,
+            }),
           ),
-        TIMEOUT_BEFORE_CALLBACK_MILLISECONDS
+        TIMEOUT_BEFORE_CALLBACK_MILLISECONDS,
       );
     }
   };
@@ -97,7 +98,7 @@ const CD2SVInput: React.FC<Props> = ({
       // Attempt to retract dialog but don't surface any possible errors.
       await requestService.twoStepVerification.retractCrossDevice(userId, {
         challengeId,
-        actionType
+        actionType,
       });
       setModalTitleText(resources.Label.TwoStepVerification);
       setModalDescription(resources.Description.LoginExpired);
@@ -113,7 +114,7 @@ const CD2SVInput: React.FC<Props> = ({
     setModalDescription(resources.Label.ApproveWithDevice);
     const result = await requestService.twoStepVerification.retryCrossDevice(userId, {
       challengeId,
-      actionType
+      actionType,
     });
 
     if (result.isError) {
@@ -122,7 +123,7 @@ const CD2SVInput: React.FC<Props> = ({
         actionType,
         TwoStepVerification.TwoStepVerificationError[
           result.error || TwoStepVerification.TwoStepVerificationError.UNKNOWN
-        ]
+        ],
       );
       if (
         result.error === TwoStepVerification.TwoStepVerificationError.INVALID_USER_ID ||
@@ -130,7 +131,7 @@ const CD2SVInput: React.FC<Props> = ({
       ) {
         dispatch({
           type: TwoStepVerificationActionType.SET_CHALLENGE_INVALIDATED,
-          errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(result.error)
+          errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(result.error),
         });
         return;
       }
@@ -150,27 +151,20 @@ const CD2SVInput: React.FC<Props> = ({
    * Render Properties
    */
 
-  const BodyElement = renderInline ? InlineChallengeBody : Modal.Body;
+  const BodyElement = renderInline ? InlineChallengeBody : DialogBody;
   const marginBottomClassName = renderInline
-    ? 'inline-challenge-margin-bottom'
-    : 'modal-margin-bottom';
-  let actionButtonClassName = renderInline
-    ? 'inline-challenge-action-button'
-    : 'modal-action-button';
-  actionButtonClassName = actionButtonClassName.concat(' ', 'btn-secondary-md');
-  actionButtonClassName = actionButtonClassName.concat(' ', marginBottomClassName);
-  let ackErrorButtonClassName = renderInline
-    ? 'inline-challenge-action-button'
-    : 'modal-action-button';
-  ackErrorButtonClassName = ackErrorButtonClassName.concat(' ', 'btn-cta-md');
-  ackErrorButtonClassName = ackErrorButtonClassName.concat(' ', marginBottomClassName);
+    ? "inline-challenge-margin-bottom"
+    : "modal-margin-bottom";
   const marginBottomLargeClassName = renderInline
-    ? 'inline-margin-bottom-xlarge'
-    : 'modal-margin-bottom-xlarge';
-  const textErrorClassName = marginBottomLargeClassName.concat(' ', 'text-error xsmall');
+    ? "inline-challenge-margin-bottom-xlarge"
+    : "modal-margin-bottom-xlarge";
+  const textErrorClassName = marginBottomLargeClassName.concat(
+    " ",
+    "text-caption-small content-system-alert",
+  );
   const lockIconClassName = renderInline
-    ? 'inline-challenge-protection-shield-icon'
-    : 'modal-protection-shield-icon';
+    ? "inline-challenge-protection-shield-icon"
+    : "modal-protection-shield-icon";
 
   useEffect(() => {
     if (!shouldDebounceRetry) return undefined;
@@ -187,15 +181,15 @@ const CD2SVInput: React.FC<Props> = ({
         setRequestError(
           mapTwoStepVerificationErrorToResource(
             resources,
-            TwoStepVerification.TwoStepVerificationError.UNKNOWN
-          )
-        )
+            TwoStepVerification.TwoStepVerificationError.UNKNOWN,
+          ),
+        ),
       );
     const interval = setInterval(() => {
       requestService.twoStepVerification
         .verifyCrossDevice(userId, {
           challengeId,
-          actionType
+          actionType,
         })
         .then(result => {
           if (result.isError) {
@@ -204,7 +198,7 @@ const CD2SVInput: React.FC<Props> = ({
               actionType,
               TwoStepVerification.TwoStepVerificationError[
                 result.error || TwoStepVerification.TwoStepVerificationError.UNKNOWN
-              ]
+              ],
             );
             if (result.error === TwoStepVerification.TwoStepVerificationError.CHALLENGE_DENIED) {
               setModalTitleText(resources.Label.TwoStepVerification);
@@ -232,7 +226,7 @@ const CD2SVInput: React.FC<Props> = ({
             ) {
               dispatch({
                 type: TwoStepVerificationActionType.SET_CHALLENGE_INVALIDATED,
-                errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(result.error)
+                errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(result.error),
               });
               return;
             }
@@ -244,8 +238,8 @@ const CD2SVInput: React.FC<Props> = ({
               type: TwoStepVerificationActionType.SET_CHALLENGE_COMPLETED,
               onChallengeCompletedData: {
                 verificationToken: result.value.verificationToken,
-                rememberDevice: false
-              }
+                rememberDevice: false,
+              },
             });
           }
         })
@@ -253,9 +247,9 @@ const CD2SVInput: React.FC<Props> = ({
           setRequestError(
             mapTwoStepVerificationErrorToResource(
               resources,
-              TwoStepVerification.TwoStepVerificationError.UNKNOWN
-            )
-          )
+              TwoStepVerification.TwoStepVerificationError.UNKNOWN,
+            ),
+          ),
         );
     }, POLLING_INTERVAL_MILLISECONDS);
     return () => {
@@ -268,53 +262,55 @@ const CD2SVInput: React.FC<Props> = ({
    */
 
   const maybeDelayedText = useDelayedVerificationBodyText(metadata?.isDelayedUiEnabled ?? false);
-  
+
   return (
     metadata && (
       <BodyElement>
-          <div className={lockIconClassName} />
-          <p className={marginBottomClassName}>{modalDescription} {maybeDelayedText ?? ''}</p>
-          {showRetryButton ? (
-            <button
-              type='button'
-              className={actionButtonClassName}
-              aria-label={resources.Action.Retry}
-              disabled={requestInFlight}
-              onClick={retryPrompt}>
-              {requestInFlight || shouldDebounceRetry ? (
-                <span className='spinner spinner-xs spinner-no-margin' />
-              ) : (
-                resources.Action.Retry
-              )}
-            </button>
-          ) : (
-            <button
-              type='button'
-              className={ackErrorButtonClassName}
-              aria-label={resources.Action.Okay}
-              disabled={requestInFlight}
-              onClick={closeModal}>
-              {requestInFlight ? (
-                <span className='spinner spinner-xs spinner-no-margin' />
-              ) : (
-                resources.Action.Okay
-              )}
-            </button>
-          )}
-          {showRetryButton ? children : null}
-          {showRetryButton || showHelpCenterLink ? (
-            <p
-              className={`text-footer ${marginBottomClassName}`}
-              // eslint-disable-next-line react/no-danger
-              dangerouslySetInnerHTML={{
-                __html: resources.Label.HelpCenterLink(
-                  `<a class="text-name text-footer contact" href="${HELP_PAGE_URL}" target="_blank" rel="noopener noreferrer">${resources.Label.HelpCenter}</a>`
-                )
-              }}
-            />
-          ) : null}
-          <p className={textErrorClassName}>{requestError}</p>
-        </BodyElement>
+        <div className={lockIconClassName} />
+        <p className={marginBottomClassName}>
+          {modalDescription} {maybeDelayedText ?? ""}
+        </p>
+        {showRetryButton ? (
+          <Button
+            variant="Standard"
+            size="Medium"
+            className={`challenge-action-button ${marginBottomClassName}`}
+            aria-label={resources.Action.Retry}
+            isDisabled={requestInFlight}
+            isLoading={requestInFlight || shouldDebounceRetry}
+            onClick={retryPrompt}
+            data-testid="cross-device-retry-button"
+          >
+            {resources.Action.Retry}
+          </Button>
+        ) : (
+          <Button
+            variant="Emphasis"
+            size="Medium"
+            className={`challenge-action-button ${marginBottomClassName}`}
+            aria-label={resources.Action.Okay}
+            isDisabled={requestInFlight}
+            isLoading={requestInFlight}
+            onClick={closeModal}
+            data-testid="cross-device-okay-button"
+          >
+            {resources.Action.Okay}
+          </Button>
+        )}
+        {showRetryButton ? children : null}
+        {showRetryButton || showHelpCenterLink ? (
+          <p
+            className={`text-caption-small content-default ${marginBottomClassName}`}
+            // eslint-disable-next-line react/no-danger
+            dangerouslySetInnerHTML={{
+              __html: resources.Label.HelpCenterLink(
+                `<a class="content-emphasis hover:underline focus-visible:underline" href="${HELP_PAGE_URL}" target="_blank" rel="noopener noreferrer">${resources.Label.HelpCenter}</a>`,
+              ),
+            }}
+          />
+        ) : null}
+        <p className={textErrorClassName}>{requestError}</p>
+      </BodyElement>
     )
   );
 };

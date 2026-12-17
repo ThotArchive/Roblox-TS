@@ -1,4 +1,4 @@
-import { ActionType, InteractibleVisualItem } from '../types/NotificationTemplateTypes';
+import { ActionType, InteractibleVisualItem } from "../types/NotificationTemplateTypes";
 
 export default (visualItem: InteractibleVisualItem): boolean => {
   if (visualItem.actions) {

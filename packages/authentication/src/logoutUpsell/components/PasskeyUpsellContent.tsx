@@ -1,9 +1,21 @@
-import React, { useState } from 'react';
-import { useTheme } from '@rbx/core-scripts/react';
-import { Button, DialogBody, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
-import passkeyIconLight from '@rbx/foundation-images/pictograms/passkey_light.svg';
-import passkeyIconDark from '@rbx/foundation-images/pictograms/passkey_dark.svg';
-import { registerPasskey } from '../services/passkeyRegistrationService';
+import React, { useEffect, useState } from "react";
+import { assetUrl } from "@rbx/www-common/asset";
+import {
+  Button,
+  DialogBody,
+  DialogFooter,
+  DialogTitle,
+  useResolvedColorMode,
+} from "@rbx/foundation-ui";
+import passkeyIconLight from "@rbx/foundation-images/pictograms/passkey_light.svg";
+import passkeyIconDark from "@rbx/foundation-images/pictograms/passkey_dark.svg";
+import { registerPasskey } from "../services/passkeyRegistrationService";
+import {
+  sendAddEmailClick,
+  sendAddPasskeyClick,
+  sendPasskeyUpsellShown,
+  sendSignOutClick,
+} from "../services/logoutUpsellEvents";
 
 /**
  * Body + footer for the "stay signed in with a passkey" logout upsell.
@@ -11,11 +23,11 @@ import { registerPasskey } from '../services/passkeyRegistrationService';
  * Translation strategy:
  *   Strings are passed in via `translations` rather than fetched in-component
  *   via the translation system. The dispatcher in `logoutUpsellService` is
- *   responsible for sourcing the strings (eventually from prompts service via
- *   `LogoutPrompt.translations`, with English fallbacks today). Keeping this
- *   component pure of localization machinery means it can be tested without a
- *   `TranslationProvider` and reused inside a prompts-service-driven render
- *   pipeline that already has translations in hand.
+ *   responsible for sourcing the strings from prompts service via
+ *   `LogoutPrompt.translations`. Keeping this component pure of localization
+ *   machinery means it can be tested without a `TranslationProvider` and
+ *   reused inside a prompts-service-driven render pipeline that already has
+ *   translations in hand.
  *
  * Variant selection:
  *   The "passkey + email" variant is opted into via the explicit
@@ -55,14 +67,19 @@ const PasskeyUpsellContent: React.FC<PasskeyUpsellContentProps> = ({
   showAddEmail,
   onSignOut,
   onPasskeyRegistered,
-  onAddEmail
+  onAddEmail,
 }) => {
-  const theme = useTheme();
+  const colorMode = useResolvedColorMode();
   const [isPasskeyLoading, setIsPasskeyLoading] = useState(false);
+
+  useEffect(() => {
+    sendPasskeyUpsellShown();
+  }, []);
 
   // The Button onClick prop is `() => void`, but registration is async.
   // Wrap so we don't return a Promise to the click handler.
   const handleAddPasskeyClick = () => {
+    sendAddPasskeyClick();
     setIsPasskeyLoading(true);
     registerPasskey()
       .then(success => {
@@ -81,40 +98,56 @@ const PasskeyUpsellContent: React.FC<PasskeyUpsellContentProps> = ({
   return (
     <React.Fragment>
       <DialogBody>
-        <div className='flex flex-col'>
-          <div
-            className='flex items-center justify-center width-full overflow-hidden aspect-2-1'>
+        <div className="flex flex-col">
+          <div className="flex items-center justify-center width-full overflow-hidden aspect-2-1">
             <img
-              src={theme === 'dark' ? passkeyIconDark : passkeyIconLight}
-              alt=''
-              aria-hidden='true'
+              src={assetUrl(colorMode === "dark" ? passkeyIconDark : passkeyIconLight)}
+              alt=""
+              aria-hidden="true"
             />
           </div>
-          <DialogTitle className='text-heading-small'>{translations.title}</DialogTitle>
-          <p className='text-body-medium margin-bottom-none'>{translations.body}</p>
+          <div className="padding-top-large">
+            <DialogTitle className="text-heading-small padding-bottom-xsmall">
+              {translations.title}
+            </DialogTitle>
+            <p className="text-body-medium margin-bottom-none">{translations.body}</p>
+          </div>
         </div>
       </DialogBody>
       <DialogFooter>
-        <div className='flex flex-col gap-small width-full'>
+        <div className="flex flex-col gap-small width-full">
           <Button
-            className='width-full'
-            variant='Emphasis'
-            size='Medium'
+            className="width-full"
+            variant="Emphasis"
+            size="Medium"
             isDisabled={isPasskeyLoading}
             isLoading={isPasskeyLoading}
-            onClick={handleAddPasskeyClick}>
+            onClick={handleAddPasskeyClick}
+          >
             {translations.addPasskeyLabel}
           </Button>
           {showAddEmail && (
             <Button
-              className='width-full'
-              variant='Standard'
-              size='Medium'
-              onClick={onAddEmail}>
+              className="width-full"
+              variant="Standard"
+              size="Medium"
+              onClick={() => {
+                sendAddEmailClick();
+                onAddEmail?.();
+              }}
+            >
               {translations.addEmailLabel}
             </Button>
           )}
-          <Button className='width-full' variant='Utility' size='Medium' onClick={onSignOut}>
+          <Button
+            className="width-full"
+            variant="Utility"
+            size="Medium"
+            onClick={() => {
+              sendSignOutClick();
+              onSignOut();
+            }}
+          >
             {translations.signOutLabel}
           </Button>
         </div>

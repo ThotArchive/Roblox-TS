@@ -1,21 +1,18 @@
-import {
-  ReportProblemOutlined,
-  NotificationsOutlined,
-  NotificationsOffOutlined
-} from '@mui/icons-material';
-import React from 'react';
-import eventConstants from '../constants/eventConstants';
-import { useSelectedNotification } from '../context/SelectedNotification';
+import React from "react";
+import { Icon } from "@rbx/foundation-ui";
+import eventConstants from "../constants/eventConstants";
+import { useSelectedNotification } from "../context/SelectedNotification";
 import {
   InteractibleVisualItem,
   NotificationData,
   VisualItemMetaAction,
-  VisualItemType
-} from '../types/NotificationTemplateTypes';
-import isVisualItemAbuseReport from '../utils/isVisualItemAbuseReport';
-import { formatText } from '../utils/labelUtils';
+  VisualItemType,
+} from "../types/NotificationTemplateTypes";
+import isVisualItemAbuseReport from "../utils/isVisualItemAbuseReport";
+import { formatText } from "../utils/labelUtils";
 
-import NotificationView from './NotificationView';
+import NotificationView from "./NotificationView";
+import type { JSX } from "react";
 
 export type MetaActionsListProps = {
   show: boolean;
@@ -23,18 +20,21 @@ export type MetaActionsListProps = {
   showAbuseReport: (notificationData: NotificationData) => void;
 };
 
-const metaActionIconMap: {
-  [icon: string]: typeof ReportProblemOutlined | undefined;
-} = {
-  report: ReportProblemOutlined,
-  turnOnNotifications: NotificationsOutlined,
-  turnOffNotifications: NotificationsOffOutlined
-};
+const metaActionIconMap = {
+  report: "icon-regular-triangle-exclamation",
+  turnOnNotifications: "icon-regular-bell",
+  turnOffNotifications: "icon-regular-bell-slash",
+} as const;
+
+type MetaActionIcon = keyof typeof metaActionIconMap;
+
+const isMetaActionIcon = (icon: string | undefined): icon is MetaActionIcon =>
+  icon !== undefined && icon in metaActionIconMap;
 
 export const MetaActionsListBase = ({
   show,
   closeModal,
-  showAbuseReport
+  showAbuseReport,
 }: MetaActionsListProps): JSX.Element | null => {
   const { displayState: notificationProps, notificationData } = useSelectedNotification();
 
@@ -50,7 +50,7 @@ export const MetaActionsListBase = ({
         visualItem.clientEventsPayload,
         undefined,
         notificationData?.bundleIndex,
-        notificationData?.bundleId
+        notificationData?.bundleId,
       );
       if (notificationData) {
         showAbuseReport(notificationData);
@@ -68,7 +68,7 @@ export const MetaActionsListBase = ({
       undefined,
       undefined,
       notificationData?.bundleIndex,
-      notificationData?.bundleId
+      notificationData?.bundleId,
     );
     closeModal();
   };
@@ -78,44 +78,47 @@ export const MetaActionsListBase = ({
     notificationProps.currentState.visualItems[VisualItemType.MetaAction] || [];
   for (let metaActionsIndex = 0; metaActionsIndex < metaActions.length; metaActionsIndex++) {
     const item = metaActions[metaActionsIndex]!;
-    const ActionIconComponent = item.actionIcon && metaActionIconMap[item.actionIcon];
+    const { actionIcon } = item;
+    const iconName = isMetaActionIcon(actionIcon) ? metaActionIconMap[actionIcon] : undefined;
     if (listElements.length > 0) {
-      listElements.push(<div className='rbx-divider' key={metaActionsIndex} />);
+      listElements.push(<div className="rbx-divider" key={metaActionsIndex} />);
     }
     listElements.push(
       <button
-        type='button'
-        className='meta-action-button'
+        type="button"
+        className="meta-action-button"
         key={item.label.text}
         onClick={e => {
           e.stopPropagation();
           handleMetaActions(item);
-        }}>
-        {ActionIconComponent ? (
+        }}
+      >
+        {iconName ? (
           <React.Fragment>
-            <ActionIconComponent />
-            <span className='meta-action-button-text'>{formatText(item.label)}</span>
+            <Icon name={iconName} />
+            <span className="meta-action-button-text">{formatText(item.label)}</span>
           </React.Fragment>
         ) : (
           formatText(item.label)
         )}
-      </button>
+      </button>,
     );
   }
 
   return (
     <div
-      id='meta-actions-list-base'
-      className='meta-actions-list-base'
+      id="meta-actions-list-base"
+      className="meta-actions-list-base"
       onClick={toggleMetaActions}
-      role='none'>
+      role="none"
+    >
       <NotificationView
         {...notificationProps}
         handleActions={handleMetaActions}
         toggleMetaActions={toggleMetaActions}
         isMetaActionsOverlay
       />
-      <div className='meta-actions-overlay meta-action-button-group'>{listElements}</div>
+      <div className="meta-actions-overlay meta-action-button-group">{listElements}</div>
     </div>
   );
 };

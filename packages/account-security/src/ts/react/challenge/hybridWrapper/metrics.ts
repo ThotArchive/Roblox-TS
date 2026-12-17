@@ -1,8 +1,8 @@
-import * as NewChallengeTypes from '@rbx/generic-challenge-types';
-import { MetricName } from '../../../common/request/types/metrics';
-import { RequestServiceDefault } from '../../../common/request';
-import { ChallengeType } from '../generic/interface';
-import { HybridTarget } from './interface';
+import * as NewChallengeTypes from "@rbx/generic-challenge-types";
+import { MetricName } from "../../../common/request/types/metrics";
+import { RequestServiceDefault } from "../../../common/request";
+import { ChallengeType } from "../generic/interface";
+import { HybridTarget } from "./interface";
 
 const requestServiceDefault = new RequestServiceDefault();
 
@@ -15,14 +15,14 @@ export type RecordHybridEventMetricProps = {
 export const recordHybridEventMetric = ({
   hybridTarget,
   challengeType,
-  data
+  data,
 }: RecordHybridEventMetricProps): void => {
   try {
     // Because data was lazily typed here using mapped types incur a massive refactor of the overarching
     // wrapper, so I'm avoiding that by encapsulating untyped, runtime assertions here.
-    const notDisplayed = 'displayed' in data && !data.displayed;
-    const notInitialized = 'initialized' in data && !data.initialized;
-    const notParsed = 'parsed' in data && !data.parsed;
+    const notDisplayed = "displayed" in data && !data.displayed;
+    const notInitialized = "initialized" in data && !data.initialized;
+    const notParsed = "parsed" in data && !data.parsed;
 
     if (notParsed || notInitialized || notDisplayed) {
       // Don't count if we failed.
@@ -34,7 +34,7 @@ export const recordHybridEventMetric = ({
     void requestServiceDefault.metrics.recordMetric({
       name: MetricName.EventGenericHybrid,
       value: 1,
-      labelValues
+      labelValues,
     });
   } catch (e) {
     // Swallow errors - fire & forget... This here because everyone else recording metrics does so.

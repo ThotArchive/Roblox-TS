@@ -1,21 +1,23 @@
-import { httpService } from 'core-utilities';
-import { TSecureAuthIntent } from 'core-roblox-utilities';
-import { Result } from '../../result';
-import { toResult } from '../common';
-import * as AuthApi from '../types/auth';
+import type { TSecureAuthIntent } from "@rbx/core-scripts/auth/crypto";
+import transport from "../requestTransport";
+import { Result } from "../../result";
+import { toResult } from "../common";
+import * as AuthApi from "../types/auth";
 
 export {
   startPreAuthPasskeyRegistration,
   startPasskeyRegistration,
   finishPasskeyRegistration,
   finishARPreAuthPasskeyRegistration,
-  deletePasskeyBatch
-} from '@rbx/authentication-common/passkey/api';
+  deletePasskeyBatch,
+  renamePasskey,
+  PasswordDeletionSource,
+} from "@rbx/authentication-common/passkey/api";
 
 export const listAllCredentials = (
-  options: { all: boolean } = { all: true }
+  options: { all: boolean } = { all: true },
 ): Promise<Result<AuthApi.ListCredentialsReturnType, AuthApi.AuthApiError | null>> =>
-  toResult(httpService.post(AuthApi.LIST_CREDENTIALS_CONFIG, options), AuthApi.AuthApiError);
+  toResult(transport.post(AuthApi.LIST_CREDENTIALS_CONFIG, options), AuthApi.AuthApiError);
 
 export const resetPassword = (
   targetType: string,
@@ -29,10 +31,10 @@ export const resetPassword = (
   secureAuthenticationIntent?: TSecureAuthIntent | null,
   passkeySessionId?: string,
   passkeyRegistrationResponse?: string,
-  newEmail?: string
+  newEmail?: string,
 ): Promise<Result<AuthApi.ResetPasswordReturnType, AuthApi.PasswordResetError | null>> =>
   toResult(
-    httpService.post(AuthApi.RESET_PASSWORD_CONFIG, {
+    transport.post(AuthApi.RESET_PASSWORD_CONFIG, {
       targetType,
       ticket,
       userId,
@@ -44,9 +46,9 @@ export const resetPassword = (
       secureAuthenticationIntent,
       passkeySessionId,
       passkeyRegistrationResponse,
-      newEmail
+      newEmail,
     }),
-    AuthApi.PasswordResetError
+    AuthApi.PasswordResetError,
   );
 
 /**
@@ -55,4 +57,4 @@ export const resetPassword = (
  */
 export const invalidateTicketsForEppEnrollment = (): Promise<
   Result<AuthApi.InvalidateTicketsReturnType, AuthApi.AuthApiError | null>
-> => toResult(httpService.post(AuthApi.INVALIDATE_TICKETS_CONFIG, {}), AuthApi.AuthApiError);
+> => toResult(transport.post(AuthApi.INVALIDATE_TICKETS_CONFIG, {}), AuthApi.AuthApiError);

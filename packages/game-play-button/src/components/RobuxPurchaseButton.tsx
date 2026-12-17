@@ -1,15 +1,11 @@
 import React, { useCallback, useRef } from "react";
 import { ValidHttpUrl } from "@rbx/core-scripts/util/url";
-import { Button } from "@rbx/core-ui/legacy/react-style-guide";
-import { TranslateFunction } from "@rbx/core-scripts/legacy/react-utilities";
+import type { TranslateFunction } from "@rbx/core-scripts/react";
 import "@rbx/core-scripts/global";
-import {
-  DefaultThumbnailSize,
-  Thumbnail2d,
-  ThumbnailFormat,
-  ThumbnailTypes,
-} from "@rbx/thumbnails";
-import { TGetProductDetails, TGetProductInfo, ValueOf } from "../types/playButtonTypes";
+import { createItemPurchase } from "@rbx/purchase-common/create-item-purchase";
+import { Thumbnail2d, ThumbnailGameIconSize } from "@rbx/thumbnail-common";
+import { TGetProductDetails, TGetProductInfo } from "../types/playButtonTypes";
+import { TButtonWidth } from "../constants/buttonWidths";
 import PurchaseButtonUI from "./PurchaseButtonUI";
 
 const getPrice = (productInfo?: TGetProductInfo): string => productInfo?.price.toString() ?? "";
@@ -17,7 +13,7 @@ const getPrice = (productInfo?: TGetProductInfo): string => productInfo?.price.t
 interface RobuxPurchaseButtonProps {
   universeId: string;
   iconClassName?: string;
-  buttonWidth?: ValueOf<typeof Button.widths>;
+  buttonWidth?: TButtonWidth;
   buttonClassName?: string;
   hideButtonText?: boolean;
   redirectPurchaseUrl?: ValidHttpUrl;
@@ -39,8 +35,8 @@ const RobuxPurchaseButton: React.FC<RobuxPurchaseButtonProps> = ({
   translate,
   refetchPlayabilityStatus,
 }) => {
-  const itemPurchaseRef = useRef<ReturnType<typeof window.RobloxItemPurchase.createItemPurchase>>();
-  itemPurchaseRef.current ??= window.RobloxItemPurchase.createItemPurchase();
+  const itemPurchaseRef = useRef<ReturnType<typeof createItemPurchase> | undefined>(undefined);
+  itemPurchaseRef.current ??= createItemPurchase();
   const [ItemPurchase, itemPurchaseService] = itemPurchaseRef.current;
 
   const startRobuxPurchase = useCallback(
@@ -70,11 +66,10 @@ const RobuxPurchaseButton: React.FC<RobuxPurchaseButtonProps> = ({
           expectedPrice: productInfo.price,
           thumbnail: (
             <Thumbnail2d
-              type={ThumbnailTypes.gameIcon}
-              size={DefaultThumbnailSize}
-              targetId={parseInt(universeId, 10)}
+              type="GameIcon"
+              size={ThumbnailGameIconSize.size150}
+              targetId={universeId}
               imgClassName="game-card-thumb"
-              format={ThumbnailFormat.jpeg}
             />
           ),
           assetName: productDetails.name,

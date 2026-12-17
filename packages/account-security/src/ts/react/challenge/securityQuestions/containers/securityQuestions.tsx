@@ -1,31 +1,38 @@
-import React, { useEffect, useState } from 'react';
-import { Endpoints } from 'Roblox';
-import { Modal } from 'react-style-guide';
+import React, { useEffect, useState } from "react";
+import { DialogBody, ProgressCircle } from "@rbx/foundation-ui";
+import AccountSecurityDialog from "../../../common/accountSecurityDialog";
+import { getAbsoluteUrl } from "@rbx/core-scripts/endpoints";
 import {
   AnswerPrompt,
   AnswerPromptWithData,
   QuestionType,
-  SecurityQuestionsError
-} from '../../../../common/request/types/securityQuestions';
-import { IconFormat, ProcessingState } from '../../../../common/request/types/thumbnails';
-import sleep from '../../../../common/sleep';
-import InlineChallenge from '../../../common/inlineChallenge';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import { InlineChallengeFooter } from '../../../common/inlineChallengeFooter';
-import { FooterButtonConfig, FragmentModalFooter } from '../../../common/modalFooter';
-import { FragmentModalHeader, HeaderButtonType } from '../../../common/modalHeader';
-import { SECURITY_NOTIFICATION_PATH } from '../app.config';
-import AnswerChoiceView from '../components/answerChoiceView';
+  SecurityQuestionsError,
+} from "../../../../common/request/types/securityQuestions";
+import { IconFormat, ProcessingState } from "../../../../common/request/types/thumbnails";
+import sleep from "../../../../common/sleep";
+import InlineChallenge from "../../../common/inlineChallenge";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
+import { InlineChallengeFooter } from "../../../common/inlineChallengeFooter";
+import {
+  FooterButtonConfig,
+  AccountSecurityDialogFooter,
+} from "../../../common/accountSecurityDialogFooter";
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../common/accountSecurityDialogHeader";
+import { SECURITY_NOTIFICATION_PATH } from "../app.config";
+import AnswerChoiceView from "../components/answerChoiceView";
 import {
   mapGamesErrorToResource,
   mapSecurityQuestionsErrorToChallengeErrorCode,
   mapSecurityQuestionsErrorToResource,
-  mapThumbnailsErrorToResource
-} from '../constants/resources';
-import { AnswerState } from '../constants/types';
-import useSecurityQuestionsContext from '../hooks/useSecurityQuestionsContext';
-import { ErrorCode } from '../interface';
-import { SecurityQuestionsActionType } from '../store/action';
+  mapThumbnailsErrorToResource,
+} from "../constants/resources";
+import { AnswerState } from "../constants/types";
+import useSecurityQuestionsContext from "../hooks/useSecurityQuestionsContext";
+import { ErrorCode } from "../interface";
+import { SecurityQuestionsActionType } from "../store/action";
 
 const NEW_QUESTION_SLEEP_TIME_MILLISECONDS = 250;
 
@@ -47,9 +54,9 @@ const SecurityQuestions: React.FC = () => {
       metricsService,
       requestService,
       onModalChallengeAbandoned,
-      isModalVisible
+      isModalVisible,
     },
-    dispatch
+    dispatch,
   } = useSecurityQuestionsContext();
 
   /*
@@ -58,7 +65,7 @@ const SecurityQuestions: React.FC = () => {
 
   const [questionType, setQuestionType] = useState<QuestionType | null>();
   const [answerPromptWithData, setAnswerPromptWithData] = useState<AnswerPromptWithData | null>(
-    null
+    null,
   );
   const [answerState, setAnswerState] = useState<AnswerState | null>(null);
   const [pageLoadError, setPageLoadError] = useState<string | null>(null);
@@ -79,13 +86,13 @@ const SecurityQuestions: React.FC = () => {
 
   const closeModal = () => {
     dispatch({
-      type: SecurityQuestionsActionType.HIDE_MODAL_CHALLENGE
+      type: SecurityQuestionsActionType.HIDE_MODAL_CHALLENGE,
     });
     if (onModalChallengeAbandoned !== null) {
       onModalChallengeAbandoned(() =>
         dispatch({
-          type: SecurityQuestionsActionType.SHOW_MODAL_CHALLENGE
-        })
+          type: SecurityQuestionsActionType.SHOW_MODAL_CHALLENGE,
+        }),
       );
     }
   };
@@ -99,8 +106,8 @@ const SecurityQuestions: React.FC = () => {
       ...answerState,
       [id]: {
         ...answerState[id],
-        selected
-      }
+        selected,
+      },
     });
   };
 
@@ -121,7 +128,7 @@ const SecurityQuestions: React.FC = () => {
     const result = await requestService.securityQuestions.answerQuestion(
       userId,
       answerChoices,
-      sessionId
+      sessionId,
     );
 
     // Request failure is either an unknown error (show error) or session
@@ -130,7 +137,7 @@ const SecurityQuestions: React.FC = () => {
       if (result.error === SecurityQuestionsError.SESSION_INACTIVE) {
         dispatch({
           type: SecurityQuestionsActionType.SET_CHALLENGE_INVALIDATED,
-          errorCode: mapSecurityQuestionsErrorToChallengeErrorCode(result.error)
+          errorCode: mapSecurityQuestionsErrorToChallengeErrorCode(result.error),
         });
         return;
       }
@@ -139,7 +146,7 @@ const SecurityQuestions: React.FC = () => {
       setRequestError(
         `${mapSecurityQuestionsErrorToResource(resources, result.error)} ${
           resources.Action.PleaseTryAgain
-        }`
+        }`,
       );
       setRequestInFlight(false);
       return;
@@ -154,8 +161,8 @@ const SecurityQuestions: React.FC = () => {
       dispatch({
         type: SecurityQuestionsActionType.SET_CHALLENGE_COMPLETED,
         onChallengeCompletedData: {
-          redemptionToken: result.value.redemptionToken
-        }
+          redemptionToken: result.value.redemptionToken,
+        },
       });
     } else if (result.value.shouldRequestNewQuestion) {
       // CASE: Answer incorrect; request new question.
@@ -178,7 +185,7 @@ const SecurityQuestions: React.FC = () => {
       metricsService.fireFailedEvent();
       dispatch({
         type: SecurityQuestionsActionType.SET_CHALLENGE_INVALIDATED,
-        errorCode: ErrorCode.UNKNOWN
+        errorCode: ErrorCode.UNKNOWN,
       });
     }
   };
@@ -186,7 +193,7 @@ const SecurityQuestions: React.FC = () => {
   const redirectAfterForceReset = () => {
     // Redirect user to Security Notification page. No need to invalidate the
     // challenge since we are sending the user elsewhere.
-    window.location.href = Endpoints.getAbsoluteUrl(SECURITY_NOTIFICATION_PATH);
+    window.location.href = getAbsoluteUrl(SECURITY_NOTIFICATION_PATH);
   };
 
   /*
@@ -202,13 +209,13 @@ const SecurityQuestions: React.FC = () => {
       if (resultGetQuestion.error === SecurityQuestionsError.SESSION_INACTIVE) {
         dispatch({
           type: SecurityQuestionsActionType.SET_CHALLENGE_INVALIDATED,
-          errorCode: mapSecurityQuestionsErrorToChallengeErrorCode(resultGetQuestion.error)
+          errorCode: mapSecurityQuestionsErrorToChallengeErrorCode(resultGetQuestion.error),
         });
       } else {
         setPageLoadError(
           `${mapSecurityQuestionsErrorToResource(resources, resultGetQuestion.error)} ${
             resources.Action.PleaseTryAgain
-          }`
+          }`,
         );
       }
       return;
@@ -224,7 +231,7 @@ const SecurityQuestions: React.FC = () => {
     } else {
       setAnswerPromptWithData({
         answerPrompt: AnswerPrompt.PICK_C_CORRECT_CHOICES,
-        correctAnswerChoiceCount: resultGetQuestion.value.correctAnswerChoiceCount
+        correctAnswerChoiceCount: resultGetQuestion.value.correctAnswerChoiceCount,
       });
     }
 
@@ -241,7 +248,7 @@ const SecurityQuestions: React.FC = () => {
       setPageLoadError(
         `${mapGamesErrorToResource(resources, resultGetDetails.error)} ${
           resources.Action.PleaseTryAgain
-        }`
+        }`,
       );
       return;
     }
@@ -255,15 +262,15 @@ const SecurityQuestions: React.FC = () => {
     // may involve different logic by question type).
     const resultGetIcons = await requestService.thumbnails.getIconsForUniverseIds(
       answerChoiceIds,
-      '256x256',
+      "256x256",
       IconFormat.PNG,
-      false
+      false,
     );
     if (resultGetIcons.isError) {
       setPageLoadError(
         `${mapThumbnailsErrorToResource(resources, resultGetIcons.error)} ${
           resources.Action.PleaseTryAgain
-        }`
+        }`,
       );
       return;
     }
@@ -280,7 +287,7 @@ const SecurityQuestions: React.FC = () => {
       newAnswerState[id] = {
         caption: universeIdToCaption[id] || null,
         imageUrl: universeIdToImageUrl[id] || null,
-        selected: false
+        selected: false,
       };
     });
     setAnswerState(newAnswerState);
@@ -290,7 +297,7 @@ const SecurityQuestions: React.FC = () => {
     if (answerChoicesWithNoCaptionSet.size > 0 || answerChoicesWithNoIconSet.size > 0) {
       eventService.sendAnswerChoicesFailedToLoadEvent(
         Array.from(answerChoicesWithNoCaptionSet),
-        Array.from(answerChoicesWithNoIconSet)
+        Array.from(answerChoicesWithNoIconSet),
       );
     }
   };
@@ -320,27 +327,27 @@ const SecurityQuestions: React.FC = () => {
   const positiveButton: FooterButtonConfig = {
     // Show a spinner as the button content when a request is in flight.
     content: requestInFlight ? (
-      <span className='spinner spinner-xs spinner-no-margin' />
+      <ProgressCircle variant="Indeterminate" size="Small" ariaLabel={resources.Action.Confirm} />
     ) : (
       resources.Action.Confirm
     ),
     label: resources.Action.Confirm,
     enabled: !requestInFlight && enoughSelectionsMade,
-    action: checkAnswer
+    action: checkAnswer,
   };
 
   const reloadButton: FooterButtonConfig = {
     content: resources.Action.Reload,
     label: resources.Action.Reload,
     enabled: pageLoadError !== null,
-    action: loadChallenge
+    action: loadChallenge,
   };
 
   const redirectAfterForceResetButton: FooterButtonConfig = {
     content: resources.Action.Continue,
     label: resources.Action.Continue,
     enabled: true,
-    action: redirectAfterForceReset
+    action: redirectAfterForceReset,
   };
 
   /*
@@ -348,18 +355,18 @@ const SecurityQuestions: React.FC = () => {
    */
 
   const getPageContent = () => {
-    const BodyElement = renderInline ? InlineChallengeBody : Modal.Body;
-    const FooterElement = renderInline ? InlineChallengeFooter : FragmentModalFooter;
-    const lockIconClassName = renderInline ? 'inline-challenge-lock-icon' : 'modal-lock-icon';
+    const BodyElement = renderInline ? InlineChallengeBody : DialogBody;
+    const FooterElement = renderInline ? InlineChallengeFooter : AccountSecurityDialogFooter;
+    const lockIconClassName = renderInline ? "inline-challenge-lock-icon" : "modal-lock-icon";
     const marginBottomSmallClassName = renderInline
-      ? 'inline-challenge-margin-bottom-sm'
-      : 'modal-margin-bottom-sm';
+      ? "inline-challenge-margin-bottom-sm"
+      : "modal-margin-bottom-sm";
     const marginBottomClassName = renderInline
-      ? 'inline-challenge-margin-bottom'
-      : 'modal-margin-bottom';
+      ? "inline-challenge-margin-bottom"
+      : "modal-margin-bottom";
     const marginBottomXLargeClassName = renderInline
-      ? 'inline-challenge-margin-bottom-xlarge'
-      : 'modal-margin-bottom-xlarge';
+      ? "inline-challenge-margin-bottom-xlarge"
+      : "modal-margin-bottom-xlarge";
 
     // User was force reset:
     if (userWasForceReset) {
@@ -367,7 +374,7 @@ const SecurityQuestions: React.FC = () => {
         <React.Fragment>
           <BodyElement>
             <div className={lockIconClassName} />
-            <p className={`${marginBottomClassName} font-bold`}>
+            <p className={`${marginBottomClassName} text-title-large`}>
               {resources.Description.YourPasswordHasBeenReset}
             </p>
             <p
@@ -375,8 +382,8 @@ const SecurityQuestions: React.FC = () => {
               // eslint-disable-next-line react/no-danger
               dangerouslySetInnerHTML={{
                 __html: resources.Description.RegainAccessGeneric(
-                  `<span class="font-bold">${resources.Action.Continue}</span>`
-                )
+                  `<span class="text-title-large">${resources.Action.Continue}</span>`,
+                ),
               }}
             />
           </BodyElement>
@@ -401,7 +408,13 @@ const SecurityQuestions: React.FC = () => {
     if (questionType === null || answerPromptWithData === null || answerState === null) {
       return (
         <BodyElement>
-          <span className='spinner spinner-default spinner-no-margin modal-margin-bottom-large' />
+          <div className="flex justify-center modal-margin-bottom-large">
+            <ProgressCircle
+              variant="Indeterminate"
+              size="Small"
+              ariaLabel={resources.Header.PleaseConfirmYourIdentity}
+            />
+          </div>
         </BodyElement>
       );
     }
@@ -415,7 +428,7 @@ const SecurityQuestions: React.FC = () => {
         <BodyElement>
           <div className={lockIconClassName} />
           <p className={marginBottomSmallClassName}>{resources.Description.WhichGames}</p>
-          <p className={`${marginBottomXLargeClassName} font-bold`}>
+          <p className={`${marginBottomXLargeClassName} text-title-large`}>
             {answerPromptWithData.answerPrompt === AnswerPrompt.PICK_ALL_CORRECT_CHOICES
               ? resources.Action.SelectAllThatApply
               : resources.Action.PickN(answerPromptWithData.correctAnswerChoiceCount)}
@@ -424,11 +437,12 @@ const SecurityQuestions: React.FC = () => {
             className={`${
               // We add an error text below this if the last answer was incorrect.
               lastAnswerIncorrect ? marginBottomSmallClassName : marginBottomXLargeClassName
-            } small`}>
+            } text-body-small`}
+          >
             {resources.Description.VerifyYourIdentity}
           </p>
           {lastAnswerIncorrect && (
-            <p className={`${marginBottomXLargeClassName} text-error`}>
+            <p className={`${marginBottomXLargeClassName} text-body-small content-system-alert`}>
               {resources.Message.Error.AnswerIncorrect} {resources.Action.PleaseTryAgain}
             </p>
           )}
@@ -446,7 +460,7 @@ const SecurityQuestions: React.FC = () => {
               </React.Fragment>
             ))}
           </div>
-          <p className='text-error xsmall'>{requestError}</p>
+          <p className="text-caption-small content-system-alert">{requestError}</p>
         </BodyElement>
         <FooterElement positiveButton={positiveButton} negativeButton={null} />
       </React.Fragment>
@@ -462,8 +476,8 @@ const SecurityQuestions: React.FC = () => {
       {getPageContent()}
     </InlineChallenge>
   ) : (
-    <Modal className='modal-modern' show={isModalVisible} onHide={closeModal} backdrop='static'>
-      <FragmentModalHeader
+    <AccountSecurityDialog open={isModalVisible} onClose={closeModal}>
+      <AccountSecurityDialogHeader
         headerText={resources.Header.PleaseConfirmYourIdentity}
         buttonType={userWasForceReset ? HeaderButtonType.HIDDEN : HeaderButtonType.CLOSE}
         buttonAction={closeModal}
@@ -471,7 +485,7 @@ const SecurityQuestions: React.FC = () => {
         headerInfo={null}
       />
       {getPageContent()}
-    </Modal>
+    </AccountSecurityDialog>
   );
 };
 

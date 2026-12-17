@@ -1,26 +1,26 @@
 import React, {
   createContext,
-  ReactChild,
+  ReactNode,
   ReactElement,
   useEffect,
   useReducer,
-  useState
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { RequestService } from '../../../../common/request';
-import { getResources } from '../constants/resources';
+  useState,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { RequestService } from "../../../../common/request";
+import { getResources } from "../constants/resources";
 import {
   OnChallengeCompletedCallback,
   OnChallengeDisplayedCallback,
   OnChallengeInvalidatedCallback,
   OnModalChallengeAbandonedCallback,
-  PuzzleType
-} from '../interface';
-import { EventService } from '../services/eventService';
-import { MetricsService } from '../services/metricsService';
-import { RostileAction, RostileActionType } from './action';
-import { RostileState } from './state';
-import rostileStateReducer from './stateReducer';
+  PuzzleType,
+} from "../interface";
+import { EventService } from "../services/eventService";
+import { MetricsService } from "../services/metricsService";
+import { RostileAction, RostileActionType } from "./action";
+import { RostileState } from "./state";
+import rostileStateReducer from "./stateReducer";
 
 export type RostileContext = {
   state: RostileState;
@@ -36,12 +36,11 @@ type Props = {
   eventService: EventService;
   metricsService: MetricsService;
   requestService: RequestService;
-  translate: TranslateFunction;
   onChallengeDisplayed: OnChallengeDisplayedCallback;
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 /**
@@ -56,15 +55,15 @@ export const RostileContextProvider = ({
   eventService,
   metricsService,
   requestService,
-  translate,
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
-  children
+  children,
 }: Props): ReactElement => {
   // We declare these variables as lazy-initialized state variables since they
   // do not need to be re-computed if this component re-renders.
+  const translate = useTranslations("Feature.RostileChallenge");
   const [resources] = useState(() => getResources(translate));
   const [initialState] = useState<RostileState>(() => ({
     // Immutable parameters:
@@ -82,7 +81,7 @@ export const RostileContextProvider = ({
     onChallengeCompletedData: null,
     onChallengeInvalidatedData: null,
     isAbandoned: false,
-    isModalVisible: false
+    isModalVisible: false,
   }));
 
   // Components will access and mutate state via these variables:
@@ -110,7 +109,7 @@ export const RostileContextProvider = ({
     metricsService,
     state.onChallengeCompletedData,
     state.onChallengeInvalidatedData,
-    onChallengeCompleted
+    onChallengeCompleted,
   ]);
 
   // Invalidation effect:
@@ -134,7 +133,7 @@ export const RostileContextProvider = ({
     state.onChallengeCompletedData,
     state.onChallengeInvalidatedData,
     onChallengeInvalidated,
-    state.isAbandoned
+    state.isAbandoned,
   ]);
 
   // Abandoned effect:
@@ -154,8 +153,8 @@ export const RostileContextProvider = ({
     if (onModalChallengeAbandoned !== null) {
       onModalChallengeAbandoned(() =>
         dispatch({
-          type: RostileActionType.SHOW_MODAL_CHALLENGE
-        })
+          type: RostileActionType.SHOW_MODAL_CHALLENGE,
+        }),
       );
     }
   }, [
@@ -165,7 +164,7 @@ export const RostileContextProvider = ({
     state.onChallengeInvalidatedData,
     state.isAbandoned,
     onChallengeInvalidated,
-    onModalChallengeAbandoned
+    onModalChallengeAbandoned,
   ]);
 
   return <RostileContext.Provider value={{ state, dispatch }}>{children}</RostileContext.Provider>;

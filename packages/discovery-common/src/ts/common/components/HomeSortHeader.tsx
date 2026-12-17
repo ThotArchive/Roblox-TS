@@ -1,4 +1,5 @@
 import React, { ComponentType, useMemo } from "react";
+import classNames from "classnames";
 import { useTokens } from "@rbx/core-scripts/react";
 import { SectionHeader, TLinkComponentProps } from "@rbx/discovery-sdui-components";
 import GamesInfoTooltip from "./GamesInfoTooltip";
@@ -47,6 +48,8 @@ type THomeSortHeaderProps = {
 
   // When true, allows click event to bubble up from both title and subtitle links
   permitLinkClickPropagation?: boolean;
+
+  trailingComponent?: React.ReactNode;
 };
 
 /**
@@ -69,6 +72,7 @@ const HomeSortHeader = ({
   titleLinkComponent,
   subtitleLinkComponent,
   permitLinkClickPropagation,
+  trailingComponent,
 }: THomeSortHeaderProps): JSX.Element => {
   const tokens = useTokens();
 
@@ -112,49 +116,75 @@ const HomeSortHeader = ({
     return undefined;
   }, [subtitleAction, hasSubtitleLink, sendNavigateToSortLinkEvent]);
 
+  const sectionHeader = (
+    <SectionHeader
+      titleText={titleText}
+      onTitleActivated={hideSeeAll ? undefined : sendNavigateToSortLinkEvent}
+      titleLinkPath={hideSeeAll ? undefined : titleLink}
+      permitLinkClickPropagation={permitLinkClickPropagation}
+      titleLinkComponent={titleLinkComponent}
+      // Force text color to dark mode token (white) if there is a background mural
+      titleTextColor={
+        hasBackgroundMural ? tokens.Color.Extended.Gray.Gray_100 : tokens.Color.Content.Emphasis
+      }
+      titleFontStyle={{
+        ...tokens.Typography.HeadingSmall,
+        FontFamily: "inherit",
+      }}
+      titleGap={hideSeeAll ? undefined : tokens.Gap.XSmall}
+      titleIconClassName={hideSeeAll ? undefined : "sdui-icon icon-push-right-16x16"}
+      titleIconWidth={hideSeeAll ? undefined : 16}
+      titleIconFirst={false}
+      subtitleText={subtitleText || undefined}
+      // Force text color to dark mode token (white) if there is a background mural
+      subtitleTextColor={subtitleTextColor}
+      subtitleFontStyle={
+        subtitleText
+          ? {
+              ...tokens.Typography.BodyMedium,
+              FontFamily: "inherit",
+            }
+          : undefined
+      }
+      subtitleGap={hasSubtitleLink ? tokens.Gap.XXSmall : undefined}
+      onSubtitleActivated={onSubtitleActivated}
+      subtitleLinkPath={hasSubtitleLink ? subtitleLink : undefined}
+      subtitleLinkComponent={subtitleLinkComponent}
+      subtitleIconClassName={hasSubtitleLink ? subtitleIconClassName : undefined}
+      subtitleIconWidth={hasSubtitleLink ? 22 : undefined}
+      subtitleIconFirst={false}
+      verticalGap={tokens.Gap.XXSmall}
+      iconComponent={
+        tooltipText ? (
+          <GamesInfoTooltip tooltipText={tooltipText} placement="left" centerIcon />
+        ) : undefined
+      }
+      containerOverrides={
+        hasBackgroundMural
+          ? {
+              // Ensure that the sort header appears above the background mural
+              zIndex: 1,
+            }
+          : undefined
+      }
+    />
+  );
+
   return (
     <div className="home-sort-header-container" style={{ marginBottom: tokens.Gap.Large }}>
-      <SectionHeader
-        titleText={titleText}
-        onTitleActivated={hideSeeAll ? undefined : sendNavigateToSortLinkEvent}
-        titleLinkPath={hideSeeAll ? undefined : titleLink}
-        permitLinkClickPropagation={permitLinkClickPropagation}
-        titleLinkComponent={titleLinkComponent}
-        // Force text color to dark mode token (white) if there is a background mural
-        titleTextColor={
-          hasBackgroundMural ? tokens.Color.Extended.Gray.Gray_100 : tokens.Color.Content.Emphasis
-        }
-        titleFontStyle={tokens.Typography.HeadingSmall}
-        titleGap={hideSeeAll ? undefined : tokens.Gap.XSmall}
-        titleIconClassName={hideSeeAll ? undefined : "sdui-icon icon-push-right-16x16"}
-        titleIconWidth={hideSeeAll ? undefined : 16}
-        titleIconFirst={false}
-        subtitleText={subtitleText || undefined}
-        // Force text color to dark mode token (white) if there is a background mural
-        subtitleTextColor={subtitleTextColor}
-        subtitleFontStyle={subtitleText ? tokens.Typography.BodyMedium : undefined}
-        subtitleGap={hasSubtitleLink ? tokens.Gap.XXSmall : undefined}
-        onSubtitleActivated={onSubtitleActivated}
-        subtitleLinkPath={hasSubtitleLink ? subtitleLink : undefined}
-        subtitleLinkComponent={subtitleLinkComponent}
-        subtitleIconClassName={hasSubtitleLink ? subtitleIconClassName : undefined}
-        subtitleIconWidth={hasSubtitleLink ? 22 : undefined}
-        subtitleIconFirst={false}
-        verticalGap={tokens.Gap.XXSmall}
-        iconComponent={
-          tooltipText ? (
-            <GamesInfoTooltip tooltipText={tooltipText} placement="left" centerIcon />
-          ) : undefined
-        }
-        containerOverrides={
-          hasBackgroundMural
-            ? {
-                // Ensure that the sort header appears above the background mural
-                zIndex: 1,
-              }
-            : undefined
-        }
-      />
+      {trailingComponent ? (
+        <div
+          className={classNames("flex items-center gap-small", { relative: hasBackgroundMural })}
+          style={hasBackgroundMural ? { zIndex: 1 } : undefined}
+        >
+          <div className="min-width-0 grow">{sectionHeader}</div>
+          <div className={classNames("shrink-0", { "color-mode-dark": hasBackgroundMural })}>
+            {trailingComponent}
+          </div>
+        </div>
+      ) : (
+        sectionHeader
+      )}
     </div>
   );
 };

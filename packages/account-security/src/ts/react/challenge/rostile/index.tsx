@@ -1,16 +1,17 @@
-import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
-import '../../../../css/challenge/rostile/rostile.scss';
-import { RequestServiceDefault } from '../../../common/request';
-import App from './App';
-import { RenderChallenge } from './interface';
-import { EventServiceDefault } from './services/eventService';
-import { MetricsServiceDefault } from './services/metricsService';
+import React from "react";
+import "../../../../css/challenge/rostile/rostile.css";
+import { RequestServiceDefault } from "../../../common/request";
+import App from "./App";
+import { TRANSLATION_NAMESPACES } from "./app.config";
+import { RenderChallenge } from "./interface";
+import { EventServiceDefault } from "./services/eventService";
+import { MetricsServiceDefault } from "./services/metricsService";
+import { mountChallenge, unmountChallenge } from "../challengeMount";
 
 // Export some additional enums that are declared in the shared interface (they
 // are also defined in the shared interface, but we need to expose them in the
 // object hierarchy for the challenge component).
-export { ErrorCode, PuzzleType } from './interface';
+export { ErrorCode, PuzzleType } from "./interface";
 
 // Global instance since we do not need Rostile parameters for
 // instantiation.
@@ -29,12 +30,12 @@ export const renderChallenge: RenderChallenge = ({
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
-  onModalChallengeAbandoned
+  onModalChallengeAbandoned,
 }) => {
   const container = document.getElementById(containerId);
   if (container !== null) {
     // Remove any existing instances of the app.
-    unmountComponentAtNode(container);
+    unmountChallenge(container);
 
     // Instantiate services externally to the app, which will offer future
     // flexibility (e.g. for mocking).
@@ -42,7 +43,8 @@ export const renderChallenge: RenderChallenge = ({
     const metricsService = new MetricsServiceDefault(appType, puzzleType, requestServiceDefault);
 
     // Render the app on the selected element.
-    render(
+    mountChallenge(
+      container,
       <App
         challengeId={challengeId}
         puzzleType={puzzleType}
@@ -55,7 +57,7 @@ export const renderChallenge: RenderChallenge = ({
         onChallengeInvalidated={onChallengeInvalidated}
         onModalChallengeAbandoned={onModalChallengeAbandoned}
       />,
-      container
+      TRANSLATION_NAMESPACES,
     );
     return true;
   }

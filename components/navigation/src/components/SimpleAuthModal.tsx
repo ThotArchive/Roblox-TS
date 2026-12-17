@@ -1,4 +1,5 @@
-import * as React from "react";
+import React from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
 import {
   Button,
   Dialog,
@@ -7,35 +8,32 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@rbx/foundation-ui";
-import { withTranslations } from "@rbx/core-scripts/react";
-import { translations } from "../../component.json";
 import {
   MODAL_CONTAINER_ID,
   MODAL_TITLE_KEY,
   MODAL_BODY_CTA,
   MODAL_SIGN_IN_KEY,
 } from "../constants/modalConstants";
-import { navigateToLoginWithRedirect } from "../util/authUtil";
+import { getLoginLinkUrl } from "../util/authLinkUtil";
 import {
   sendAuth401ModalButtonClickEvent,
   sendAuth401ModalShownEvent,
 } from "../services/eventService";
 
 interface SimpleAuthModalComponentProps {
-  translate: (key: string) => string;
   titleKey?: string;
   bodyContextKey?: string;
   bodyCtaKey?: string;
   buttonKey?: string;
 }
 
-export const SimpleAuthModalComponent: React.FC<SimpleAuthModalComponentProps> = ({
-  translate,
+export const SimpleAuthModal = ({
   titleKey,
   bodyContextKey,
   bodyCtaKey,
   buttonKey,
 }: SimpleAuthModalComponentProps) => {
+  const t = useTranslations("Authentication.LogoutModal");
   const [open, setOpen] = React.useState<boolean>(true);
 
   // fires once per mount, not again if props change
@@ -48,9 +46,10 @@ export const SimpleAuthModalComponent: React.FC<SimpleAuthModalComponentProps> =
     setOpen(false);
     const container = document.getElementById(MODAL_CONTAINER_ID);
     container?.parentNode?.removeChild(container);
-    navigateToLoginWithRedirect();
+    window.location.href = getLoginLinkUrl();
   }, []);
 
+  const translate = (key: string) => (t.has(key) ? t(key) : "");
   const modalTitleText = translate(titleKey ?? MODAL_TITLE_KEY);
   const modalBodyContextText = bodyContextKey ? translate(bodyContextKey) : "";
   const modalBodyCtaText = translate(bodyCtaKey ?? MODAL_BODY_CTA);
@@ -79,28 +78,3 @@ export const SimpleAuthModalComponent: React.FC<SimpleAuthModalComponentProps> =
     </Dialog>
   );
 };
-
-const SimpleAuthModalWithTranslations = withTranslations(SimpleAuthModalComponent, translations);
-
-interface RenderSimpleAuthTranslationKeys {
-  titleKey?: string;
-  bodyContextKey?: string;
-  bodyCtaKey?: string;
-  buttonKey?: string;
-}
-
-const renderSimpleAuth = (translationKeys: RenderSimpleAuthTranslationKeys = {}): void => {
-  const container = document.getElementById(MODAL_CONTAINER_ID);
-  if (!container) return;
-
-  const { React, ReactDOM } = window;
-  ReactDOM.render(
-    React.createElement(
-      SimpleAuthModalWithTranslations as unknown as React.ComponentType<RenderSimpleAuthTranslationKeys>,
-      translationKeys,
-    ),
-    container,
-  );
-};
-
-export default renderSimpleAuth;

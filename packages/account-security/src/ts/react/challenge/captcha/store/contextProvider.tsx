@@ -1,27 +1,27 @@
 import React, {
   createContext,
-  ReactChild,
+  ReactNode,
   ReactElement,
   useEffect,
   useReducer,
-  useState
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { RequestService } from '../../../../common/request';
-import { GetMetadataReturnType } from '../../../../common/request/types/captcha';
-import { getResources } from '../constants/resources';
+  useState,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { RequestService } from "../../../../common/request";
+import { GetMetadataReturnType } from "../../../../common/request/types/captcha";
+import { getResources } from "../constants/resources";
 import {
   ActionType,
   OnChallengeCompletedCallback,
   OnChallengeDisplayedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from '../interface';
-import { EventService } from '../services/eventService';
-import { MetricsService } from '../services/metricsService';
-import { CaptchaReducerAction } from './action';
-import { CaptchaState } from './state';
-import captchaStateReducer from './stateReducer';
+  OnModalChallengeAbandonedCallback,
+} from "../interface";
+import { EventService } from "../services/eventService";
+import { MetricsService } from "../services/metricsService";
+import { CaptchaReducerAction } from "./action";
+import { CaptchaState } from "./state";
+import captchaStateReducer from "./stateReducer";
 
 export type CaptchaContext = {
   state: CaptchaState;
@@ -40,7 +40,7 @@ export const CaptchaContext = createContext<CaptchaContext | null>(
   // the time that `useContext` is called. To avoid runtime errors as a result
   // of forgetting to wrap a subtree with a provider, we use `null` as the
   // default value and test for it whenever global state is accessed.
-  null
+  null,
 );
 
 type Props = {
@@ -54,12 +54,11 @@ type Props = {
   metadataResponse: GetMetadataReturnType;
   eventService: EventService;
   metricsService: MetricsService;
-  translate: TranslateFunction;
   onChallengeDisplayed: OnChallengeDisplayedCallback;
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 /**
@@ -78,15 +77,15 @@ export const CaptchaContextProvider = ({
   metadataResponse,
   eventService,
   metricsService,
-  translate,
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
-  children
+  children,
 }: Props): ReactElement => {
   // We declare these variables as lazy-initialized state variables since they
   // do not need to be re-computed if this component re-renders.
+  const translate = useTranslations("Authentication.Captcha");
   const [resources] = useState(() => getResources(translate));
   const [initialState] = useState<CaptchaState>(() => ({
     // Immutable parameters:
@@ -109,7 +108,7 @@ export const CaptchaContextProvider = ({
     // Mutable state:
     onChallengeCompletedData: null,
     onChallengeInvalidatedData: null,
-    isModalVisible: false
+    isModalVisible: false,
   }));
 
   // Components will access and mutate state via these variables:

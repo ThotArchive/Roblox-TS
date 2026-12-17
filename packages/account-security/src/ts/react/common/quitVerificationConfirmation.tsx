@@ -1,10 +1,11 @@
-import React from 'react';
-import { Modal } from 'react-style-guide';
-import { FragmentModalHeader, HeaderButtonType } from './modalHeader';
-import InlineChallengeBody from './inlineChallengeBody';
-import { FooterButtonConfig, FragmentModalFooter } from './modalFooter';
-import { InlineChallengeFooter, InlineFooterButtonConfig } from './inlineChallengeFooter';
-import InlineChallenge from './inlineChallenge';
+import React from "react";
+import { DialogBody } from "@rbx/foundation-ui";
+import AccountSecurityDialog from "./accountSecurityDialog";
+import { AccountSecurityDialogHeader, HeaderButtonType } from "./accountSecurityDialogHeader";
+import InlineChallengeBody from "./inlineChallengeBody";
+import { FooterButtonConfig, AccountSecurityDialogFooter } from "./accountSecurityDialogFooter";
+import { InlineChallengeFooter, InlineFooterButtonConfig } from "./inlineChallengeFooter";
+import InlineChallenge from "./inlineChallenge";
 
 type Props = {
   renderInline: boolean;
@@ -21,10 +22,10 @@ const getPageContent = (
   renderInline: boolean,
   abandonConfirmationBody: string,
   continueButton: InlineFooterButtonConfig,
-  abandonButton: InlineFooterButtonConfig | null
+  abandonButton: InlineFooterButtonConfig | null,
 ) => {
-  const BodyElement = renderInline ? InlineChallengeBody : Modal.Body;
-  const FooterElement = renderInline ? InlineChallengeFooter : FragmentModalFooter;
+  const BodyElement = renderInline ? InlineChallengeBody : DialogBody;
+  const FooterElement = renderInline ? InlineChallengeFooter : AccountSecurityDialogFooter;
   return (
     <React.Fragment>
       <BodyElement>
@@ -43,20 +44,20 @@ const QuitVerificationConfirmation: React.FC<Props> = ({
   abandonConfirmationDescription,
   isConfirmationModalVisible,
   handleContinue,
-  handleConfirmAbandon
+  handleConfirmAbandon,
 }: Props) => {
   const abandonButton: FooterButtonConfig = {
     content: rejectAbandonLabel,
     label: rejectAbandonLabel,
     enabled: true,
-    action: handleContinue
+    action: handleContinue,
   };
 
   const continueButton: FooterButtonConfig = {
     content: confirmAbandonLabel,
     label: confirmAbandonLabel,
     enabled: true,
-    action: handleConfirmAbandon
+    action: handleConfirmAbandon,
   };
 
   return (
@@ -67,16 +68,12 @@ const QuitVerificationConfirmation: React.FC<Props> = ({
             renderInline,
             abandonConfirmationDescription,
             continueButton,
-            abandonButton
+            abandonButton,
           )}
         </InlineChallenge>
       ) : (
-        <Modal
-          className='modal-modern'
-          show={isConfirmationModalVisible}
-          onHide={handleConfirmAbandon}
-          backdrop='static'>
-          <FragmentModalHeader
+        <AccountSecurityDialog open={isConfirmationModalVisible} onClose={handleConfirmAbandon}>
+          <AccountSecurityDialogHeader
             headerText={abandonConfirmationTitle}
             buttonType={HeaderButtonType.CLOSE}
             buttonAction={handleConfirmAbandon}
@@ -87,9 +84,9 @@ const QuitVerificationConfirmation: React.FC<Props> = ({
             renderInline,
             abandonConfirmationDescription,
             continueButton,
-            abandonButton
+            abandonButton,
           )}
-        </Modal>
+        </AccountSecurityDialog>
       )}
     </React.Fragment>
   );

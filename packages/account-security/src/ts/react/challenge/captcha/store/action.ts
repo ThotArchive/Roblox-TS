@@ -1,10 +1,10 @@
-import { ErrorCode, OnChallengeCompletedData } from '../interface';
+import { ErrorCode, OnChallengeCompletedData } from "../interface";
 
 export enum CaptchaReducerActionType {
   SET_CHALLENGE_COMPLETED,
   SET_CHALLENGE_INVALIDATED,
   HIDE_MODAL_CHALLENGE,
-  SHOW_MODAL_CHALLENGE
+  SHOW_MODAL_CHALLENGE,
 }
 
 export type CaptchaReducerAction =

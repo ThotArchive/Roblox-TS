@@ -1,6 +1,6 @@
-import { RequestServiceDefault } from '../../../../common/request';
-import { MetricName } from '../../../../common/request/types/metrics';
-import { METRIC_CONSTANTS } from '../app.config';
+import { RequestServiceDefault } from "../../../../common/request";
+import { MetricName } from "../../../../common/request/types/metrics";
+import { METRIC_CONSTANTS } from "../app.config";
 
 /**
  * Props for Security Question's metrics class; currently varies by app type only.
@@ -19,7 +19,7 @@ export class MetricsServiceDefault {
   private readonly requestServiceDefault: RequestServiceDefault;
 
   constructor({ appType, requestServiceDefault }: MetricsServiceDefaultProps) {
-    this.appType = appType || 'unknown';
+    this.appType = appType || "unknown";
     this.requestServiceDefault = requestServiceDefault;
   }
 
@@ -33,8 +33,8 @@ export class MetricsServiceDefault {
         value: 1,
         labelValues: {
           event_type: METRIC_CONSTANTS.event.initialized,
-          application_type: this.appType
-        }
+          application_type: this.appType,
+        },
       }) // eslint-disable-next-line @typescript-eslint/no-empty-function
       .catch(() => {});
   }
@@ -46,8 +46,8 @@ export class MetricsServiceDefault {
         value: 1,
         labelValues: {
           event_type: METRIC_CONSTANTS.event.errored,
-          application_type: this.appType
-        }
+          application_type: this.appType,
+        },
       }) // eslint-disable-next-line @typescript-eslint/no-empty-function
       .catch(() => {});
   }
@@ -59,8 +59,8 @@ export class MetricsServiceDefault {
         value: 1,
         labelValues: {
           event_type: METRIC_CONSTANTS.event.solved,
-          application_type: this.appType
-        }
+          application_type: this.appType,
+        },
       }) // eslint-disable-next-line @typescript-eslint/no-empty-function
       .catch(() => {});
   }
@@ -72,8 +72,8 @@ export class MetricsServiceDefault {
         value: 1,
         labelValues: {
           event_type: METRIC_CONSTANTS.event.incorrect,
-          application_type: this.appType
-        }
+          application_type: this.appType,
+        },
       })
       // eslint-disable-next-line @typescript-eslint/no-empty-function
       .catch(() => {});
@@ -86,8 +86,8 @@ export class MetricsServiceDefault {
         value: 1,
         labelValues: {
           event_type: METRIC_CONSTANTS.event.failed,
-          application_type: this.appType
-        }
+          application_type: this.appType,
+        },
       }) // eslint-disable-next-line @typescript-eslint/no-empty-function
       .catch(() => {});
   }

@@ -1,11 +1,11 @@
-import { ForceActionRedirectAction, ForceActionRedirectActionType } from './action';
-import { ForceActionRedirectState } from './state';
+import { ForceActionRedirectAction, ForceActionRedirectActionType } from "./action";
+import { ForceActionRedirectState } from "./state";
 
 // NOTE: Do not put side-effects with respect to the app state inside this
 // reducer. Those should go in `contextProvider.tsx` as `useEffect` blocks.
 const forceActionStateReducer = (
   oldState: ForceActionRedirectState,
-  action: ForceActionRedirectAction
+  action: ForceActionRedirectAction,
 ): ForceActionRedirectState => {
   const newState = { ...oldState };
   switch (action.type) {

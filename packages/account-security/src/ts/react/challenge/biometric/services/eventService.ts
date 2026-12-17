@@ -1,5 +1,5 @@
-import Roblox from 'Roblox';
-import { EVENT_CONSTANTS } from '../app.config';
+import { sendEventWithTarget, targetTypes } from "@rbx/core-scripts/event-stream";
+import { EVENT_CONSTANTS } from "../app.config";
 
 /**
  * Default implementation of the event service for biometric challenges.
@@ -10,48 +10,56 @@ export class EventServiceDefault {
   constructor(challengeId: string) {
     this.challengeId = challengeId;
   }
+  private constructEventParameters(reason?: string, inquiryId?: string): Record<string, string> {
+    return {
+      challengeId: this.challengeId,
+      ...(reason && { reason }),
+      ...(inquiryId && { inquiryId }),
+    };
+  }
 
   sendChallengeInitializedEvent(): void {
-    Roblox.EventStream.SendEventWithTarget(
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName,
       EVENT_CONSTANTS.context.challengeInitialized,
-      {
-        challengeId: this.challengeId
-      },
-      Roblox.EventStream.TargetTypes.WWW
+      this.constructEventParameters(),
+      targetTypes.WWW,
     );
   }
 
-  sendChallengeCompletedEvent(): void {
-    Roblox.EventStream.SendEventWithTarget(
+  sendChallengeDisplayedEvent(reason?: string, inquiryId?: string): void {
+    sendEventWithTarget(
+      EVENT_CONSTANTS.eventName,
+      EVENT_CONSTANTS.context.challengeDisplayed,
+      this.constructEventParameters(reason, inquiryId),
+      targetTypes.WWW,
+    );
+  }
+
+  sendChallengeCompletedEvent(reason?: string, inquiryId?: string): void {
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName,
       EVENT_CONSTANTS.context.challengeCompleted,
-      {
-        challengeId: this.challengeId
-      },
-      Roblox.EventStream.TargetTypes.WWW
+      this.constructEventParameters(reason, inquiryId),
+      targetTypes.WWW,
     );
   }
 
-  sendChallengeInvalidatedEvent(): void {
-    Roblox.EventStream.SendEventWithTarget(
+  sendChallengeInvalidatedEvent(reason?: string, inquiryId?: string): void {
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName,
       EVENT_CONSTANTS.context.challengeInvalidated,
-      {
-        challengeId: this.challengeId
-      },
-      Roblox.EventStream.TargetTypes.WWW
+      this.constructEventParameters(reason, inquiryId),
+      targetTypes.WWW,
     );
   }
 
-  sendChallengeAbandonedEvent(): void {
-    Roblox.EventStream.SendEventWithTarget(
+  sendChallengeAbandonedEvent(reason?: string, inquiryId?: string): void {
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName,
       EVENT_CONSTANTS.context.challengeAbandoned,
-      {
-        challengeId: this.challengeId
-      },
-      Roblox.EventStream.TargetTypes.WWW
+      this.constructEventParameters(reason, inquiryId),
+      targetTypes.WWW,
     );
   }
 }

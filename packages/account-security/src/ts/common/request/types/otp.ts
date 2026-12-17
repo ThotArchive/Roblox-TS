@@ -2,10 +2,10 @@
  * Otp
  */
 
-import { EnvironmentUrls } from 'Roblox';
-import { UrlConfig } from 'core-utilities';
+import EnvironmentUrls from "@rbx/environment-urls";
+import type { RequestConfig } from "../requestConfig";
 
-const URL_NOT_FOUND = 'URL_NOT_FOUND';
+const URL_NOT_FOUND = "URL_NOT_FOUND";
 const apiGatewayUrl = EnvironmentUrls.apiGatewayUrl ?? URL_NOT_FOUND;
 
 const otpServiceUrl = `${apiGatewayUrl}/otp-service`;
@@ -21,16 +21,16 @@ export enum OtpError {
   CONTACT_MALFORMED = 7,
   VPN_REQUIRED = 8,
   UNAUTHENTICATED = 9,
-  METHOD_UNAVAILABLE = 10
+  METHOD_UNAVAILABLE = 10,
 }
 
 /**
  * Request Type: `POST`.
  */
-export const SEND_CODE_CONFIG: UrlConfig = {
+export const SEND_CODE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${otpServiceUrl}/v1/sendCodeForUser`,
-  timeout: 10000
+  timeout: 10000,
 };
 
 export type SendCodeReturnType = {
@@ -40,10 +40,10 @@ export type SendCodeReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const RESEND_CODE_CONFIG: UrlConfig = {
+export const RESEND_CODE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${otpServiceUrl}/v1/resendCode`,
-  timeout: 10000
+  timeout: 10000,
 };
 
 export type ResendCodeReturnType = {
@@ -53,10 +53,10 @@ export type ResendCodeReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const VALIDATE_CODE_CONFIG: UrlConfig = {
+export const VALIDATE_CODE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${otpServiceUrl}/v1/validateCode`,
-  timeout: 10000
+  timeout: 10000,
 };
 
 export type ValidateCodeReturnType = {
@@ -66,10 +66,10 @@ export type ValidateCodeReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GET_METADATA_CONFIG: UrlConfig = {
+export const GET_METADATA_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${otpServiceUrl}/v1/metadata`,
-  timeout: 10000
+  timeout: 10000,
 };
 
 export type MetadataReturnType = {
@@ -78,15 +78,15 @@ export type MetadataReturnType = {
 };
 
 export enum ContactTypes {
-  Unset = 'Unset',
-  Email = 'Email'
+  Unset = "Unset",
+  Email = "Email",
 }
 
 export enum Origin {
-  Reauth = 'Reauth',
-  Challenge = 'Challenge'
+  Reauth = "Reauth",
+  Challenge = "Challenge",
 }
 
 export enum MessageVariant {
-  Default = 'Default'
+  Default = "Default",
 }

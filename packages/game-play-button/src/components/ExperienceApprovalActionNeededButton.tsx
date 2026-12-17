@@ -1,11 +1,13 @@
 import React, { useCallback } from "react";
+import { fireEvent } from "@rbx/www-common/event-tracker";
 import { sendUnlockPlayIntentEvent } from "../utils/playButtonUtils";
+import { getStartAccessManagementUpsell } from "../utils/accessManagementUpsell";
 import ActionNeededButton from "./ActionNeededButton";
 import playButtonConstants from "../constants/playButtonConstants";
 import { PlayabilityStatus } from "../constants/playabilityStatus";
 import type { TPlayButtonPageContext } from "../types/playButtonTypes";
 
-const { counterEvents, unlockPlayIntentConstants } = playButtonConstants;
+const { counterEvents, unlockPlayIntentConstants, ampNamespaces } = playButtonConstants;
 
 type TExperienceApprovalActionNeededButtonProps = {
   universeId: string;
@@ -23,8 +25,7 @@ const ExperienceApprovalActionNeededButton = ({
       e.preventDefault();
       e.stopPropagation();
 
-      const { fireEvent } = window.EventTracker ?? {};
-      fireEvent?.(counterEvents.PlayButtonUpsellExperienceApprovalTriggered);
+      fireEvent(counterEvents.PlayButtonUpsellExperienceApprovalTriggered);
 
       sendUnlockPlayIntentEvent(
         universeId,
@@ -33,13 +34,15 @@ const ExperienceApprovalActionNeededButton = ({
         pageContext,
       );
 
-      if (!window.Roblox.AccessManagementUpsellV2Service) {
-        fireEvent?.(counterEvents.PlayButtonUpsellExperienceApprovalError);
+      const startAccessManagementUpsell = getStartAccessManagementUpsell();
+      if (!startAccessManagementUpsell) {
+        fireEvent(counterEvents.PlayButtonUpsellExperienceApprovalError);
         return;
       }
 
-      window.Roblox.AccessManagementUpsellV2Service.startAccessManagementUpsell({
+      startAccessManagementUpsell({
         featureName: "CanApproveExperience",
+        namespace: ampNamespaces.accountManagement,
         isAsyncCall: false,
         usePrologue: true,
         ampRecourseData: {
@@ -47,7 +50,7 @@ const ExperienceApprovalActionNeededButton = ({
           experienceManagementAction: "Approve",
         },
       }).catch(() => {
-        fireEvent?.(counterEvents.PlayButtonUpsellExperienceApprovalError);
+        fireEvent(counterEvents.PlayButtonUpsellExperienceApprovalError);
       });
     },
     [universeId, pageContext],

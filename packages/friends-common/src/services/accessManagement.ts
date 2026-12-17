@@ -40,6 +40,7 @@ export const fetchFeatureCheckResponse = async <T>(
     successfulAction,
   );
 
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- move to @rbx/core-lib/http
   const { data } = await http.get<T>(urlConfig);
   return data;
 };
@@ -58,6 +59,7 @@ export const fetchFeatureCheckResponseWithNamespace = async <T>(
     namespace,
   );
 
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- move to @rbx/core-lib/http
   const { data } = await http.get<T>(urlConfig);
   return data;
 };

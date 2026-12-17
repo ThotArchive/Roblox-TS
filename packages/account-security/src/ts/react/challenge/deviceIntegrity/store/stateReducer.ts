@@ -1,9 +1,9 @@
-import { DeviceIntegrityAction, DeviceIntegrityActionType } from './action';
-import { DeviceIntegrityState } from './state';
+import { DeviceIntegrityAction, DeviceIntegrityActionType } from "./action";
+import { DeviceIntegrityState } from "./state";
 
 const deviceIntegrityStateReducer = (
   oldState: DeviceIntegrityState,
-  action: DeviceIntegrityAction
+  action: DeviceIntegrityAction,
 ): DeviceIntegrityState => {
   const newState = { ...oldState };
   switch (action.type) {

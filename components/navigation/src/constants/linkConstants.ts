@@ -1,44 +1,68 @@
 import { getAbsoluteUrl } from "@rbx/core-scripts/endpoints";
 import environmentUrls from "@rbx/environment-urls";
-import { authenticatedUser } from "@rbx/core-scripts/legacy/header-scripts";
+import { authenticatedUser } from "@rbx/core-scripts/meta/user";
+import { TIconProps } from "@rbx/foundation-ui";
+import { getDevelopUrl } from "../util/developUtil";
+
+type BaseUniversalSearchLink = {
+  url: string;
+  pageSort: string[];
+  foundationIcon: TIconProps["name"];
+};
+
+export type UniversalSearchLink =
+  | (BaseUniversalSearchLink & { label: string; isTopSearchResult?: never })
+  // The Top search result only shows the keyword and does not have a label
+  | (BaseUniversalSearchLink & { label?: never; isTopSearchResult: true });
 
 const gameSearchLink = {
-  url: getAbsoluteUrl("/discover/?Keyword="),
+  url: getAbsoluteUrl("/discover/?keyword="),
   label: "Label.Games",
   pageSort: ["home", "games", "discover"],
-  icon: "icon-menu-games-off",
-};
+  foundationIcon: "icon-regular-circle-play",
+} satisfies UniversalSearchLink;
+
+// Shares Games' pageSort so it sorts directly ahead of Games
+const topSearchLink = {
+  url: getAbsoluteUrl("/discover/?searchType=top&keyword="),
+  pageSort: gameSearchLink.pageSort,
+  foundationIcon: "icon-regular-magnifying-glass",
+  isTopSearchResult: true,
+} satisfies UniversalSearchLink;
+
 const avatarSearchLink = {
-  url: getAbsoluteUrl("/catalog?CatalogContext=1&Keyword="),
+  url: getAbsoluteUrl("/catalog?CatalogContext=1&keyword="),
   label: "Heading.Marketplace",
   pageSort: ["catalog", "inventory", "bundles", "my/avatar", "trades"],
-  icon: "icon-menu-shop",
-};
+  foundationIcon: "icon-regular-shopping-basket",
+} satisfies UniversalSearchLink;
 
-const miscSearchLink = [
-  {
-    url: getAbsoluteUrl("/search/users?keyword="),
-    label: "Label.Players",
-    pageSort: ["users"],
-    icon: "icon-menu-profile",
-  },
+const playersSearchLink = {
+  url: getAbsoluteUrl("/search/users?keyword="),
+  label: "Label.Players",
+  pageSort: ["users"],
+  foundationIcon: "icon-regular-person",
+} satisfies UniversalSearchLink;
+
+const miscSearchLink: UniversalSearchLink[] = [
+  playersSearchLink,
   avatarSearchLink,
   {
     url: getAbsoluteUrl("/search/communities?keyword="),
     label: "Label.sGroups",
     pageSort: ["groups"],
-    icon: "icon-menu-groups",
+    foundationIcon: "icon-regular-three-people",
   },
   {
-    url: getAbsoluteUrl("/develop/library?CatalogContext=2&Category=6&Keyword="),
+    url: `${getDevelopUrl()}store/models?keyword=`,
     label: "Label.CreatorStore",
     pageSort: ["develop"],
-    icon: "icon-menu-library",
+    // Deviation: no foundation bookshelf glyph, so this follows the row's label.
+    foundationIcon: "icon-regular-building-store",
   },
 ];
 
 export default {
-  creatorStoreUrl: `https://create.${environmentUrls.domain}/store/models?keyword=`,
   scrollListItems: {
     home: {
       url: getAbsoluteUrl("/home"),
@@ -48,7 +72,7 @@ export default {
       labelTranslationKey: "Label.sHome",
     },
     profile: {
-      url: getAbsoluteUrl(`/users/${authenticatedUser.id}/profile`),
+      url: getAbsoluteUrl(`/users/${authenticatedUser()?.id}/profile`),
       idSelector: "nav-profile",
       iconClass: "icon-nav-profile",
       name: "profile",
@@ -78,7 +102,7 @@ export default {
       labelTranslationKey: "Label.sAvatar",
     },
     inventory: {
-      url: getAbsoluteUrl(`/users/${authenticatedUser.id}/inventory`),
+      url: getAbsoluteUrl(`/users/${authenticatedUser()?.id}/inventory`),
       idSelector: "nav-inventory",
       iconClass: "icon-nav-inventory",
       name: "inventory",
@@ -103,8 +127,8 @@ export default {
       url: getAbsoluteUrl("https://blog.roblox.com"),
       idSelector: "nav-blog",
       iconClass: "icon-nav-blog",
-      name: "blog",
-      labelTranslationKey: "Label.sBlog",
+      name: "newsroom",
+      labelTranslationKey: "Label.Newsroom",
       blankTarget: true,
     },
     shop: {
@@ -122,58 +146,38 @@ export default {
       labelTranslationKey: "Label.GiftCards",
     },
   },
-  upgradeButton: {
-    url: getAbsoluteUrl("/premium/membership?ctx=leftnav"),
-    labelTranslationKey: authenticatedUser.isPremiumUser ? "ActionsPremium" : "ActionsGetPremium",
-  },
-  sponsorEvents: {
-    label: {
-      labelTranslationKey: "Label.sEvents",
-    },
-    events: {
-      // TODO: dynamical generate from ads.roblox.com/v1/sponsored-page
-    },
-  },
   gameSearchLink,
+  topSearchLink,
   avatarSearchLink,
+  playersSearchLink,
   miscSearchLink,
-  universalSearchUrls: [
-    {
-      url: getAbsoluteUrl("/search/users?keyword="),
-      label: "Label.Players",
-      pageSort: [],
-    },
-    {
-      url: getAbsoluteUrl("/discover/?Keyword="),
-      label: "Label.Games",
-      pageSort: ["home", "games", "discover"],
-    },
-    {
-      url: getAbsoluteUrl("/catalog?CatalogContext=1&Keyword="),
-      label: "Label.sCatalog",
-      pageSort: ["catalog", "inventory", "bundles"],
-    },
-    {
-      url: getAbsoluteUrl("/search/communities?keyword="),
-      label: "Label.sGroups",
-      pageSort: ["groups"],
-    },
-    {
-      url: getAbsoluteUrl("/develop/library?CatalogContext=2&Category=6&Keyword="),
-      label: "Label.CreatorStore",
-      pageSort: ["develop"],
-    },
-  ],
-  newUniversalSearchUrls: [gameSearchLink, ...miscSearchLink],
+  newUniversalSearchUrls: [gameSearchLink, ...miscSearchLink] satisfies UniversalSearchLink[],
   settingsUrl: {
-    settings: { url: getAbsoluteUrl("/my/account"), label: "Label.sSettings" },
-    quickLogin: { url: getAbsoluteUrl("/home"), label: "Label.sQuickLogin" },
+    settings: {
+      url: getAbsoluteUrl("/my/account"),
+      label: "Label.sSettings",
+      namespace: "CommonUI.Features",
+    },
+    quickLogin: {
+      url: getAbsoluteUrl("/home"),
+      label: "Label.sQuickLogin",
+      namespace: "Common.AlertsAndOptions",
+    },
     safetySupport: {
       url: getAbsoluteUrl("/help-safety"),
       label: "Label.HelpAndSafety",
+      namespace: "CommonUI.Features",
     },
-    switchAccountKey: { url: getAbsoluteUrl("/home"), label: "Label.sSwitchAccount" },
-    logout: { url: `${environmentUrls.authApi}/v2/logout`, label: "Label.sLogout" },
+    switchAccountKey: {
+      url: getAbsoluteUrl("/home"),
+      label: "Label.sSwitchAccount",
+      namespace: "Common.AlertsAndOptions",
+    },
+    logout: {
+      url: `${environmentUrls.authApi}/v2/logout`,
+      label: "Label.sLogout",
+      namespace: "Common.AlertsAndOptions",
+    },
   },
   buyRobuxUrl: {
     myTransactions: {
@@ -197,9 +201,4 @@ export default {
     url: getAbsoluteUrl("/redeem"),
     label: "Heading.RedeemRobloxCodes",
   },
-  buyGiftCardUrl: {
-    url: "https://roblox.cashstar.com/gift-card/buy/?ref=1023buygc",
-    label: "Label.sBuyGiftCard",
-    cacheKey: "giftCardExp",
-  },
-};
+} as const;

@@ -1,22 +1,23 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { hybridResponseService } from 'core-roblox-utilities';
-import { Modal } from 'react-style-guide';
-import { DeviceMeta } from 'Roblox';
-import InlineChallenge from '../../../common/inlineChallenge';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import useDeviceIntegrityContext from '../hooks/useDeviceIntegrityContext';
+import React, { useCallback, useEffect, useState } from "react";
+import * as hybridResponseService from "@rbx/core-scripts/auth/hybrid-response";
+import { DialogBody, ProgressCircle } from "@rbx/foundation-ui";
+import { getDeviceMeta } from "@rbx/core-scripts/meta/device";
+import AccountSecurityDialog from "../../../common/accountSecurityDialog";
+import InlineChallenge from "../../../common/inlineChallenge";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
+import useDeviceIntegrityContext from "../hooks/useDeviceIntegrityContext";
 import {
   INTEGRITY_REQUEST_TIMEOUT_MS,
   NATIVE_RESPONSE_TIMEOUT_MILLISECONDS,
-  ERROR_CONSTANTS
-} from '../app.config';
-import { DeviceIntegrityActionType } from '../store/action';
-import { IntegrityResultType } from '../interface';
+  ERROR_CONSTANTS,
+} from "../app.config";
+import { DeviceIntegrityActionType } from "../store/action";
+import { IntegrityResultType } from "../interface";
 
 const DeviceIntegrity: React.FC = () => {
   const {
     state: { integrityType, requestHash, renderInline, resources, metricsService, eventService },
-    dispatch
+    dispatch,
   } = useDeviceIntegrityContext();
 
   /*
@@ -24,19 +25,19 @@ const DeviceIntegrity: React.FC = () => {
    */
   const getIntegrityToken = useCallback(async () => {
     try {
-      if (DeviceMeta && DeviceMeta().isInApp) {
+      if (getDeviceMeta()?.isInApp) {
         // NOTE: currently only supporting play integrity in webview.
 
         const deviceIntegrityParams = {
           requestHash,
-          timeoutMillis: INTEGRITY_REQUEST_TIMEOUT_MS
+          timeoutMillis: INTEGRITY_REQUEST_TIMEOUT_MS,
         };
         const integrityResultJson = await hybridResponseService.getNativeResponse(
           hybridResponseService.FeatureTarget.GET_INTEGRITY_TOKEN,
           {
-            deviceIntegrityParams: JSON.stringify(deviceIntegrityParams)
+            deviceIntegrityParams: JSON.stringify(deviceIntegrityParams),
           },
-          NATIVE_RESPONSE_TIMEOUT_MILLISECONDS
+          NATIVE_RESPONSE_TIMEOUT_MILLISECONDS,
         );
 
         if (integrityResultJson !== null) {
@@ -45,8 +46,8 @@ const DeviceIntegrity: React.FC = () => {
             type: DeviceIntegrityActionType.SET_CHALLENGE_COMPLETED,
             onChallengeCompletedData: {
               integrityType,
-              redemptionToken: integrityResult.token
-            }
+              redemptionToken: integrityResult.token,
+            },
           });
           eventService.sendChallengeCompletedEvent(integrityResult.result);
           metricsService.fireChallengeCompletedEvent();
@@ -70,8 +71,8 @@ const DeviceIntegrity: React.FC = () => {
       type: DeviceIntegrityActionType.SET_CHALLENGE_COMPLETED,
       onChallengeCompletedData: {
         integrityType,
-        redemptionToken: ''
-      }
+        redemptionToken: "",
+      },
     });
   }, [dispatch, integrityType, requestHash, eventService, metricsService]);
 
@@ -88,15 +89,30 @@ const DeviceIntegrity: React.FC = () => {
   return renderInline ? (
     <InlineChallenge titleText={resources.Description.VerifyingYouAreNotBot}>
       <InlineChallengeBody>
-        <span className='spinner spinner-default spinner-no-margin' />
+        <div className="flex justify-center">
+          <ProgressCircle
+            variant="Indeterminate"
+            size="Small"
+            ariaLabel={resources.Description.VerifyingYouAreNotBot}
+          />
+        </div>
       </InlineChallengeBody>
     </InlineChallenge>
   ) : (
-    <Modal className='modal-modern' backdrop='static'>
-      <Modal.Body>
-        <span className='spinner spinner-default spinner-no-margin' />
-      </Modal.Body>
-    </Modal>
+    // Known issue: this modal has never opened (the legacy `Modal` had no `show`); kept as-is.
+    <AccountSecurityDialog
+      open={false}
+      onClose={() => undefined}
+      hiddenTitle={resources.Description.VerifyingYouAreNotBot}
+    >
+      <DialogBody className="flex justify-center">
+        <ProgressCircle
+          variant="Indeterminate"
+          size="Small"
+          ariaLabel={resources.Description.VerifyingYouAreNotBot}
+        />
+      </DialogBody>
+    </AccountSecurityDialog>
   );
 };
 

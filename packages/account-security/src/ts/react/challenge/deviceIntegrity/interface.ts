@@ -7,7 +7,7 @@
  * An error code for a device integrity challenge.
  */
 export enum ErrorCode {
-  UNKNOWN = 0
+  UNKNOWN = 0,
 }
 
 /**

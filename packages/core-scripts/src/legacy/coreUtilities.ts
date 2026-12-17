@@ -1,4 +1,4 @@
-import { uuidService as coreUuidService } from "@rbx/core";
+import { uuidService as coreUuidService } from "@rbx/core-legacy";
 import * as fmtNumber from "../format/number";
 import * as fmtString from "../format/string";
 import { createKeyboardEventHandler } from "../util/accessibility";
@@ -22,7 +22,7 @@ export { default as BatchRequestFactory } from "../util/batch-request/batchReque
 export const batchRequestFactory = new BatchRequest(); // deprecated remove after rollout
 // export const clipboard = ; // deleted, could not find any references/usages
 export const concatTexts = { connectors: fmtString.connectors, concat: fmtString.concat };
-export { CursorPager as CoreCursorPager, PagerError, regex, SortOrder } from "@rbx/core";
+export { CursorPager as CoreCursorPager, PagerError, regex, SortOrder } from "@rbx/core-legacy";
 export { PaginationCache, CursorPager, cursorPaginationConstants } from "../util/cursor-pagination";
 export type { PageResponse, PagingParameters } from "../util/cursor-pagination";
 export const dateService = {
@@ -63,7 +63,9 @@ export const pageName = {
 };
 export const quote = { quoteText: (text: string): string => `"${text}"` };
 export { default as ready } from "../util/ready";
+/** @deprecated Use `formatSeoName` from `@rbx/core-scripts/format/string` instead. */
 export const seoName = { formatSeoName: fmtString.formatSeoName };
+/** @deprecated Use `getAbsoluteUrl` from `@rbx/core-scripts/endpoints` instead. */
 export const urlService = {
   composeQueryString: url.composeQueryString,
   extractQueryString: url.extractQueryString,
@@ -91,5 +93,5 @@ export const uuidService = {
 export type { TValidHttpUrl, ValidStripeCheckoutUrl } from "../util/url";
 // Backward compatibility alias
 export type { ValidStripeCheckoutUrl as TValidStripeCheckoutUrl } from "../util/url";
-export type { AxiosPromise } from "axios";
+export type { AxiosPromise, AxiosResponse } from "axios";
 export type { UrlConfig } from "../http/types";

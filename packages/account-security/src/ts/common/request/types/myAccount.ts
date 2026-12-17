@@ -2,12 +2,12 @@
  * My Account
  */
 
-import { UrlConfig } from 'core-utilities';
+import type { RequestConfig } from "../requestConfig";
 
-const mySettingsUrl = '/my/settings/json';
+const mySettingsUrl = "/my/settings/json";
 
 export enum GetMySettingsInfoError {
-  UNKNOWN = 0
+  UNKNOWN = 0,
 }
 
 export type GetMySettingsInfoReturnType = {
@@ -21,8 +21,8 @@ export type GetMySettingsInfoReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GET_MY_SETTINGS_INFO_CONFIG: UrlConfig = {
+export const GET_MY_SETTINGS_INFO_CONFIG: RequestConfig = {
   withCredentials: true,
   url: mySettingsUrl,
-  timeout: 10000
+  timeout: 10000,
 };

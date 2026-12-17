@@ -1,61 +1,53 @@
-import React from 'react';
+import React from "react";
+import { Avatar } from "@rbx/foundation-ui";
+import { VisualItemThumbnail, ThumbnailType } from "../types/NotificationTemplateTypes";
 import {
-  Thumbnail2d,
-  ThumbnailTypes,
-  ThumbnailFormat,
-  DefaultThumbnailSize
-} from 'roblox-thumbnails';
-import { VisualItemThumbnail, ThumbnailType } from '../types/NotificationTemplateTypes';
+  getNotificationStreamHost,
+  type StreamThumbnailType,
+} from "../../notificationStreamData/streamHost";
+import type { JSX } from "react";
 
-const ThumbnailData: {
+export const ThumbnailData: {
   [key: string]: {
-    type: ThumbnailTypes;
+    type: StreamThumbnailType;
     class: string;
-    format: ThumbnailFormat;
   };
 } = {
   [ThumbnailType.User]: {
-    type: ThumbnailTypes.avatarHeadshot,
-    class: 'avatar-icon-container',
-    format: ThumbnailFormat.webp
+    type: "avatarHeadshot",
+    class: "avatar-icon-container",
   },
   [ThumbnailType.Game]: {
-    type: ThumbnailTypes.gameIcon,
-    class: 'game-icon-container',
-    format: ThumbnailFormat.webp
+    type: "gameIcon",
+    class: "game-icon-container",
   },
   [ThumbnailType.Group]: {
-    type: ThumbnailTypes.groupIcon,
-    class: 'group-icon-container',
-    format: ThumbnailFormat.webp
+    type: "groupIcon",
+    class: "group-icon-container",
   },
   [ThumbnailType.Asset]: {
-    type: ThumbnailTypes.assetThumbnail,
-    class: 'asset-icon-container',
-    format: ThumbnailFormat.webp
+    type: "assetThumbnail",
+    class: "asset-icon-container",
   },
   [ThumbnailType.Bundle]: {
-    type: ThumbnailTypes.bundleThumbnail,
-    class: 'asset-icon-container',
-    format: ThumbnailFormat.webp
+    type: "bundleThumbnail",
+    class: "asset-icon-container",
   },
   [ThumbnailType.GamePass]: {
-    type: ThumbnailTypes.gamePassIcon,
-    class: 'asset-icon-container',
-    format: ThumbnailFormat.webp
+    type: "gamePassIcon",
+    class: "asset-icon-container",
   },
   [ThumbnailType.AvatarImageUrl]: {
-    type: 'avatarImageUrl' as ThumbnailTypes,
-    class: 'avatar-icon-container',
-    format: ThumbnailFormat.webp
-  }
+    type: "avatarImageUrl" as StreamThumbnailType,
+    class: "avatar-icon-container",
+  },
 };
 
-const iconClassMap: { [icon: string]: string } = {
-  reported: 'icon-status-alert-xl',
-  roblox: 'app-icon-bluebg app-icon-windows size-1200',
-  premium: 'icon-default-premium',
-  safety: 'icon-default-safety'
+export const iconClassMap: { [icon: string]: string } = {
+  reported: "icon-status-alert-xl",
+  roblox: "app-icon-bluebg app-icon-windows size-1200",
+  premium: "icon-default-premium",
+  safety: "icon-default-safety",
 };
 
 export type NotificationThumbnailProps = {
@@ -63,10 +55,10 @@ export type NotificationThumbnailProps = {
 };
 
 export const NotificationThumbnail = ({
-  thumbnailItem
+  thumbnailItem,
 }: NotificationThumbnailProps): JSX.Element | null => {
   if (thumbnailItem && thumbnailItem.idType === ThumbnailType.Icon) {
-    return <span className={iconClassMap[thumbnailItem.id] || ''} />;
+    return <span className={iconClassMap[thumbnailItem.id] || ""} />;
   }
 
   const thumbnailSettings = thumbnailItem && ThumbnailData[thumbnailItem.idType];
@@ -75,32 +67,28 @@ export const NotificationThumbnail = ({
   }
 
   if (thumbnailItem.idType === ThumbnailType.AvatarImageUrl) {
-    return (
-      <div className='avatar avatar-headshot-sm avatar-sndr-overides'>
-        <div className='avatar-card-image'>
-          <img src={thumbnailItem.id} alt='Avatar' className='avatar-icon-container' />
-        </div>
-      </div>
-    );
+    return <Avatar src={thumbnailItem.id} alt="Avatar" size="Large" />;
   }
 
+  const { Thumbnail } = getNotificationStreamHost();
+
   return thumbnailItem.idType === ThumbnailType.User ? (
-    <div className='avatar avatar-headshot-sm avatar-sndr-overides'>
-      <div className='avatar-card-image'>
-        <Thumbnail2d
+    <div className="avatar avatar-headshot-sm avatar-sndr-overides">
+      <div className="avatar-card-image">
+        {/* includeProfileFrame: render a subscriber's frame around their headshot in
+          notifications (user avatars only). Shared thumbnails CSS handles the framed
+          derivative; other idTypes (game/group/asset) never get a frame. */}
+        <Thumbnail
           type={thumbnailSettings.type}
-          size={DefaultThumbnailSize}
-          format={ThumbnailFormat.webp}
           targetId={parseFloat(thumbnailItem.id)}
           containerClass={thumbnailSettings.class}
+          includeProfileFrame
         />
       </div>
     </div>
   ) : (
-    <Thumbnail2d
+    <Thumbnail
       type={thumbnailSettings.type}
-      size={DefaultThumbnailSize}
-      format={thumbnailSettings.format}
       targetId={parseFloat(thumbnailItem.id)}
       containerClass={thumbnailSettings.class}
     />

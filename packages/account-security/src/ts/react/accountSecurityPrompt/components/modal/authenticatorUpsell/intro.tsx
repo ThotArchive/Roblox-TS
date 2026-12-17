@@ -1,23 +1,29 @@
-import React, { useState } from 'react';
-import { Modal } from 'react-style-guide';
-import * as PromptAssignments from '../../../../../common/request/types/promptAssignments';
-import { FooterButtonConfig, FragmentModalFooter } from '../../../../common/modalFooter';
-import { FragmentModalHeader, HeaderButtonType } from '../../../../common/modalHeader';
-import { LOG_PREFIX } from '../../../app.config';
-import { ModalFragmentProps } from '../../../constants/types';
-import useAccountSecurityPromptContext from '../../../hooks/useAccountSecurityPromptContext';
-import { AccountSecurityPromptActionType } from '../../../store/action';
-import ModalState from '../../../store/modalState';
+import React, { useState } from "react";
+import { DialogBody, ProgressCircle } from "@rbx/foundation-ui";
+import * as PromptAssignments from "../../../../../common/request/types/promptAssignments";
+import {
+  AccountSecurityDialogFooter,
+  FooterButtonConfig,
+} from "../../../../common/accountSecurityDialogFooter";
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../../common/accountSecurityDialogHeader";
+import { LOG_PREFIX } from "../../../app.config";
+import { ModalFragmentProps } from "../../../constants/types";
+import useAccountSecurityPromptContext from "../../../hooks/useAccountSecurityPromptContext";
+import { AccountSecurityPromptActionType } from "../../../store/action";
+import ModalState from "../../../store/modalState";
 
 /**
  * The start of the authenticator upsell modal flow.
  */
 const ModalAuthenticatorUpsellIntro: React.FC<ModalFragmentProps> = ({
-  closeModal
+  closeModal,
 }: ModalFragmentProps) => {
   const {
     state: { resources, requestService, promptAssignment },
-    dispatch
+    dispatch,
   } = useAccountSecurityPromptContext();
 
   /*
@@ -32,14 +38,14 @@ const ModalAuthenticatorUpsellIntro: React.FC<ModalFragmentProps> = ({
     // for a week. If the user actually sets it up they won't get it again at all.
     const result = await requestService.promptAssignments.updateForCurrentUser(
       PromptAssignments.UpdateAction.DISMISS_PROMPT,
-      promptAssignment.promptType
+      promptAssignment.promptType,
     );
     if (result.isError) {
       // eslint-disable-next-line no-console
       console.warn(
         LOG_PREFIX,
-        'Dismissing Authenticator Upsell prompt failed with error',
-        result.error && PromptAssignments.PromptAssignmentsError[result.error]
+        "Dismissing Authenticator Upsell prompt failed with error",
+        result.error && PromptAssignments.PromptAssignmentsError[result.error],
       );
     }
   };
@@ -59,7 +65,7 @@ const ModalAuthenticatorUpsellIntro: React.FC<ModalFragmentProps> = ({
 
     dispatch({
       type: AccountSecurityPromptActionType.SET_MODAL_STATE,
-      modalState: ModalState.AUTHENTICATOR_UPSELL_DOWNLOAD_APPS
+      modalState: ModalState.AUTHENTICATOR_UPSELL_DOWNLOAD_APPS,
     });
   };
 
@@ -70,13 +76,17 @@ const ModalAuthenticatorUpsellIntro: React.FC<ModalFragmentProps> = ({
   const positiveButton: FooterButtonConfig = {
     // Show a spinner as the button content when a request is in flight.
     content: requestInFlight ? (
-      <span className='spinner spinner-xs spinner-no-margin' />
+      <ProgressCircle
+        variant="Indeterminate"
+        size="Small"
+        ariaLabel={resources.Action.AuthenticatorUpsellSetupAuthenticatorButtonMessage}
+      />
     ) : (
       resources.Action.AuthenticatorUpsellSetupAuthenticatorButtonMessage
     ),
     label: resources.Action.AuthenticatorUpsellSetupAuthenticatorButtonMessage,
     enabled: !requestInFlight,
-    action: continueToDownloadAuthApp
+    action: continueToDownloadAuthApp,
   };
 
   /*
@@ -85,42 +95,42 @@ const ModalAuthenticatorUpsellIntro: React.FC<ModalFragmentProps> = ({
 
   return (
     <React.Fragment>
-      <FragmentModalHeader
+      <AccountSecurityDialogHeader
         headerText={resources.Header.AuthenticatorUpsellWelcomeMessage}
         buttonType={HeaderButtonType.CLOSE}
         buttonAction={closeModalAndDismissTemporary}
         buttonEnabled={!requestInFlight}
         headerInfo={null}
       />
-      <Modal.Body>
-        <div className='authenticator-upsell-intro-grid'>
-          <div className='grid-container'>
-            <div className='grid-item'>
-              <div className='modal-two-factors-icon' />
+      <DialogBody>
+        <div className="authenticator-upsell-intro-grid">
+          <div className="grid-container">
+            <div className="grid-item">
+              <div className="modal-two-factors-icon" />
             </div>
-            <div className='grid-item'>
+            <div className="grid-item">
               <b>{resources.Label.AuthenticatorUpsellTwoFactorHeadline}</b>
               <div>{resources.Label.AuthenticatorUpsellTwoFactorMessage}</div>
             </div>
-            <div className='grid-item'>
-              <div className='modal-protect-icon' />
+            <div className="grid-item">
+              <div className="modal-protect-icon" />
             </div>
-            <div className='grid-item'>
+            <div className="grid-item">
               <b>{resources.Label.AuthenticatorUpsellProtectRobuxHeadline}</b>
               <div>{resources.Label.AuthenticatorUpsellProtectRobuxMessage}</div>
             </div>
-            <div className='grid-item'>
-              <div className='modal-keep-bad-icon' />
+            <div className="grid-item">
+              <div className="modal-keep-bad-icon" />
             </div>
-            <div className='grid-item'>
+            <div className="grid-item">
               <b>{resources.Label.AuthenticatorUpsellBadActorHeadline}</b>
               <div>{resources.Label.AuthenticatorUpsellBadActorMessage}</div>
             </div>
           </div>
         </div>
-        <p className='text-error xsmall'>{requestError}</p>
-      </Modal.Body>
-      <FragmentModalFooter positiveButton={positiveButton} negativeButton={null} />
+        <p className="text-caption-small content-system-alert xsmall">{requestError}</p>
+      </DialogBody>
+      <AccountSecurityDialogFooter positiveButton={positiveButton} negativeButton={null} />
     </React.Fragment>
   );
 };

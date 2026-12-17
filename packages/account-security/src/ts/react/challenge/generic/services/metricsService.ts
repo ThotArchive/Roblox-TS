@@ -1,7 +1,7 @@
-import { recordMetric } from '../../../../common/request/apis/metrics';
-import { MetricName } from '../../../../common/request/types/metrics';
-import { METRIC_CONSTANTS } from '../app.config';
-import { ChallengeType } from '../interface';
+import { recordMetric } from "../../../../common/request/apis/metrics";
+import { MetricName } from "../../../../common/request/types/metrics";
+import { METRIC_CONSTANTS } from "../app.config";
+import { ChallengeType } from "../interface";
 
 /**
  * A class encapsulating the metrics fired by this web app.
@@ -14,8 +14,8 @@ export class MetricsServiceDefault {
       value: 1,
       labelValues: {
         event_type: METRIC_CONSTANTS.event.success,
-        challenge_type: challengeType
-      }
+        challenge_type: challengeType,
+      },
     }) // eslint-disable-next-line @typescript-eslint/no-empty-function
       .catch(() => {});
   }
@@ -27,8 +27,8 @@ export class MetricsServiceDefault {
       value: 1,
       labelValues: {
         event_type: METRIC_CONSTANTS.event.parseFailure,
-        challenge_type: METRIC_CONSTANTS.unknown
-      }
+        challenge_type: METRIC_CONSTANTS.unknown,
+      },
     }) // eslint-disable-next-line @typescript-eslint/no-empty-function
       .catch(() => {});
   }
@@ -40,8 +40,8 @@ export class MetricsServiceDefault {
       value: 1,
       labelValues: {
         event_type: METRIC_CONSTANTS.event.renderFailure,
-        challenge_type: challengeType
-      }
+        challenge_type: challengeType,
+      },
     }) // eslint-disable-next-line @typescript-eslint/no-empty-function
       .catch(() => {});
   }
@@ -53,8 +53,8 @@ export class MetricsServiceDefault {
       value: 1,
       labelValues: {
         event_type: METRIC_CONSTANTS.event.continueFailure,
-        challenge_type: challengeType
-      }
+        challenge_type: challengeType,
+      },
     }) // eslint-disable-next-line @typescript-eslint/no-empty-function
       .catch(() => {});
   }

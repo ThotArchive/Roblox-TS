@@ -1,5 +1,5 @@
-import Roblox from 'Roblox';
-import { EVENT_CONSTANTS } from '../app.config';
+import { sendEventWithTarget, targetTypes } from "@rbx/core-scripts/event-stream";
+import { EVENT_CONSTANTS } from "../app.config";
 
 export class EventServiceDefault {
   private challengeId: string;
@@ -12,40 +12,40 @@ export class EventServiceDefault {
   }
 
   sendChallengeInitializedEvent(): void {
-    Roblox.EventStream.SendEventWithTarget(
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName,
       EVENT_CONSTANTS.context.challengeInitialized,
       {
         challengeId: this.challengeId,
-        integrityType: this.integrityType
+        integrityType: this.integrityType,
       },
-      Roblox.EventStream.TargetTypes.WWW
+      targetTypes.WWW,
     );
   }
 
   sendChallengeCompletedEvent(result: string): void {
-    Roblox.EventStream.SendEventWithTarget(
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName,
       EVENT_CONSTANTS.context.challengeCompleted,
       {
         challengeId: this.challengeId,
         integrityType: this.integrityType,
-        result
+        result,
       },
-      Roblox.EventStream.TargetTypes.WWW
+      targetTypes.WWW,
     );
   }
 
   sendChallengeInvalidatedEvent(result: string): void {
-    Roblox.EventStream.SendEventWithTarget(
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName,
       EVENT_CONSTANTS.context.challengeInvalidated,
       {
         challengeId: this.challengeId,
         integrityType: this.integrityType,
-        result
+        result,
       },
-      Roblox.EventStream.TargetTypes.WWW
+      targetTypes.WWW,
     );
   }
 }

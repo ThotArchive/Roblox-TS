@@ -1,7 +1,9 @@
 const LOCALE_PREFIX_RE = /^\/[a-z]{2}(?:-[a-z]{2})\//i;
 
 const RegexBasedSamplerSettings: Record<string, { pattern: RegExp; sampleRate: number }> = {
-  PaymentTeamPagesRegex: { pattern: /^\/upgrades(?:\/|$)/i, sampleRate: 0.1 },
+  PreAuthLandingPageRegex: { pattern: /^\/$/i, sampleRate: 1 },
+  PaymentTeamPagesRegex: { pattern: /^\/(?:upgrades|redeem)(?:\/|$)/i, sampleRate: 1 },
+  SpotlightPageRegex: { pattern: /^\/spotlight\/.*/i, sampleRate: 1 }, // 100% sample rate for spotlight page. Low traffic on page.
 };
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);

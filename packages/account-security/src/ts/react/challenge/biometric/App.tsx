@@ -1,16 +1,14 @@
-import React from 'react';
-import { WithTranslationsProps, withTranslations } from 'react-utilities';
-import { TRANSLATION_CONFIG } from './app.config';
-import BiometricV1 from './containers/biometricV1';
+import React from "react";
+import BiometricV1 from "./containers/biometricV1";
 import {
   OnChallengeCompletedCallback,
   OnChallengeDisplayedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from './interface';
-import { EventService } from './services/eventService';
-import { MetricsService } from './services/metricsService';
-import { BiometricContextProvider } from './store/contextProvider';
+  OnModalChallengeAbandonedCallback,
+} from "./interface";
+import { EventService } from "./services/eventService";
+import { MetricsService } from "./services/metricsService";
+import { BiometricContextProvider } from "./store/contextProvider";
 
 type Props = {
   challengeId: string;
@@ -23,7 +21,7 @@ type Props = {
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-} & WithTranslationsProps;
+};
 
 export const App: React.FC<Props> = ({
   challengeId,
@@ -32,11 +30,10 @@ export const App: React.FC<Props> = ({
   renderInline,
   eventService,
   metricsService,
-  translate,
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
-  onModalChallengeAbandoned
+  onModalChallengeAbandoned,
 }: Props) => {
   return (
     <BiometricContextProvider
@@ -46,14 +43,14 @@ export const App: React.FC<Props> = ({
       renderInline={renderInline}
       eventService={eventService}
       metricsService={metricsService}
-      translate={translate}
       onChallengeDisplayed={onChallengeDisplayed}
       onChallengeCompleted={onChallengeCompleted}
       onChallengeInvalidated={onChallengeInvalidated}
-      onModalChallengeAbandoned={onModalChallengeAbandoned}>
+      onModalChallengeAbandoned={onModalChallengeAbandoned}
+    >
       <BiometricV1 />
     </BiometricContextProvider>
   );
 };
 
-export default withTranslations(App, TRANSLATION_CONFIG);
+export default App;

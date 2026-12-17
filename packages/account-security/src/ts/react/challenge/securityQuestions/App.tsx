@@ -1,16 +1,14 @@
-import React from 'react';
-import { withTranslations, WithTranslationsProps } from 'react-utilities';
-import { RequestService } from '../../../common/request';
-import { TRANSLATION_CONFIG } from './app.config';
-import SecurityQuestions from './containers/securityQuestions';
+import React from "react";
+import { RequestService } from "../../../common/request";
+import SecurityQuestions from "./containers/securityQuestions";
 import {
   OnChallengeCompletedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from './interface';
-import { EventService } from './services/eventService';
-import { MetricsService } from './services/metricsService';
-import { SecurityQuestionsContextProvider } from './store/contextProvider';
+  OnModalChallengeAbandonedCallback,
+} from "./interface";
+import { EventService } from "./services/eventService";
+import { MetricsService } from "./services/metricsService";
+import { SecurityQuestionsContextProvider } from "./store/contextProvider";
 
 type Props = {
   userId: string;
@@ -22,7 +20,7 @@ type Props = {
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-} & WithTranslationsProps;
+};
 
 export const App: React.FC<Props> = ({
   userId,
@@ -31,10 +29,9 @@ export const App: React.FC<Props> = ({
   eventService,
   metricsService,
   requestService,
-  translate,
   onChallengeCompleted,
   onChallengeInvalidated,
-  onModalChallengeAbandoned
+  onModalChallengeAbandoned,
 }: Props) => {
   return (
     <SecurityQuestionsContextProvider
@@ -44,13 +41,13 @@ export const App: React.FC<Props> = ({
       eventService={eventService}
       metricsService={metricsService}
       requestService={requestService}
-      translate={translate}
       onChallengeCompleted={onChallengeCompleted}
       onChallengeInvalidated={onChallengeInvalidated}
-      onModalChallengeAbandoned={onModalChallengeAbandoned}>
+      onModalChallengeAbandoned={onModalChallengeAbandoned}
+    >
       <SecurityQuestions />
     </SecurityQuestionsContextProvider>
   );
 };
 
-export default withTranslations(App, TRANSLATION_CONFIG);
+export default App;

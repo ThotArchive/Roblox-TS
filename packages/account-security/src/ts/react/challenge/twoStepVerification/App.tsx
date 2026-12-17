@@ -1,21 +1,33 @@
-import React from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { HashRouter, MemoryRouter } from 'react-router-dom';
-import { withTranslations, WithTranslationsProps, queryClient } from 'react-utilities';
-import { RequestService } from '../../../common/request';
-import { TRANSLATION_CONFIG } from './app.config';
-import TwoStepVerification from './containers/twoStepVerification';
+import React, { ComponentType, ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { HashRouter as LegacyHashRouter, HashRouterProps, MemoryRouter } from "react-router-dom";
+import { RequestService } from "../../../common/request";
+import TwoStepVerification from "./containers/twoStepVerification";
 import {
   ActionType,
   OnChallengeCompletedCallback,
   OnChallengeInvalidatedCallback,
   OnModalChallengeAbandonedCallback,
-  RecoveryParameters
-} from './interface';
-import { EventService } from './services/eventService';
-import { MetricsService } from './services/metricsService';
-import { TwoStepVerificationContextProvider } from './store/contextProvider';
-import { DelayParameters } from './delay';
+  RecoveryParameters,
+} from "./interface";
+import { EventService } from "./services/eventService";
+import { MetricsService } from "./services/metricsService";
+import { TwoStepVerificationContextProvider } from "./store/contextProvider";
+import { DelayParameters } from "./delay";
+
+// @types/react-router-dom 5.1.3 leaves `children` off HashRouterProps, which React 19's types need.
+const HashRouter = LegacyHashRouter as ComponentType<HashRouterProps & { children: ReactNode }>;
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+      refetchOnMount: false,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
+    },
+  },
+});
 
 type Props = {
   userId: string;
@@ -30,9 +42,9 @@ type Props = {
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-  delayParameters?: DelayParameters
+  delayParameters?: DelayParameters;
   recoveryParameters?: RecoveryParameters;
-} & WithTranslationsProps;
+};
 
 export const App: React.FC<Props> = ({
   userId,
@@ -44,7 +56,6 @@ export const App: React.FC<Props> = ({
   eventService,
   metricsService,
   requestService,
-  translate,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
@@ -61,18 +72,18 @@ export const App: React.FC<Props> = ({
       eventService={eventService}
       metricsService={metricsService}
       requestService={requestService}
-      translate={translate}
       onChallengeCompleted={onChallengeCompleted}
       onChallengeInvalidated={onChallengeInvalidated}
       onModalChallengeAbandoned={onModalChallengeAbandoned}
       delayParameters={delayParameters}
-      recoveryParameters={recoveryParameters}>
+      recoveryParameters={recoveryParameters}
+    >
       <TwoStepVerification />
     </TwoStepVerificationContextProvider>
   );
 
   const RouterElement = shouldModifyBrowserHistory ? (
-    <HashRouter hashType='noslash'>{ContextProviderElement}</HashRouter>
+    <HashRouter hashType="noslash">{ContextProviderElement}</HashRouter>
   ) : (
     // `MemoryRouter` maintains a path state just like a real router, but it
     // does not sync this state to anything (e.g. the URL bar). Since it has
@@ -82,9 +93,7 @@ export const App: React.FC<Props> = ({
     <MemoryRouter>{ContextProviderElement}</MemoryRouter>
   );
 
-  return (
-    <QueryClientProvider client={queryClient}>{RouterElement}</QueryClientProvider>
-  );
+  return <QueryClientProvider client={queryClient}>{RouterElement}</QueryClientProvider>;
 };
 
-export default withTranslations(App, TRANSLATION_CONFIG);
+export default App;

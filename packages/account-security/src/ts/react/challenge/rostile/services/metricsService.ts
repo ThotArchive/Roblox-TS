@@ -1,8 +1,8 @@
-import EventTimer from '../../../../common/eventTimer';
-import { RequestServiceDefault } from '../../../../common/request';
-import { MetricName } from '../../../../common/request/types/metrics';
-import { FEATURE_NAME, METRICS_CONSTANTS } from '../app.config';
-import { PuzzleType } from '../interface';
+import EventTimer from "../../../../common/eventTimer";
+import { RequestServiceDefault } from "../../../../common/request";
+import { MetricName } from "../../../../common/request/types/metrics";
+import { FEATURE_NAME, METRICS_CONSTANTS } from "../app.config";
+import { PuzzleType } from "../interface";
 
 /**
  * A class encapsulating the metrics fired by this web app.
@@ -12,12 +12,12 @@ import { PuzzleType } from '../interface';
 const mapPuzzleTypeToLabel = (puzzleType: PuzzleType) => {
   switch (puzzleType) {
     case PuzzleType.VISIBLE:
-      return 'Visible';
+      return "Visible";
     case PuzzleType.INVISIBLE:
-      return 'Invisible';
+      return "Invisible";
     case PuzzleType.INVALID:
     default:
-      return 'Invalid';
+      return "Invalid";
   }
 };
 
@@ -35,9 +35,9 @@ export class MetricsServiceDefault {
   constructor(
     appType: string | undefined,
     puzzleType: PuzzleType | undefined,
-    requestServiceDefault: RequestServiceDefault
+    requestServiceDefault: RequestServiceDefault,
   ) {
-    this.appType = appType || 'unknown';
+    this.appType = appType || "unknown";
     this.puzzleType = puzzleType || PuzzleType.INVALID;
     this.requestServiceDefault = requestServiceDefault;
     this.eventTimer = new EventTimer();
@@ -72,8 +72,8 @@ export class MetricsServiceDefault {
         labelValues: {
           event_type: `${FEATURE_NAME}_${metricName}`,
           application_type: this.appType,
-          puzzle_type: mapPuzzleTypeToLabel(this.puzzleType)
-        }
+          puzzle_type: mapPuzzleTypeToLabel(this.puzzleType),
+        },
       })
       // Swallow errors if metrics failed to send; this should not be fatal.
       // eslint-disable-next-line @typescript-eslint/no-empty-function
@@ -92,8 +92,8 @@ export class MetricsServiceDefault {
           labelValues: {
             event_type: `${FEATURE_NAME}_${metricName}`,
             application_type: this.appType,
-            puzzle_type: mapPuzzleTypeToLabel(this.puzzleType)
-          }
+            puzzle_type: mapPuzzleTypeToLabel(this.puzzleType),
+          },
         })
         // Swallow errors if metrics failed to send; this should not be fatal.
         // eslint-disable-next-line @typescript-eslint/no-empty-function

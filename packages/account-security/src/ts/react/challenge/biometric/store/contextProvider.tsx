@@ -1,24 +1,24 @@
 import React, {
   createContext,
-  ReactChild,
+  ReactNode,
   ReactElement,
   useState,
   useReducer,
-  useEffect
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { BiometricAction } from './action';
-import { BiometricState } from './state';
+  useEffect,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { BiometricAction } from "./action";
+import { BiometricState } from "./state";
 import {
   OnChallengeCompletedCallback,
   OnChallengeDisplayedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from '../interface';
-import { getResources } from '../constants/resources';
-import { EventService } from '../services/eventService';
-import { MetricsService } from '../services/metricsService';
-import biometricStateReducer from './stateReducer';
+  OnModalChallengeAbandonedCallback,
+} from "../interface";
+import { getResources } from "../constants/resources";
+import { EventService } from "../services/eventService";
+import { MetricsService } from "../services/metricsService";
+import biometricStateReducer from "./stateReducer";
 
 export type BiometricContext = {
   state: BiometricState;
@@ -34,12 +34,11 @@ type Props = {
   renderInline: boolean;
   eventService: EventService;
   metricsService: MetricsService;
-  translate: TranslateFunction;
   onChallengeDisplayed: OnChallengeDisplayedCallback;
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 /**
@@ -55,16 +54,17 @@ export const BiometricContextProvider = ({
   renderInline,
   eventService,
   metricsService,
-  translate,
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
-  children
+  children,
 }: Props): ReactElement => {
   // We declare these variables as lazy-initialized state variables since they
   // do not need to be re-computed if this component re-renders.
-  const [resources] = useState(() => getResources(translate));
+  const translate = useTranslations("Feature.BiometricChallenge");
+  const translateCommon = useTranslations("CommonUI.Messages");
+  const [resources] = useState(() => getResources(translate, translateCommon));
   const [initialState] = useState<BiometricState>(() => ({
     // Immutable parameters
     challengeId,
@@ -80,7 +80,7 @@ export const BiometricContextProvider = ({
     // Mutable state
     onChallengeCompletedData: null,
     onChallengeInvalidatedData: null,
-    isAbandoned: false
+    onChallengeAbandonedData: null,
   }));
   // Components will access and mutate state via these variables:
   const [state, dispatch] = useReducer(biometricStateReducer, initialState);
@@ -91,14 +91,17 @@ export const BiometricContextProvider = ({
     if (
       state.onChallengeCompletedData === null ||
       state.onChallengeInvalidatedData !== null ||
-      state.isAbandoned
+      state.onChallengeAbandonedData !== null
     ) {
       return;
     }
 
     // Send events
-    eventService.sendChallengeCompletedEvent();
-    metricsService.fireChallengeCompletedEvent();
+    eventService.sendChallengeCompletedEvent(
+      state.onChallengeCompletedData.reason,
+      state.onChallengeCompletedData.inquiryId,
+    );
+    metricsService.fireChallengeCompletedEvent(state.onChallengeCompletedData.reason);
 
     onChallengeCompleted(state.onChallengeCompletedData);
   }, [
@@ -106,8 +109,8 @@ export const BiometricContextProvider = ({
     metricsService,
     state.onChallengeCompletedData,
     state.onChallengeInvalidatedData,
-    state.isAbandoned,
-    onChallengeCompleted
+    state.onChallengeAbandonedData,
+    onChallengeCompleted,
   ]);
 
   useEffect(() => {
@@ -115,14 +118,17 @@ export const BiometricContextProvider = ({
     if (
       state.onChallengeCompletedData !== null ||
       state.onChallengeInvalidatedData === null ||
-      state.isAbandoned
+      state.onChallengeAbandonedData !== null
     ) {
       return;
     }
 
     // Send events
-    eventService.sendChallengeInvalidatedEvent();
-    metricsService.fireChallengeInvalidatedEvent();
+    eventService.sendChallengeInvalidatedEvent(
+      state.onChallengeInvalidatedData.reason,
+      state.onChallengeInvalidatedData.inquiryId,
+    );
+    metricsService.fireChallengeInvalidatedEvent(state.onChallengeInvalidatedData.reason);
 
     onChallengeInvalidated(state.onChallengeInvalidatedData);
   }, [
@@ -130,8 +136,8 @@ export const BiometricContextProvider = ({
     metricsService,
     state.onChallengeCompletedData,
     state.onChallengeInvalidatedData,
-    state.isAbandoned,
-    onChallengeInvalidated
+    state.onChallengeAbandonedData,
+    onChallengeInvalidated,
   ]);
 
   useEffect(() => {
@@ -139,14 +145,17 @@ export const BiometricContextProvider = ({
     if (
       state.onChallengeCompletedData !== null ||
       state.onChallengeInvalidatedData !== null ||
-      !state.isAbandoned
+      state.onChallengeAbandonedData === null
     ) {
       return;
     }
 
     // Send events
-    eventService.sendChallengeAbandonedEvent();
-    metricsService.fireChallengeAbandonedEvent();
+    eventService.sendChallengeAbandonedEvent(
+      state.onChallengeAbandonedData.reason,
+      state.onChallengeAbandonedData.inquiryId,
+    );
+    metricsService.fireChallengeAbandonedEvent(state.onChallengeAbandonedData.reason);
 
     if (onModalChallengeAbandoned !== null) {
       // eslint-disable-next-line @typescript-eslint/no-empty-function
@@ -157,8 +166,8 @@ export const BiometricContextProvider = ({
     metricsService,
     state.onChallengeCompletedData,
     state.onChallengeInvalidatedData,
-    state.isAbandoned,
-    onModalChallengeAbandoned
+    state.onChallengeAbandonedData,
+    onModalChallengeAbandoned,
   ]);
 
   return (

@@ -1,87 +1,58 @@
-import React, { useEffect, useState, useRef } from "react";
-import { authenticatedUser } from "@rbx/core-scripts/meta/user";
-import { useTranslation } from "@rbx/core-scripts/react";
-import { Modal, Button } from "@rbx/core-ui";
-import { useReminderOfNormsContext } from "../hooks/ReminderOfNormsProvider";
-import getDisplayStringsFromReminderData from "../utils/getDisplayStringsFromReminderData";
-import sendReminderOfNormsEvent from "../services/sendReminderOfNormsEvent";
-import { EventTypes } from "../services/eventConstants";
+import React from "react";
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+} from "@rbx/foundation-ui";
+import { ReminderDisplayStringsType } from "../utils/getDisplayStringsFromReminderData";
 
-const ReminderOfNormsDialog = (): JSX.Element | null => {
-  const [isDialogSeen, setIsDialogSeen] = useState<boolean>(false);
-  const reminderData = useReminderOfNormsContext();
-  const pageLoadTimestamp = useRef<number>(0);
-  const userId = authenticatedUser()?.id!;
+type ReminderOfNormsDialogProps = {
+  displayStrings: ReminderDisplayStringsType;
+  onClose: () => void;
+  onDismiss: () => void;
+};
 
-  useEffect(() => {
-    pageLoadTimestamp.current = Date.now();
-  }, []);
-
-  const { translate } = useTranslation();
-
-  if (
-    reminderData == null ||
-    !reminderData?.shouldSurfaceReminder ||
-    !reminderData?.policyViolation
-  ) {
-    return null;
-  }
-
-  const { interventionId } = reminderData;
-
-  const isShowDialog = !isDialogSeen && reminderData?.shouldSurfaceReminder;
-
+/**
+ * A simple dialog that renders on the home page if the user has a reminder to read.
+ * In these scenarios, we want to remind to the user to follow the Community Standards.
+ */
+const ReminderOfNormsDialog = ({
+  displayStrings,
+  onClose,
+  onDismiss,
+}: ReminderOfNormsDialogProps): React.JSX.Element => {
   const { dialogTitle, dialogBodyAbuseType, dialogBodyGuidelineReminder, confirmationButtonLabel } =
-    getDisplayStringsFromReminderData(reminderData, translate);
+    displayStrings;
 
   return (
-    <Modal
-      className="reminder-of-norms-dialog-modal"
-      show={isShowDialog}
-      onHide={() => {
-        const currentTimestamp = Date.now();
-        sendReminderOfNormsEvent(
-          interventionId,
-          EventTypes.DISMISSED,
-          reminderData.reminderNumber,
-          userId,
-          currentTimestamp,
-          (currentTimestamp - pageLoadTimestamp.current) / 1000,
-          reminderData.experimentVariant,
-        );
-        setIsDialogSeen(true);
+    <Dialog
+      open
+      isModal
+      size="Small"
+      hasCloseAffordance={false}
+      onOpenChange={open => {
+        if (!open) {
+          onDismiss();
+        }
       }}
     >
-      <Modal.Header
-        className="reminder-of-norms-dialog-title"
-        title={dialogTitle}
-        showCloseButton={false}
-      />
-      <Modal.Body className="reminder-of-norms-dialog-body">
-        <p className="dialog-body-abuse-type">{dialogBodyAbuseType}</p>
-        <p className="dialog-body-guideline-reminder">{dialogBodyGuidelineReminder}</p>
-      </Modal.Body>
-      <Modal.Footer>
-        <Button
-          className="reminder-of-norms-confirm-button"
-          onClick={() => {
-            const currentTimestamp = Date.now();
-            sendReminderOfNormsEvent(
-              interventionId,
-              EventTypes.CTA_CLICKED,
-              reminderData.reminderNumber,
-              userId,
-              currentTimestamp,
-              (currentTimestamp - pageLoadTimestamp.current) / 1000,
-              reminderData.experimentVariant,
-            );
-            setIsDialogSeen(true);
-          }}
-        >
-          {confirmationButtonLabel}
-        </Button>
-      </Modal.Footer>
-    </Modal>
+      <DialogContent>
+        <DialogBody className="flex flex-col gap-medium">
+          <DialogTitle className="text-heading-small content-emphasis">{dialogTitle}</DialogTitle>
+          <p className="text-body-medium content-default">{dialogBodyAbuseType}</p>
+          <p className="text-body-medium content-default">{dialogBodyGuidelineReminder}</p>
+        </DialogBody>
+
+        <DialogFooter>
+          <Button size="Medium" className="width-full" onClick={onClose}>
+            {confirmationButtonLabel}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

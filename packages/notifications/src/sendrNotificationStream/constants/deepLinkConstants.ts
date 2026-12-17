@@ -1,5 +1,5 @@
 export const deepLinkNavigationPaths = {
-  Fae: 'fae'
+  Fae: "fae",
 };
 
-export const deepLinkNavigationPathPart = 'navigation';
+export const deepLinkNavigationPathPart = "navigation";

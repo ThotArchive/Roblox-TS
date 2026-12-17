@@ -4,11 +4,13 @@ import {
   parseEventParams as parseEventParamsUnifiedLogging,
 } from "@rbx/unified-logging";
 import { eventTypes } from "@rbx/core-scripts/event-stream";
-import { uuidService } from "@rbx/core-scripts/legacy/core-utilities";
+import { generateRandomUuid } from "@rbx/core-lib/uuid";
+import { fireEvent } from "@rbx/www-common/event-tracker";
 import { AttributionType, getAttributionId } from "../utils/attributionUtils";
 import { getHttpReferrer } from "../utils/browserUtils";
 import { PageContext } from "../types/pageContext";
 import { GameTileOverflowMenuItems } from "../types/gameTileOverflowMenuItems";
+import { GameTileHiddenReason } from "../types/gameTileHiddenReason";
 import { common } from "./configConstants";
 
 // converts a PageContext to an EventContext to get a ctx that matches app ctx
@@ -28,8 +30,12 @@ export const getEventContext = (pageContext?: PageContext): EventContext | strin
       return EventContext.SongList;
     case PageContext.SearchPage:
       return EventContext.SearchPage;
+    case PageContext.UserProfilePage:
+      return EventContext.UserProfile;
+    case PageContext.PreAuthLandingPage:
+      return EventContext.PreAuthLanding;
     default:
-      window.EventTracker?.fireEvent(common.NoMatchingEventContextFoundCounterEvent);
+      fireEvent(common.NoMatchingEventContextFoundCounterEvent);
       return "UNKNOWN";
   }
 };
@@ -80,6 +86,7 @@ export enum EventStreamMetadata {
   FooterLocalizationKeys = "footerLocalizationKeys",
   GameSetTargetId = "gameSetTargetId",
   GameSetTypeId = "gameSetTypeId",
+  HasSponsoredContent = "hasSponsoredContent",
   HeroUnitId = "heroUnitId",
   ImageAssetId = "imageAssetId",
   ImpressionThreshold = "impressionThreshold",
@@ -107,6 +114,7 @@ export enum EventStreamMetadata {
   PreviousOptionContextTag = "previousOptionContextTag",
   PreviousOptionId = "previousOptionId",
   PreviousIndex = "previousIndex",
+  OmniSearchType = "omniSearchType",
   QueryText = "queryText",
   QueryTexts = "queryTexts",
   ResourceId = "resourceId",
@@ -136,6 +144,7 @@ export enum EventStreamMetadata {
   TreatmentType = "treatmentType",
   UniverseId = "universeId",
   UniverseIds = "universeIds",
+  UnplayableReason = "unplayableReason",
   FriendId = "friendId",
   VideoAssetId = "videoAssetId",
   VideoThumbnailAssetIds = "videoThumbnailAssetIds",
@@ -154,6 +163,8 @@ export enum EventStreamMetadata {
   InterestedUniverseIds = "interestedUniverseIds",
   MenuItem = "menuItem",
   AvailableMenuItems = "availableMenuItems",
+  HiddenReason = "hiddenReason",
+  IsDirectAction = "isDirectAction",
 }
 
 export enum EventType {
@@ -167,19 +178,30 @@ export enum EventType {
   GamesFilterClick = "gamesFilterClick",
   RequestRefundClick = "requestRefundClick",
   GameTileOverflowMenuAction = "gameTileOverflowMenuAction",
+  GameTileHiddenAction = "gameTileHiddenAction",
   NotInterestedFeedbackFormAction = "notInterestedFeedbackFormAction",
   MediaGalleryMediaChanged = "mediaGalleryMediaChanged",
   QuerySuggestionClicked = "querySuggestionClicked",
   QueryImpressions = "queryImpressions",
   ExpandableTextImpression = "expandableTextImpression",
+  GameDetailUnavailable = "gameDetailUnavailable",
+  SafetyResourceBanner = "safetyResourceBanner",
 }
 
 export enum SessionInfoType {
   HomePageSessionInfo = "homePageSessionInfo",
   GameSearchSessionInfo = "gameSearchSessionInfo",
+  OmniSearchSessionInfo = "omniSearchSessionInfo",
+  SearchUuid = "searchUuid",
   DiscoverPageSessionInfo = "discoverPageSessionInfo",
   SearchLandingPageSessionInfo = "searchLandingPageSessionInfo",
   SpotlightPageSessionInfo = "spotlightPageSessionInfo",
+  PreAuthLandingPageSessionInfo = "preAuthLandingPageSessionInfo",
+}
+
+export enum OmniSearchType {
+  Games = "Games",
+  TopResults = "TopResults",
 }
 
 export type TDiscoverySessionInfo = {
@@ -199,6 +221,8 @@ type TBaseGameImpressions = {
   [EventStreamMetadata.PositionsInTopic]?: number[];
   [EventStreamMetadata.UniverseIds]: number[];
   [EventStreamMetadata.GameSetTypeId]?: number | string;
+  [EventStreamMetadata.GameSetTargetId]?: number | string;
+  [EventStreamMetadata.SortId]?: string;
   [EventStreamMetadata.SortSubId]?: string;
   [EventStreamMetadata.AdsPositions]?: number[];
   [EventStreamMetadata.AdFlags]?: number[];
@@ -225,6 +249,7 @@ export type TGridGameImpressions = TBaseGameImpressions & {
   [EventStreamMetadata.EmphasisFlag]?: boolean;
   [EventStreamMetadata.SortPos]?: number;
   [EventStreamMetadata.NumberOfLoadedTiles]?: number;
+  [EventStreamMetadata.OmniSearchType]?: OmniSearchType;
   [EventStreamMetadata.Page]:
     | PageContext.SearchPage
     | PageContext.SortDetailPageDiscover
@@ -243,8 +268,9 @@ export type TFeedScroll = {
   [EventStreamMetadata.Distance]: number;
   [EventStreamMetadata.Direction]: ScrollDirection;
   [EventStreamMetadata.PageSession]: string;
-  [EventStreamMetadata.GameSetTypeId]?: number | string;
+  [EventStreamMetadata.GameSetTypeId]?: number;
   [EventStreamMetadata.GameSetTargetId]?: number;
+  [EventStreamMetadata.SortId]?: string;
   [EventStreamMetadata.SortPos]?: number;
   [EventStreamMetadata.ScrollDepth]: number;
   [EventStreamMetadata.StartDepth]: number;
@@ -267,10 +293,14 @@ export type TNavigateToSortLink =
 
 export type TCarouselGameImpressions = TBaseGameImpressions & {
   [EventStreamMetadata.SortPos]: number;
+  [EventStreamMetadata.NumberOfLoadedTiles]?: number;
   [SessionInfoType.HomePageSessionInfo]?: string;
+  [SessionInfoType.GameSearchSessionInfo]?: string;
   [SessionInfoType.DiscoverPageSessionInfo]?: string;
   [SessionInfoType.SearchLandingPageSessionInfo]?: string;
+  [SessionInfoType.PreAuthLandingPageSessionInfo]?: string;
   [EventStreamMetadata.Page]:
+    | PageContext.SearchPage
     | PageContext.SortDetailPageDiscover
     | PageContext.SortDetailPageHome
     | PageContext.HomePage
@@ -278,7 +308,8 @@ export type TCarouselGameImpressions = TBaseGameImpressions & {
     | PageContext.GameDetailPage
     | PageContext.SearchLandingPage
     | PageContext.SpotlightPage
-    | PageContext.SongListPage;
+    | PageContext.SongListPage
+    | PageContext.PreAuthLandingPage;
 };
 
 export type TGameImpressions = TCarouselGameImpressions | TGridGameImpressions;
@@ -307,12 +338,14 @@ export type TCommonReferralParams = {
   [EventStreamMetadata.SortPos]?: number;
   [EventStreamMetadata.NumberOfLoadedTiles]?: number;
   [EventStreamMetadata.GameSetTypeId]?: number | string;
+  [EventStreamMetadata.SortId]?: string;
   [EventStreamMetadata.SortSubId]?: string;
   [EventStreamMetadata.AttributionId]?: string;
   [SessionInfoType.DiscoverPageSessionInfo]?: string;
   [SessionInfoType.GameSearchSessionInfo]?: string;
   [SessionInfoType.HomePageSessionInfo]?: string;
   [SessionInfoType.SpotlightPageSessionInfo]?: string;
+  [SessionInfoType.PreAuthLandingPageSessionInfo]?: string;
   [EventStreamMetadata.Page]:
     | PageContext.SearchPage
     | PageContext.SortDetailPageDiscover
@@ -324,7 +357,8 @@ export type TCommonReferralParams = {
     | PageContext.SearchLandingPage
     | PageContext.SpotlightPage
     | PageContext.UserProfilePage
-    | PageContext.SongListPage;
+    | PageContext.SongListPage
+    | PageContext.PreAuthLandingPage;
   [EventStreamMetadata.PlaceIdOverride]?: number;
   [EventStreamMetadata.LaunchData]?: string;
 };
@@ -343,6 +377,7 @@ export type TGameDetailReferral =
       [SessionInfoType.GameSearchSessionInfo]?: string;
       [SessionInfoType.HomePageSessionInfo]?: string;
       [SessionInfoType.SearchLandingPageSessionInfo]?: string;
+      [SessionInfoType.PreAuthLandingPageSessionInfo]?: string;
       [EventStreamMetadata.Page]:
         | PageContext.SearchPage
         | PageContext.SortDetailPageDiscover
@@ -354,7 +389,8 @@ export type TGameDetailReferral =
         | PageContext.SearchLandingPage
         | PageContext.SpotlightPage
         | PageContext.UserProfilePage
-        | PageContext.SongListPage;
+        | PageContext.SongListPage
+        | PageContext.PreAuthLandingPage;
       // PlayContext is included so it gets passed through the URL to the game
       // detail page, where the play button reads it from query params.
       // It is not actually used for the referral event
@@ -364,7 +400,8 @@ export type TGameDetailReferral =
         | PageContext.GamesPage
         | PageContext.SearchLandingPage
         | PageContext.SpotlightPage
-        | PageContext.SortDetailPageDiscover;
+        | PageContext.SortDetailPageDiscover
+        | PageContext.PreAuthLandingPage;
       [EventStreamMetadata.ShareLinkType]?: string;
       [EventStreamMetadata.ShareLinkId]?: string;
     })
@@ -376,11 +413,13 @@ export type TPlayGameClicked = TCommonReferralParams & {
   [EventStreamMetadata.IsAd]: string;
   [EventStreamMetadata.PlayContext]:
     | PageContext.HomePage
+    | PageContext.SearchPage
     | PageContext.GameDetailPage
     | PageContext.GamesPage
     | PageContext.SpotlightPage
     | PageContext.SortDetailPageDiscover
-    | PageContext.SongListPage;
+    | PageContext.SongListPage
+    | PageContext.PreAuthLandingPage;
 };
 
 export type TRequestRefundClick =
@@ -464,6 +503,21 @@ export type TGameTileOverflowMenuAction =
       [EventStreamMetadata.ActionType]: GameTileOverflowMenuActionType;
       [EventStreamMetadata.MenuItem]?: GameTileOverflowMenuItems;
       [EventStreamMetadata.AvailableMenuItems]?: string[];
+      [EventStreamMetadata.IsDirectAction]?: boolean;
+      [SessionInfoType.HomePageSessionInfo]?: string;
+    }
+  | {};
+
+export enum GameTileHiddenActionType {
+  GameTileHiddenUndone = "GameTileHiddenUndone",
+}
+
+export type TGameTileHiddenAction =
+  | {
+      [EventStreamMetadata.UniverseId]: string;
+      [EventStreamMetadata.SortId]?: string;
+      [EventStreamMetadata.ActionType]: GameTileHiddenActionType;
+      [EventStreamMetadata.HiddenReason]?: GameTileHiddenReason;
       [SessionInfoType.HomePageSessionInfo]?: string;
     }
   | {};
@@ -521,6 +575,26 @@ export type TQueryImpressions = {
   [SessionInfoType.SearchLandingPageSessionInfo]?: string;
 };
 
+/**
+ * Field names match the JSON names of the proto-schemas `SafetyResourceBannerEvent`.
+ * They are sent as-is instead of going through `parseEventParams`, which URL-encodes
+ * values and would mangle `url`.
+ */
+export type TSafetyResourceBanner = {
+  action: string;
+  moderationCategory: string;
+  url: string;
+  surface: string;
+  textFilterRequestId: string;
+};
+
+export type TGameDetailUnavailable = {
+  [EventStreamMetadata.UniverseId]?: string;
+  [EventStreamMetadata.PlaceId]?: string;
+  [EventStreamMetadata.UnplayableReason]?: string;
+  [EventStreamMetadata.HttpReferrer]?: string;
+};
+
 export type TExpandableTextImpressions = {
   [EventStreamMetadata.ImpressionThreshold]: number;
   /**
@@ -551,7 +625,11 @@ export default {
       context: formInteraction,
     },
     parseEventParams({
+      [EventStreamMetadata.InteractionUuid]: generateRandomUuid(),
+      [EventStreamMetadata.HasSponsoredContent]:
+        params[EventStreamMetadata.AdFlags]?.includes(1) ?? false,
       ...params,
+      [EventStreamMetadata.ContentType]: ContentTypeEnum.Game,
     }),
   ],
   [EventType.GameDetailReferral]: (params: TGameDetailReferral = {}): TEvent => [
@@ -565,7 +643,7 @@ export default {
       [EventStreamMetadata.HttpReferrer]: getHttpReferrer(),
       [EventStreamMetadata.ContentType]: ContentTypeEnum.Game,
       [EventStreamMetadata.ActionType]: "OpenGameDetails",
-      [EventStreamMetadata.InteractionUuid]: uuidService.generateRandomUuid(),
+      [EventStreamMetadata.InteractionUuid]: generateRandomUuid(),
       ...params,
     }),
   ],
@@ -642,6 +720,16 @@ export default {
       ...params,
     }),
   ],
+  [EventType.GameTileHiddenAction]: (params: TGameTileHiddenAction, page?: PageContext): TEvent => [
+    {
+      name: EventType.GameTileHiddenAction,
+      type: EventType.GameTileHiddenAction,
+      context: getEventContext(page),
+    },
+    parseEventParamsUnifiedLogging({
+      ...params,
+    }),
+  ],
   [EventType.NotInterestedFeedbackFormAction]: (
     params: TNotInterestedFeedbackFormAction,
     page?: PageContext,
@@ -697,7 +785,29 @@ export default {
     parseEventParamsUnifiedLogging({
       ...params,
       [EventStreamMetadata.PageContext]: getEventContext(pageContext),
-      [EventStreamMetadata.InteractionUuid]: uuidService.generateRandomUuid(),
+      [EventStreamMetadata.InteractionUuid]: generateRandomUuid(),
+    }),
+  ],
+  [EventType.SafetyResourceBanner]: (params: TSafetyResourceBanner, context: string): TEvent => [
+    {
+      name: EventType.SafetyResourceBanner,
+      type: EventType.SafetyResourceBanner,
+      context,
+    },
+    Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined)) as Record<
+      string,
+      string
+    >,
+  ],
+  [EventType.GameDetailUnavailable]: (params: TGameDetailUnavailable = {}): TEvent => [
+    {
+      name: EventType.GameDetailUnavailable,
+      type: EventType.GameDetailUnavailable,
+      context: pageLoad,
+    },
+    parseEventParams({
+      [EventStreamMetadata.HttpReferrer]: getHttpReferrer(),
+      ...params,
     }),
   ],
 };

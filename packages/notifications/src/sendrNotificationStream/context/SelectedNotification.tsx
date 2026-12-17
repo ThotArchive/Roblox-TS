@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, FC, useCallback } from 'react';
-import { NotificationTemplateProps, NotificationData } from '../types/NotificationTemplateTypes';
+import React, { createContext, useContext, useState, FC, useCallback, type ReactNode } from "react";
+import { NotificationTemplateProps, NotificationData } from "../types/NotificationTemplateTypes";
 
 export type SelectedNotificationState = {
   displayState: NotificationTemplateProps | null;
@@ -8,7 +8,7 @@ export type SelectedNotificationState = {
 
 export const SelectedNotificationContext = createContext<SelectedNotificationState>({
   displayState: null,
-  notificationData: null
+  notificationData: null,
 });
 
 export const useSelectedNotification = (): SelectedNotificationState => {
@@ -16,27 +16,27 @@ export const useSelectedNotification = (): SelectedNotificationState => {
 };
 
 export const useSelectedNotificationProvider = (): {
-  SelectedNotificationProvider: FC;
+  SelectedNotificationProvider: FC<{ children?: ReactNode }>;
   selectedNotification: SelectedNotificationState;
   setSelectedNotification: (newState: SelectedNotificationState) => void;
 } => {
   const [selectedNotification, setSelectedNotification] = useState<SelectedNotificationState>({
     displayState: null,
-    notificationData: null
+    notificationData: null,
   });
 
   const providerComponent = useCallback(
-    ({ children }) => (
+    ({ children }: { children?: ReactNode }) => (
       <SelectedNotificationContext.Provider value={selectedNotification}>
         {children}
       </SelectedNotificationContext.Provider>
     ),
-    [selectedNotification]
+    [selectedNotification],
   );
 
   return {
     SelectedNotificationProvider: providerComponent,
     selectedNotification,
-    setSelectedNotification
+    setSelectedNotification,
   };
 };

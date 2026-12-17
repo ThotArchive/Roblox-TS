@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useMemo, useState, useEffect } from "react";
 import { mergeRefs } from "react-merge-refs";
 import classNames from "classnames";
-import { throttle } from "lodash";
+import { throttle } from "es-toolkit";
 import { gamesPage } from "../constants/configConstants";
 import { debounce } from "../utils/helperUtils";
 import ScrollArrows from "../../gamesPage/components/ScrollArrows";
@@ -23,13 +23,19 @@ type TVariableItemWidthCarouselProps<TItem> = {
   getKey: (item: TItem, index: number) => string;
 
   // Class name defining the gap between items
-  itemGapClassName: string;
+  itemGapClassName?: string;
 
   // Whether to use new scroll arrows
   isNewScrollArrowsEnabled?: boolean;
 
+  /** When false, hides scroll arrow controls but keeps horizontal scrolling. */
+  scrollButtonsEnabled?: boolean;
+
   // Class name for the carousel container
   containerClassName?: string;
+
+  /** Inline style applied to the scroll container (e.g. for dynamic gap override). */
+  scrollContainerStyle?: React.CSSProperties;
 };
 
 const SCROLL_DEBOUNCE_MS = 100;
@@ -46,7 +52,9 @@ const VariableItemWidthCarousel = <TItem,>({
   getKey,
   itemGapClassName,
   isNewScrollArrowsEnabled,
+  scrollButtonsEnabled = true,
   containerClassName,
+  scrollContainerStyle,
 }: TVariableItemWidthCarouselProps<TItem>): React.JSX.Element => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isScrollBackDisabled, setIsScrollBackDisabled] = useState(true);
@@ -105,7 +113,7 @@ const VariableItemWidthCarousel = <TItem,>({
           container.scrollBy({ left: direction * container.clientWidth, behavior: "smooth" });
         },
         SCROLL_THROTTLE_MS,
-        { leading: true, trailing: false },
+        { edges: ["leading"] },
       ),
     [],
   );
@@ -147,18 +155,21 @@ const VariableItemWidthCarousel = <TItem,>({
           // When using old scroll arrows, offset snap points to account for arrow space
           // Remove when isNewScrollArrowsEnabled is always true
           scrollPaddingLeft: isNewScrollArrowsEnabled ? "0px" : `${gamesPage.scrollerWidth}px`,
+          ...(scrollContainerStyle ?? {}),
         }}
       >
         {renderedItems}
       </div>
-      <ScrollArrows
-        hideScrollBackWhenDisabled
-        isScrollBackDisabled={isScrollBackDisabled}
-        isScrollForwardDisabled={isScrollForwardDisabled}
-        onScrollBack={onScrollBack}
-        onScrollForward={onScrollForward}
-        isNewScrollArrowsEnabled={isNewScrollArrowsEnabled}
-      />
+      {scrollButtonsEnabled ? (
+        <ScrollArrows
+          hideScrollBackWhenDisabled
+          isScrollBackDisabled={isScrollBackDisabled}
+          isScrollForwardDisabled={isScrollForwardDisabled}
+          onScrollBack={onScrollBack}
+          onScrollForward={onScrollForward}
+          isNewScrollArrowsEnabled={isNewScrollArrowsEnabled}
+        />
+      ) : null}
     </div>
   );
 

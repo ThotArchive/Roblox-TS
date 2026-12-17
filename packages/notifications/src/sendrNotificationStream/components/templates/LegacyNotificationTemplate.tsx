@@ -1,17 +1,17 @@
-import React, { useEffect, useRef } from 'react';
-import { Intl } from 'Roblox';
+import React, { useEffect, useRef } from "react";
 
 import {
   NotificationTemplateProps,
   VisualItemButton,
   VisualItemType,
   VisualItemText,
-  VisualItemThumbnail
-} from '../../types/NotificationTemplateTypes';
-import ButtonRow from '../ButtonRow';
-import NotificationThumbnail from '../NotificationThumbnail';
+  VisualItemThumbnail,
+} from "../../types/NotificationTemplateTypes";
+import ButtonRow from "../ButtonRow";
+import NotificationThumbnail from "../NotificationThumbnail";
+import { getNotificationStreamHost } from "../../../notificationStreamData/streamHost";
 
-import { formatText } from '../../utils/labelUtils';
+import { formatText } from "../../utils/labelUtils";
 
 export const LegacyNotificationTemplate = ({
   currentState,
@@ -19,7 +19,7 @@ export const LegacyNotificationTemplate = ({
   handleActions,
   toggleMetaActions,
   isMetaActionsOverlay,
-  isReadOnly
+  isReadOnly,
 }: NotificationTemplateProps): JSX.Element => {
   const { visualItems } = currentState;
   const thumbnailItem: VisualItemThumbnail | undefined = visualItems[VisualItemType.Thumbnail]?.[0];
@@ -37,8 +37,7 @@ export const LegacyNotificationTemplate = ({
   }, [baseRef, isMetaActionsOverlay]);
 
   if (eventTime) {
-    const dateTimeFormatter = new Intl().getDateTimeFormatter();
-    eventTimeString = dateTimeFormatter.getFullDate(new Date(eventTime));
+    eventTimeString = getNotificationStreamHost().formatFullDate(new Date(eventTime));
   }
 
   const handleBaseInteraction = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -51,35 +50,36 @@ export const LegacyNotificationTemplate = ({
   };
 
   return (
-    <div className={`legacy-notif-base ${isMetaActionsOverlay ? 'meta-actions-overlay' : ''}`}>
+    <div className={`legacy-notif-base ${isMetaActionsOverlay ? "meta-actions-overlay" : ""}`}>
       <button
         onClick={handleBaseInteraction}
         className={`notification-background-interaction ${
           isReadOnly || !textBodyItem?.actions || textBodyItem.actions.length === 0
-            ? 'notification-background-unclickable'
-            : ''
+            ? "notification-background-unclickable"
+            : ""
         }`}
         tabIndex={isReadOnly ? -1 : 0}
-        type='button'
-        aria-label={textBodyItem?.title?.text || 'Notification'}
+        type="button"
+        aria-label={textBodyItem?.title?.text || "Notification"}
         ref={baseRef}
       />
-      <div className='notif-content-container'>
+      <div className="notif-content-container">
         <NotificationThumbnail thumbnailItem={thumbnailItem} />
-        <div className='small text text-content'>
+        <div className="small text text-content">
           {textBodyItem?.title && (
-            <span className='notif-title-text text-emphasis'>{formatText(textBodyItem.title)}</span>
+            <span className="notif-title-text text-emphasis">{formatText(textBodyItem.title)}</span>
           )}
           {textBodyItem?.label && <span>{formatText(textBodyItem.label)}</span>}
           {eventTimeString && <span>{eventTimeString}</span>}
         </div>
         {hasMetaActions && !isReadOnly && (
           <button
-            className='meta-actions-toggle'
+            className="meta-actions-toggle"
             onClick={toggleMetaActions}
-            type='button'
-            aria-label='Notification options'>
-            <span className={isMetaActionsOverlay ? 'icon-close' : 'icon-more-gray-vertical'} />
+            type="button"
+            aria-label="Notification options"
+          >
+            <span className={isMetaActionsOverlay ? "icon-close" : "icon-more-gray-vertical"} />
           </button>
         )}
       </div>

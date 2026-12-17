@@ -2,10 +2,10 @@
  * Two-Step Verification
  */
 
-import { EnvironmentUrls } from 'Roblox';
-import { UrlConfig } from 'core-utilities';
+import EnvironmentUrls from "@rbx/environment-urls";
+import type { RequestConfig } from "../requestConfig";
 
-const URL_NOT_FOUND = 'URL_NOT_FOUND';
+const URL_NOT_FOUND = "URL_NOT_FOUND";
 
 const twoStepVerificationApiUrl = EnvironmentUrls.twoStepVerificationApi ?? URL_NOT_FOUND;
 const economyApiUrl = EnvironmentUrls.economyApi ?? URL_NOT_FOUND;
@@ -33,7 +33,7 @@ export enum TwoStepVerificationError {
   INVALID_CREDENTIAL_NICKNAME = 17,
   AUTHENTICATOR_CODE_ALREADY_USED = 18,
   CHALLENGE_DENIED = 19,
-  CROSS_DEVICE_DIALOG_EXPIRED = 20
+  CROSS_DEVICE_DIALOG_EXPIRED = 20,
 }
 
 /**
@@ -44,6 +44,7 @@ export type Code = {
 };
 
 export type Fido2Credential = {
+  credentialID: string;
   nickname: string;
 };
 
@@ -65,7 +66,6 @@ export type GetMetadataReturnType = {
   // wrapper in 2SV service around isSecurityKeyEnabled (check admin prod for this)
   isSecurityKeyTwoStepVerificationAvailable: boolean;
   isAndroidSecurityKeyEnabled: boolean;
-  isSettingsTabRedesignEnabled: boolean;
   isEppUIEnabled: boolean;
   twoStepCopyTextEnrollmentStatus: number;
   isUserU13: boolean;
@@ -78,10 +78,10 @@ export type GetMetadataReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GET_METADATA_CONFIG: UrlConfig = {
+export const GET_METADATA_CONFIG: RequestConfig = {
   url: `${twoStepVerificationApiUrl}/v1/metadata`,
   withCredentials: true,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 };
 
 export type GetUserConfigurationReturnType = {
@@ -96,10 +96,10 @@ export type GetUserConfigurationReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GET_USER_CONFIGURATION_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const GET_USER_CONFIGURATION_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type EnableEmailTwoStepVerificationReturnType = void;
@@ -107,10 +107,12 @@ export type EnableEmailTwoStepVerificationReturnType = void;
 /**
  * Request Type: `POST`.
  */
-export const ENABLE_EMAIL_TWO_STEP_VERIFICATION_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const ENABLE_EMAIL_TWO_STEP_VERIFICATION_CONFIG: (
+  userId: string,
+) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/email/enable`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type SendEmailCodeReturnType = void;
@@ -118,10 +120,10 @@ export type SendEmailCodeReturnType = void;
 /**
  * Request Type: `POST`.
  */
-export const SEND_EMAIL_CODE_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const SEND_EMAIL_CODE_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/email/send-code`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type VerifyEmailCodeReturnType = {
@@ -131,10 +133,10 @@ export type VerifyEmailCodeReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const VERIFY_EMAIL_CODE_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const VERIFY_EMAIL_CODE_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/email/verify`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type DisableEmailTwoStepVerificationReturnType = void;
@@ -143,11 +145,11 @@ export type DisableEmailTwoStepVerificationReturnType = void;
  * Request Type: `POST`.
  */
 export const DISABLE_EMAIL_TWO_STEP_VERIFICATION_CONFIG: (
-  userId: string
-) => UrlConfig = userId => ({
+  userId: string,
+) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/email/disable`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type EnableAuthenticatorReturnType = {
@@ -159,10 +161,10 @@ export type EnableAuthenticatorReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const ENABLE_AUTHENTICATOR_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const ENABLE_AUTHENTICATOR_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/authenticator/enable`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type EnableVerifyAuthenticatorReturnType = {
@@ -172,10 +174,10 @@ export type EnableVerifyAuthenticatorReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const ENABLE_VERIFY_AUTHENTICATOR_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const ENABLE_VERIFY_AUTHENTICATOR_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/authenticator/enable-verify`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type VerifyAuthenticatorCodeReturnType = {
@@ -185,10 +187,10 @@ export type VerifyAuthenticatorCodeReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const VERIFY_AUTHENTICATOR_CODE_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const VERIFY_AUTHENTICATOR_CODE_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/authenticator/verify`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type DisableAuthenticatorReturnType = void;
@@ -196,10 +198,10 @@ export type DisableAuthenticatorReturnType = void;
 /**
  * Request Type: `POST`.
  */
-export const DISABLE_AUTHENTICATOR_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const DISABLE_AUTHENTICATOR_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/authenticator/disable`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type VerifyRecoveryCodeReturnType = {
@@ -209,10 +211,10 @@ export type VerifyRecoveryCodeReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const VERIFY_RECOVERY_CODE_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const VERIFY_RECOVERY_CODE_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/recovery-codes/verify`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type GetRecoveryCodesStatusReturnType = {
@@ -223,10 +225,10 @@ export type GetRecoveryCodesStatusReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GET_RECOVERY_CODES_STATUS_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const GET_RECOVERY_CODES_STATUS_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/recovery-codes`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type ClearRecoveryCodesReturnType = void;
@@ -234,10 +236,10 @@ export type ClearRecoveryCodesReturnType = void;
 /**
  * Request Type: `POST`.
  */
-export const CLEAR_RECOVERY_CODES_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const CLEAR_RECOVERY_CODES_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/recovery-codes/clear`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type GenerateRecoveryCodesReturnType = {
@@ -247,10 +249,10 @@ export type GenerateRecoveryCodesReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GENERATE_RECOVERY_CODES_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const GENERATE_RECOVERY_CODES_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/recovery-codes/regenerate`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type EnableSmsTwoStepVerificationReturnType = void;
@@ -258,10 +260,12 @@ export type EnableSmsTwoStepVerificationReturnType = void;
 /**
  * Request Type: `POST`.
  */
-export const ENABLE_SMS_TWO_STEP_VERIFICATION_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const ENABLE_SMS_TWO_STEP_VERIFICATION_CONFIG: (
+  userId: string,
+) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/sms/enable`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type SendSmsCodeReturnType = void;
@@ -269,10 +273,10 @@ export type SendSmsCodeReturnType = void;
 /**
  * Request Type: `POST`.
  */
-export const SEND_SMS_CODE_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const SEND_SMS_CODE_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/sms/send-code`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type VerifySmsCodeReturnType = {
@@ -282,10 +286,10 @@ export type VerifySmsCodeReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const VERIFY_SMS_CODE_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const VERIFY_SMS_CODE_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/sms/verify`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type DisableSmsTwoStepVerificationReturnType = void;
@@ -293,10 +297,12 @@ export type DisableSmsTwoStepVerificationReturnType = void;
 /**
  * Request Type: `POST`.
  */
-export const DISABLE_SMS_TWO_STEP_VERIFICATION_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const DISABLE_SMS_TWO_STEP_VERIFICATION_CONFIG: (
+  userId: string,
+) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/sms/disable`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type EnableSecurityKeyReturnType = {
@@ -307,10 +313,10 @@ export type EnableSecurityKeyReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const ENABLE_SECURITY_KEY_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const ENABLE_SECURITY_KEY_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/security-key/enable`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type EnableVerifySecurityKeyReturnType = void;
@@ -318,10 +324,10 @@ export type EnableVerifySecurityKeyReturnType = void;
 /**
  * Request Type: `POST`.
  */
-export const ENABLE_VERIFY_SECURITY_KEY_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const ENABLE_VERIFY_SECURITY_KEY_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/security-key/enable-verify`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type GetSecurityKeyOptionsReturnType = {
@@ -332,10 +338,10 @@ export type GetSecurityKeyOptionsReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GET_SECURITY_KEY_OPTIONS_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const GET_SECURITY_KEY_OPTIONS_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/security-key/verify-start`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type VerifySecurityKeyCredentialReturnType = {
@@ -345,10 +351,10 @@ export type VerifySecurityKeyCredentialReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const VERIFY_SECURITY_KEY_CREDENTIAL_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const VERIFY_SECURITY_KEY_CREDENTIAL_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/security-key/verify-finish`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type DeleteSecurityKeyReturnType = void;
@@ -356,10 +362,21 @@ export type DeleteSecurityKeyReturnType = void;
 /**
  * Request Type: `POST`.
  */
-export const DELETE_SECURITY_KEY_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const DELETE_SECURITY_KEY_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/security-key/disable`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
+});
+
+export type RenameSecurityKeyReturnType = void;
+
+/**
+ * Request Type: `POST`.
+ */
+export const RENAME_SECURITY_KEY_CONFIG: (userId: string) => RequestConfig = userId => ({
+  withCredentials: true,
+  url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/security-key/rename`,
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type ListSecurityKeyReturnType = {
@@ -369,10 +386,10 @@ export type ListSecurityKeyReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const LIST_SECURITY_KEY_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const LIST_SECURITY_KEY_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/configuration/security-key/list`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type GetPasskeyOptionsReturnType = {
@@ -383,10 +400,10 @@ export type GetPasskeyOptionsReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GET_PASSKEY_OPTIONS_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const GET_PASSKEY_OPTIONS_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/passkey/verify-start`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type VerifyPasskeyCredentialReturnType = {
@@ -396,99 +413,99 @@ export type VerifyPasskeyCredentialReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const VERIFY_PASSKEY_CREDENTIAL_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const VERIFY_PASSKEY_CREDENTIAL_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/passkey/verify-finish`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 /**
  * Request Type: `GET`.
  */
-export const GET_SPEND_FRICTION_STATUS_CONFIG: UrlConfig = {
+export const GET_SPEND_FRICTION_STATUS_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${economyApiUrl}/v2/spend-friction/two-step-verification/status`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 };
 
 /**
  * Request Type: `GET`.
  */
-export const GET_TRADE_FRICTION_STATUS_CONFIG: UrlConfig = {
+export const GET_TRADE_FRICTION_STATUS_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${tradesApiUrl}/v1/trade-friction/two-step-verification/status`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 };
 
 /**
  * Request Type: `GET`.
  */
-export const GET_RESALE_FRICTION_STATUS_CONFIG: UrlConfig = {
+export const GET_RESALE_FRICTION_STATUS_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${economyApiUrl}/v2/resale-friction/two-step-verification/status`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 };
 
 /**
  * Request Type: `POST`.
  */
-export const GENERATE_SPEND_FRICTION_CHALLENGE_CONFIG: UrlConfig = {
+export const GENERATE_SPEND_FRICTION_CHALLENGE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${economyApiUrl}/v2/spend-friction/two-step-verification/generate`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 };
 
 /**
  * Request Type: `POST`.
  */
-export const GENERATE_TRADE_FRICTION_CHALLENGE_CONFIG: UrlConfig = {
+export const GENERATE_TRADE_FRICTION_CHALLENGE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${tradesApiUrl}/v1/trade-friction/two-step-verification/generate`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 };
 
 /**
  * Request Type: `POST`.
  */
-export const GENERATE_RESALE_FRICTION_CHALLENGE_CONFIG: UrlConfig = {
+export const GENERATE_RESALE_FRICTION_CHALLENGE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${economyApiUrl}/v2/resale-friction/two-step-verification/generate`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 };
 
 /**
  * Request Type: `POST`.
  */
-export const REDEEM_SPEND_FRICTION_CHALLENGE_CONFIG: UrlConfig = {
+export const REDEEM_SPEND_FRICTION_CHALLENGE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${economyApiUrl}/v2/spend-friction/two-step-verification/redeem`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 };
 
 /**
  * Request Type: `POST`.
  */
-export const REDEEM_TRADE_FRICTION_CHALLENGE_CONFIG: UrlConfig = {
+export const REDEEM_TRADE_FRICTION_CHALLENGE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${tradesApiUrl}/v1/trade-friction/two-step-verification/redeem`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 };
 
 /**
  * Request Type: `POST`.
  */
-export const REDEEM_RESALE_FRICTION_CHALLENGE_CONFIG: UrlConfig = {
+export const REDEEM_RESALE_FRICTION_CHALLENGE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${economyApiUrl}/v2/resale-friction/two-step-verification/redeem`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 };
 
 /**
  * Request Type: `POST`.
  */
-export const RETRY_CROSS_DEVICE_PROMPT_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const RETRY_CROSS_DEVICE_PROMPT_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/cross-device/retry`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type RetryCrossDeviceReturnType = {};
@@ -496,10 +513,10 @@ export type RetryCrossDeviceReturnType = {};
 /**
  * Request Type: `POST`.
  */
-export const VERIFY_CROSS_DEVICE_PROMPT_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const VERIFY_CROSS_DEVICE_PROMPT_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/cross-device/verify`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type VerifyCrossDeviceReturnType = {
@@ -509,10 +526,10 @@ export type VerifyCrossDeviceReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const RETRACT_CROSS_DEVICE_PROMPT_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const RETRACT_CROSS_DEVICE_PROMPT_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/cross-device/retract`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });
 
 export type RetractCrossDeviceReturnType = {};
@@ -524,8 +541,8 @@ export type VerifyPasswordReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const VERIFY_PASSWORD_CONFIG: (userId: string) => UrlConfig = userId => ({
+export const VERIFY_PASSWORD_CONFIG: (userId: string) => RequestConfig = userId => ({
   withCredentials: true,
   url: `${twoStepVerificationApiUrl}/v1/users/${userId}/challenges/password/verify`,
-  timeout: TwoStepVerificationTimeout
+  timeout: TwoStepVerificationTimeout,
 });

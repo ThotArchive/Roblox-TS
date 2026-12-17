@@ -1,15 +1,15 @@
-import { useRef, useEffect } from 'react';
-import useRostileContext from './useRostileContext';
+import { useRef, useEffect } from "react";
+import useRostileContext from "./useRostileContext";
 import {
   mousePositionThrottleInterval,
-  maxMousePositionArrayLength
-} from '../constants/challengeConfig';
+  maxMousePositionArrayLength,
+} from "../constants/challengeConfig";
 
 const useMousePositionHistory = (): React.MutableRefObject<
   Array<{ x: number; y: number; timestamp: number }>
 > => {
   const {
-    state: { puzzleType }
+    state: { puzzleType },
   } = useRostileContext();
 
   const mousePositionHistory = useRef<Array<{ x: number; y: number; timestamp: number }>>([]);
@@ -30,8 +30,8 @@ const useMousePositionHistory = (): React.MutableRefObject<
               x: e.clientX,
               y: e.clientY,
               // Note the behavior of `e.timestamp` may be browser-dependent.
-              timestamp: e.timeStamp
-            }
+              timestamp: e.timeStamp,
+            },
           ];
           lastTimeStamp = e.timeStamp;
         }
@@ -40,9 +40,9 @@ const useMousePositionHistory = (): React.MutableRefObject<
 
     // Register logging function as listener with automatic cleanup.
     const updateMousePositionHistory = updateMousePositionHistoryClosure();
-    window.addEventListener('mousemove', updateMousePositionHistory);
+    window.addEventListener("mousemove", updateMousePositionHistory);
     return () => {
-      window.removeEventListener('mousemove', updateMousePositionHistory);
+      window.removeEventListener("mousemove", updateMousePositionHistory);
     };
   }, [puzzleType]);
 

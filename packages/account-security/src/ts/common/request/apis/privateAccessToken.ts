@@ -1,10 +1,10 @@
-import { httpService } from 'core-utilities';
-import { Result } from '../../result';
-import { toResult } from '../common';
-import * as PrivateAccessToken from '../types/privateAccessToken';
+import transport from "../requestTransport";
+import { Result } from "../../result";
+import { toResult } from "../common";
+import * as PrivateAccessToken from "../types/privateAccessToken";
 
 export const getPatToken = async (
-  challengeId: string
+  challengeId: string,
 ): Promise<
   Result<
     PrivateAccessToken.GetPatTokenReturnType,
@@ -12,6 +12,6 @@ export const getPatToken = async (
   >
 > =>
   toResult(
-    httpService.post(PrivateAccessToken.GET_PAT_TOKEN_CONFIG, { challengeId }),
-    PrivateAccessToken.PrivateAccessTokenError
+    transport.post(PrivateAccessToken.GET_PAT_TOKEN_CONFIG, { challengeId }),
+    PrivateAccessToken.PrivateAccessTokenError,
   );

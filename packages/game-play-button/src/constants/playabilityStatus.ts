@@ -7,6 +7,8 @@ export const PlayabilityStatus = {
   UniverseRootPlaceIsPrivate: "UniverseRootPlaceIsPrivate",
   InsufficientPermissionFriendsOnly: "InsufficientPermissionFriendsOnly",
   InsufficientPermissionGroupOnly: "InsufficientPermissionGroupOnly",
+  InsufficientPermissionEditorsOnly: "InsufficientPermissionEditorsOnly",
+  InsufficientPermissionPlayTestersOnly: "InsufficientPermissionPlayTestersOnly",
   DeviceRestricted: "DeviceRestricted",
   UnderReview: "UnderReview",
   PurchaseRequired: "PurchaseRequired",
@@ -23,10 +25,14 @@ export const PlayabilityStatus = {
     "ContextualPlayabilityUnverifiedSeventeenPlusUser",
   FiatPurchaseRequired: "FiatPurchaseRequired",
   ContextualPlayabilityUnrated: "ContextualPlayabilityUnrated",
+  ContextualPlayabilityGeneral: "ContextualPlayabilityGeneral",
   ContextualPlayabilityAgeGatedByDescriptor: "ContextualPlayabilityAgeGatedByDescriptor",
   ContextualPlayabilityExperienceBlockedParentalControls:
     "ContextualPlayabilityExperienceBlockedParentalControls",
   ContextualPlayabilityRequireParentApproval: "ContextualPlayabilityRequireParentApproval",
   ContextualPlayabilityCoreGated: "ContextualPlayabilityCoreGated",
   ContextualPlayabilityAgeCheckRequired: "ContextualPlayabilityAgeCheckRequired",
+  ContextualPlayabilityPlaytestDisabled: "ContextualPlayabilityPlaytestDisabled",
+  ContextualPlayabilityTrustedFriendRequired: "ContextualPlayabilityTrustedFriendRequired",
+  FiatPurchaseDeviceRestricted: "FiatPurchaseDeviceRestricted",
 } as const;

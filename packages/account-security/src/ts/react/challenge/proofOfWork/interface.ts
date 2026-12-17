@@ -10,7 +10,7 @@ export enum ErrorCode {
   UNKNOWN = 0,
   SESSION_INVALID = 1,
   ANSWER_INVALID = 2,
-  WORKER_LOAD_ERROR = 3
+  WORKER_LOAD_ERROR = 3,
 }
 
 /*

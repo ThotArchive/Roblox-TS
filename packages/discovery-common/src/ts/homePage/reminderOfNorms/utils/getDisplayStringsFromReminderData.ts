@@ -1,5 +1,5 @@
 import { TranslateFunction } from "@rbx/core-scripts/react";
-import { ReminderDataType } from "./types";
+import { ReminderOfNormsData } from "./types";
 
 export type ReminderDisplayStringsType = {
   dialogTitle: string;
@@ -8,31 +8,20 @@ export type ReminderDisplayStringsType = {
   confirmationButtonLabel: string;
 };
 
+/**
+ * Returns the localized copy for a Reminder of Norms dialog.
+ */
 function getDisplayStringsFromReminderData(
-  reminderData: ReminderDataType,
+  reminderData: ReminderOfNormsData,
   translate: TranslateFunction,
 ): ReminderDisplayStringsType {
-  const { contentVariant, policyViolation } = reminderData;
-
-  let dialogBodyGuidelineReminder = "";
-  switch (contentVariant) {
-    case "positive":
-      dialogBodyGuidelineReminder = translate("Experiment.Reminders.BodyPositiveVariant");
-      break;
-
-    case "warning":
-      dialogBodyGuidelineReminder = translate("Experiment.Reminders.BodyWarningVariant");
-      break;
-    default:
-      break;
-  }
-
+  const { policyViolation } = reminderData;
   return {
     dialogTitle: translate("Experiment.Reminders.Title"),
     dialogBodyAbuseType: translate("Experiment.Reminders.BodyShared", {
       policy_violation: translate(policyViolation),
     }),
-    dialogBodyGuidelineReminder,
+    dialogBodyGuidelineReminder: translate("Experiment.Reminders.BodyWarningVariant"),
     confirmationButtonLabel: translate("Experiment.Reminders.Button"),
   };
 }

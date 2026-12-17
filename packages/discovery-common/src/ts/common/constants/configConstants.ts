@@ -44,7 +44,6 @@ export const common = {
   numberOfInGameNames: 1,
   maxFacepileFriendCountValue: 99,
   numberOfGameTilesPerLoad: 60,
-  numberOfGamePassesPerLoad: 50,
   keyBoardEventCode: {
     enter: "Enter",
     escape: "Escape",
@@ -71,7 +70,6 @@ export const searchLandingPage = {
   searchLandingPageMissingSessionInfoError: "SearchLandingPageMissingSessionInfoError",
   searchLandingPageUnexpectedTreatmentTypeError: "SearchLandingPageUnexpectedTreatmentTypeError",
   searchLandingMissingSortIdError: "SearchLandingMissingSortIdError",
-  missingSortIdDefault: -1,
   numberOfTilesPerCarousel: 5,
   SearchPillCarouselImpressionsUndefinedError: "SearchPillCarouselImpressionsUndefinedError",
 };

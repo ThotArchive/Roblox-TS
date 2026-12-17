@@ -1,18 +1,25 @@
-import React from 'react';
-import { Modal } from 'react-style-guide';
-import InlineChallenge from '../../../common/inlineChallenge';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import { InlineChallengeFooter } from '../../../common/inlineChallengeFooter';
-import { FooterButtonConfig, FragmentModalFooter } from '../../../common/modalFooter';
-import { FragmentModalHeader, HeaderButtonType } from '../../../common/modalHeader';
-import { ACCOUNT_SETTINGS_SECURITY_PATH } from '../app.config';
-import useForceActionRedirectContext from '../hooks/useForceActionRedirectContext';
-import { ForceActionRedirectActionType } from '../store/action';
+import React from "react";
+import { DialogBody } from "@rbx/foundation-ui";
+import AccountSecurityDialog from "../../../common/accountSecurityDialog";
+import InlineChallenge from "../../../common/inlineChallenge";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
+import { InlineChallengeFooter } from "../../../common/inlineChallengeFooter";
+import {
+  FooterButtonConfig,
+  AccountSecurityDialogFooter,
+} from "../../../common/accountSecurityDialogFooter";
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../common/accountSecurityDialogHeader";
+import { ACCOUNT_SETTINGS_SECURITY_PATH } from "../app.config";
+import useCloseModal from "../hooks/useCloseModal";
+import useForceActionRedirectContext from "../hooks/useForceActionRedirectContext";
 
 export const buttonAction = (redirectURLSignifier: string, closeModal: () => void) => {
   // blocksession is a unique case where we currently don't have a redirect- the modal is purely informative.
   // In the future we may want to redirect to the support page.
-  if (redirectURLSignifier === 'blocksession') {
+  if (redirectURLSignifier === "blocksession") {
     closeModal();
   } else {
     const accountSettingsUrl = ACCOUNT_SETTINGS_SECURITY_PATH + redirectURLSignifier;
@@ -22,7 +29,7 @@ export const buttonAction = (redirectURLSignifier: string, closeModal: () => voi
       window.top.location.href = accountSettingsUrl;
     } else {
       // The `_self` target opens the redirect URL in the current page.
-      window.open(accountSettingsUrl, '_self');
+      window.open(accountSettingsUrl, "_self");
     }
   }
 };
@@ -32,38 +39,14 @@ export const buttonAction = (redirectURLSignifier: string, closeModal: () => voi
  */
 const ForceActionRedirect: React.FC = () => {
   const {
-    state: {
-      renderInline,
-      redirectURLSignifier,
-      resources,
-      onModalChallengeAbandoned,
-      onChallengeAbandoned,
-      isModalVisible
-    },
-    dispatch
+    state: { renderInline, redirectURLSignifier, resources, isModalVisible },
   } = useForceActionRedirectContext();
 
   /*
    * Event Handlers
    */
 
-  const closeModal = () => {
-    dispatch({
-      type: ForceActionRedirectActionType.HIDE_MODAL_CHALLENGE
-    });
-    if (onModalChallengeAbandoned !== null) {
-      onModalChallengeAbandoned(() =>
-        dispatch({
-          type: ForceActionRedirectActionType.SHOW_MODAL_CHALLENGE
-        })
-      );
-    }
-
-    // In-line webview abandon support.
-    if (onChallengeAbandoned !== null) {
-      onChallengeAbandoned();
-    }
-  };
+  const closeModal = useCloseModal();
 
   /*
    * Render Properties
@@ -73,7 +56,7 @@ const ForceActionRedirect: React.FC = () => {
     content: resources.Action,
     label: resources.Action,
     enabled: true,
-    action: () => buttonAction(redirectURLSignifier, closeModal)
+    action: () => buttonAction(redirectURLSignifier, closeModal),
   };
 
   /*
@@ -81,11 +64,11 @@ const ForceActionRedirect: React.FC = () => {
    */
 
   const getPageContent = () => {
-    const BodyElement = renderInline ? InlineChallengeBody : Modal.Body;
-    const FooterElement = renderInline ? InlineChallengeFooter : FragmentModalFooter;
+    const BodyElement = renderInline ? InlineChallengeBody : DialogBody;
+    const FooterElement = renderInline ? InlineChallengeFooter : AccountSecurityDialogFooter;
     const lockIconClassName = renderInline
-      ? 'inline-challenge-protection-shield-icon'
-      : 'modal-protection-shield-icon';
+      ? "inline-challenge-protection-shield-icon"
+      : "modal-protection-shield-icon";
 
     return (
       <React.Fragment>
@@ -94,7 +77,7 @@ const ForceActionRedirect: React.FC = () => {
           <p
             // eslint-disable-next-line react/no-danger
             dangerouslySetInnerHTML={{
-              __html: resources.Body
+              __html: resources.Body,
             }}
           />
         </BodyElement>
@@ -110,8 +93,8 @@ const ForceActionRedirect: React.FC = () => {
   return renderInline ? (
     <InlineChallenge titleText={resources.Header}>{getPageContent()}</InlineChallenge>
   ) : (
-    <Modal className='modal-modern' show={isModalVisible} onHide={closeModal} backdrop='static'>
-      <FragmentModalHeader
+    <AccountSecurityDialog open={isModalVisible} onClose={closeModal}>
+      <AccountSecurityDialogHeader
         headerText={resources.Header}
         buttonType={HeaderButtonType.CLOSE}
         buttonAction={closeModal}
@@ -119,7 +102,7 @@ const ForceActionRedirect: React.FC = () => {
         headerInfo={null}
       />
       {getPageContent()}
-    </Modal>
+    </AccountSecurityDialog>
   );
 };
 

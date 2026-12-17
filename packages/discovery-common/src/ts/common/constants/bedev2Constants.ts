@@ -8,6 +8,10 @@ const url = {
     url: `${apiGatewayUrl}/discovery-api/omni-recommendation`,
     withCredentials: true,
   },
+  getHomePage: (): UrlConfig => ({
+    url: `${apiGatewayUrl}/discovery-api/v2/home-page`,
+    withCredentials: true,
+  }),
   getOmniRecommendationsMetadata: {
     url: `${apiGatewayUrl}/discovery-api/omni-recommendation-metadata`,
     withCredentials: true,
@@ -28,12 +32,13 @@ const url = {
     url: `${apiGatewayUrl}/search-landing-page-api/v1`,
     withCredentials: true,
   },
-  getLandingPageData: (): UrlConfig => ({
-    url: `${apiGatewayUrl}/landing-page-api/landing-page`,
+  // Charts SDUI v2 (charts-api) endpoints — main page feed and See All sort detail.
+  getChartsPage: (): UrlConfig => ({
+    url: `${apiGatewayUrl}/charts-api/v1/charts-page`,
     withCredentials: true,
   }),
-  getSpotlightData: (): UrlConfig => ({
-    url: `${apiGatewayUrl}/landing-page-api/spotlight`,
+  getChartsSortDetail: (): UrlConfig => ({
+    url: `${apiGatewayUrl}/charts-api/v1/charts-sort-detail`,
     withCredentials: true,
   }),
   postUserSignal: (): UrlConfig => ({

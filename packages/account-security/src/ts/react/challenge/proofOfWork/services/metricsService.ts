@@ -1,8 +1,8 @@
-import EventTimer from '../../../../common/eventTimer';
-import RobloxEventTracker from '../../../../common/eventTracker';
-import { RequestServiceDefault } from '../../../../common/request';
-import { MetricName } from '../../../../common/request/types/metrics';
-import { FEATURE_NAME, METRICS_CONSTANTS } from '../app.config';
+import EventTimer from "../../../../common/eventTimer";
+import RobloxEventTracker from "../../../../common/eventTracker";
+import { RequestServiceDefault } from "../../../../common/request";
+import { MetricName } from "../../../../common/request/types/metrics";
+import { FEATURE_NAME, METRICS_CONSTANTS } from "../app.config";
 
 /**
  * A class encapsulating the metrics fired by this web app.
@@ -19,7 +19,7 @@ export class MetricsServiceDefault {
   private requestServiceDefault: RequestServiceDefault;
 
   constructor(appType: string | undefined, requestServiceDefault: RequestServiceDefault) {
-    this.appType = appType || 'unknown';
+    this.appType = appType || "unknown";
     this.requestServiceDefault = requestServiceDefault;
     this.eventTimer = new EventTimer();
     this.challengeSolveTimeSequenceName = `${FEATURE_NAME}_${METRICS_CONSTANTS.sequence.challengeSolveTime}`;
@@ -31,7 +31,7 @@ export class MetricsServiceDefault {
     if (RobloxEventTracker) {
       RobloxEventTracker.start(
         this.challengeSolveTimeSequenceName,
-        `${this.challengeSolveTimeSequenceName}_${this.appType}`
+        `${this.challengeSolveTimeSequenceName}_${this.appType}`,
       );
     }
     this.eventTimer.start(this.challengeSolveTimeSequenceName);
@@ -42,7 +42,7 @@ export class MetricsServiceDefault {
     if (RobloxEventTracker) {
       RobloxEventTracker.start(
         this.puzzleWorkingTimeSequenceName,
-        `${this.puzzleWorkingTimeSequenceName}_${this.appType}`
+        `${this.puzzleWorkingTimeSequenceName}_${this.appType}`,
       );
     }
     this.eventTimer.start(this.puzzleWorkingTimeSequenceName);
@@ -53,7 +53,7 @@ export class MetricsServiceDefault {
     if (RobloxEventTracker) {
       RobloxEventTracker.endSuccess(
         this.puzzleWorkingTimeSequenceName,
-        `${this.puzzleWorkingTimeSequenceName}_${this.appType}`
+        `${this.puzzleWorkingTimeSequenceName}_${this.appType}`,
       );
     }
     const eventTime = this.eventTimer.end(this.puzzleWorkingTimeSequenceName);
@@ -64,8 +64,8 @@ export class MetricsServiceDefault {
           value: eventTime,
           labelValues: {
             event_type: `${FEATURE_NAME}_${METRICS_CONSTANTS.event.puzzleCompleted}`,
-            application_type: this.appType
-          }
+            application_type: this.appType,
+          },
         })
         // Swallow errors if metrics failed to send; this should not be fatal.
         // eslint-disable-next-line @typescript-eslint/no-empty-function
@@ -78,7 +78,7 @@ export class MetricsServiceDefault {
     if (RobloxEventTracker) {
       RobloxEventTracker.endSuccess(
         this.challengeSolveTimeSequenceName,
-        `${this.challengeSolveTimeSequenceName}_${this.appType}`
+        `${this.challengeSolveTimeSequenceName}_${this.appType}`,
       );
     }
     this.fireSolveTimeEvent(METRICS_CONSTANTS.event.challengeCompleted);
@@ -89,7 +89,7 @@ export class MetricsServiceDefault {
     if (RobloxEventTracker) {
       RobloxEventTracker.endFailure(
         this.challengeSolveTimeSequenceName,
-        `${this.challengeSolveTimeSequenceName}_${this.appType}`
+        `${this.challengeSolveTimeSequenceName}_${this.appType}`,
       );
     }
     this.fireSolveTimeEvent(METRICS_CONSTANTS.event.challengeInvalidated);
@@ -102,7 +102,7 @@ export class MetricsServiceDefault {
         this.challengeSolveTimeSequenceName,
         this.puzzleWorkingTimeSequenceName,
         `${this.challengeSolveTimeSequenceName}_${this.appType}`,
-        `${this.puzzleWorkingTimeSequenceName}_${this.appType}`
+        `${this.puzzleWorkingTimeSequenceName}_${this.appType}`,
       );
     }
     this.fireSolveTimeEvent(METRICS_CONSTANTS.event.challengeAbandoned);
@@ -113,7 +113,7 @@ export class MetricsServiceDefault {
     if (RobloxEventTracker) {
       RobloxEventTracker.endFailure(
         this.challengeSolveTimeSequenceName,
-        `${this.challengeSolveTimeSequenceName}_${this.appType}`
+        `${this.challengeSolveTimeSequenceName}_${this.appType}`,
       );
     }
     this.fireSolveTimeEvent(METRICS_CONSTANTS.event.challengeTimeout);
@@ -130,8 +130,8 @@ export class MetricsServiceDefault {
         value: 1,
         labelValues: {
           event_type: `${FEATURE_NAME}_${metricName}`,
-          application_type: this.appType
-        }
+          application_type: this.appType,
+        },
       })
       // Swallow errors if metrics failed to send; this should not be fatal.
       // eslint-disable-next-line @typescript-eslint/no-empty-function
@@ -147,8 +147,8 @@ export class MetricsServiceDefault {
           value: eventTime,
           labelValues: {
             event_type: `${FEATURE_NAME}_${metricName}`,
-            application_type: this.appType
-          }
+            application_type: this.appType,
+          },
         })
         // Swallow errors if metrics failed to send; this should not be fatal.
         // eslint-disable-next-line @typescript-eslint/no-empty-function

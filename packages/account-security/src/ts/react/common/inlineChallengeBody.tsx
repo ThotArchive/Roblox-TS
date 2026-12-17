@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 
 type Props = {
   // eslint-disable-next-line react/require-default-props
@@ -9,7 +9,7 @@ type Props = {
  * An inline challenge body.
  */
 const InlineChallengeBody: React.FC<Props> = ({ children }: Props) => {
-  return <div className='inline-challenge-body'>{children}</div>;
+  return <div className="inline-challenge-body">{children}</div>;
 };
 
 export default InlineChallengeBody;

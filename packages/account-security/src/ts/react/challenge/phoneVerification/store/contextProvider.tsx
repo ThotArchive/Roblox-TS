@@ -1,23 +1,23 @@
 import React, {
   createContext,
-  ReactChild,
+  ReactNode,
   ReactElement,
   useState,
   useReducer,
-  useEffect
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { PhoneVerificationAction } from './action';
-import { PhoneVerificationState } from './state';
+  useEffect,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { PhoneVerificationAction } from "./action";
+import { PhoneVerificationState } from "./state";
 import {
   OnChallengeCompletedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from '../interface';
-import phoneVerificationStateReducer from './stateReducer';
-import { getResources } from '../constants/resources';
-import { EventService } from '../services/eventService';
-import { MetricsService } from '../services/metricsService';
+  OnModalChallengeAbandonedCallback,
+} from "../interface";
+import phoneVerificationStateReducer from "./stateReducer";
+import { getResources } from "../constants/resources";
+import { EventService } from "../services/eventService";
+import { MetricsService } from "../services/metricsService";
 
 export type PhoneVerificationContext = {
   state: PhoneVerificationState;
@@ -31,11 +31,10 @@ type Props = {
   renderInline: boolean;
   eventService: EventService;
   metricsService: MetricsService;
-  translate: TranslateFunction;
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 export const PhoneVerificationContextProvider = ({
@@ -43,19 +42,18 @@ export const PhoneVerificationContextProvider = ({
   renderInline,
   eventService,
   metricsService,
-  translate,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
-  children
+  children,
 }: Props): ReactElement => {
+  const translate = useTranslations("Feature.PhoneVerificationChallenge");
   const [resources] = useState(() => getResources(translate));
   const [initialState] = useState<PhoneVerificationState>(() => ({
     // Immutable parameters:
     challengeId,
     renderInline,
     // Immutable state
-    translate,
     resources,
     eventService,
     metricsService,
@@ -63,7 +61,7 @@ export const PhoneVerificationContextProvider = ({
     // Mutable state:
     onChallengeCompletedData: null,
     onChallengeInvalidatedData: null,
-    isModalVisible: true
+    isModalVisible: true,
   }));
 
   // Components will access and mutate state via these variables:
@@ -95,7 +93,7 @@ export const PhoneVerificationContextProvider = ({
     metricsService,
     state.onChallengeCompletedData,
     state.onChallengeInvalidatedData,
-    onChallengeInvalidated
+    onChallengeInvalidated,
   ]);
 
   return (

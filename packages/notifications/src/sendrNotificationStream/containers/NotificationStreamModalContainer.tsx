@@ -1,33 +1,26 @@
-import { StyledEngineProvider } from '@mui/material';
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { CurrentUser } from 'Roblox';
-import { TrustedFriendsModal } from '@rbx/friends-common';
-import { TranslationProvider, queryClient } from '@rbx/core-scripts/react';
-import MetaActionsList from '../components/MetaActionsList';
-import ReportNotificationModal from '../components/ReportNotificationModal';
-import { translations } from '../components/component.json';
-import type { TrustedFriendsAcceptModalRequestDetail } from '../clientTriggers/clientTriggerModalBridge';
-import { NotificationLocalizationProvider } from '../context/NotificationsLocalization';
+import React, { useCallback, useEffect, useRef, useState, type JSX } from "react";
+import MetaActionsList from "../components/MetaActionsList";
+import ReportNotificationModal from "../components/ReportNotificationModal";
+import { getNotificationStreamHost } from "../../notificationStreamData/streamHost";
+import type { TrustedFriendsAcceptModalRequestDetail } from "../clientTriggers/clientTriggerModalBridge";
 import {
   SelectedNotificationState,
-  useSelectedNotificationProvider
-} from '../context/SelectedNotification';
+  useSelectedNotificationProvider,
+} from "../context/SelectedNotification";
 import {
   getAbuseReportRevampUrl,
-  loadGuacConfigNonThrowing
-} from '../abuseReport/constants/abuseReportConstants';
-import { NotificationData } from '../types/NotificationTemplateTypes';
+  loadGuacConfigNonThrowing,
+} from "../abuseReport/constants/abuseReportConstants";
+import { NotificationData } from "../types/NotificationTemplateTypes";
 import {
+  setNotificationStreamAbuseReportHost,
   setNotificationStreamMetaActionsHost,
-  setNotificationStreamTrustedFriendsHost
-} from '../utils/notificationStreamWindowHost';
+  setNotificationStreamTrustedFriendsHost,
+} from "../utils/notificationStreamWindowHost";
 
 const NotificationStreamModalContainer = (): JSX.Element => {
-  const {
-    SelectedNotificationProvider,
-    setSelectedNotification
-  } = useSelectedNotificationProvider();
+  const { SelectedNotificationProvider, setSelectedNotification } =
+    useSelectedNotificationProvider();
   const [metaActionsVisible, setMetaActionsVisible] = useState(false);
   const [showReportNotification, setShowReportNotification] = useState(false);
   const [trustedFriendsModalPayload, setTrustedFriendsModalPayload] = useState<{
@@ -40,7 +33,7 @@ const NotificationStreamModalContainer = (): JSX.Element => {
       setSelectedNotification(event.detail);
       setMetaActionsVisible(true);
     },
-    [setSelectedNotification, setMetaActionsVisible]
+    [setSelectedNotification, setMetaActionsVisible],
   );
 
   const closeMetaActionsList = useCallback(() => {
@@ -49,13 +42,17 @@ const NotificationStreamModalContainer = (): JSX.Element => {
 
   const openTrustedFriendsFromBridge = useCallback(
     (detail: TrustedFriendsAcceptModalRequestDetail): void => {
+      if (!getNotificationStreamHost().TrustedFriendsModal) {
+        detail.resolve(false);
+        return;
+      }
       trustedFriendsResolveRef.current = detail.resolve;
       setTrustedFriendsModalPayload({
         userId: detail.userId,
         linkTokens: detail.linkTokens,
       });
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -79,46 +76,58 @@ const NotificationStreamModalContainer = (): JSX.Element => {
       if (config.EnableNotification) {
         const url = getAbuseReportRevampUrl({
           targetId: notificationData.id,
-          submitterId: CurrentUser.userId,
-          abuseVector: 'notifications'
+          submitterId: getNotificationStreamHost().getCurrentUserId(),
+          abuseVector: "notifications",
         });
         window.location.href = url;
         return;
       }
       setShowReportNotification(true);
     },
-    [setShowReportNotification]
+    [setShowReportNotification],
   );
 
-  const closeAbuseReport = useCallback(() => setShowReportNotification(false), [
-    setShowReportNotification
-  ]);
+  const closeAbuseReport = useCallback(
+    () => setShowReportNotification(false),
+    [setShowReportNotification],
+  );
+
+  const showAbuseReportFor = useCallback(
+    (selection: SelectedNotificationState) => {
+      setSelectedNotification(selection);
+      if (selection.notificationData) {
+        // eslint-disable-next-line @typescript-eslint/no-floating-promises
+        showAbuseReport(selection.notificationData);
+      }
+    },
+    [setSelectedNotification, showAbuseReport],
+  );
+
+  useEffect(() => {
+    setNotificationStreamAbuseReportHost(showAbuseReportFor);
+    return () => setNotificationStreamAbuseReportHost(null);
+  }, [showAbuseReportFor]);
+
+  const { TrustedFriendsModal, TranslationBoundary } = getNotificationStreamHost();
 
   return (
-    <StyledEngineProvider injectFirst>
-      <NotificationLocalizationProvider>
-        <SelectedNotificationProvider>
-          <MetaActionsList
-            show={metaActionsVisible}
-            closeModal={closeMetaActionsList}
-            showAbuseReport={showAbuseReport}
+    <TranslationBoundary>
+      <SelectedNotificationProvider>
+        <MetaActionsList
+          show={metaActionsVisible}
+          closeModal={closeMetaActionsList}
+          showAbuseReport={showAbuseReport}
+        />
+        <ReportNotificationModal isOpen={showReportNotification} closeModal={closeAbuseReport} />
+        {trustedFriendsModalPayload && TrustedFriendsModal ? (
+          <TrustedFriendsModal
+            userId={trustedFriendsModalPayload.userId}
+            linkTokens={trustedFriendsModalPayload.linkTokens}
+            onClose={handleTrustedFriendsModalClose}
           />
-          <ReportNotificationModal isOpen={showReportNotification} closeModal={closeAbuseReport} />
-          <TranslationProvider config={translations}>
-            <QueryClientProvider client={queryClient}>
-              {trustedFriendsModalPayload ? (
-                <TrustedFriendsModal
-                  open
-                  userId={trustedFriendsModalPayload.userId}
-                  linkTokens={trustedFriendsModalPayload.linkTokens}
-                  onClose={handleTrustedFriendsModalClose}
-                />
-              ) : null}
-            </QueryClientProvider>
-          </TranslationProvider>
-        </SelectedNotificationProvider>
-      </NotificationLocalizationProvider>
-    </StyledEngineProvider>
+        ) : null}
+      </SelectedNotificationProvider>
+    </TranslationBoundary>
   );
 };
 

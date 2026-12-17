@@ -1,5 +1,5 @@
-import { useContext } from 'react';
-import { ForceActionRedirectContext } from '../store/contextProvider';
+import { useContext } from "react";
+import { ForceActionRedirectContext } from "../store/contextProvider";
 
 /**
  * A wrapper around `useContext` for the prompt state, which throws if the
@@ -12,7 +12,7 @@ import { ForceActionRedirectContext } from '../store/contextProvider';
 const useForceActionRedirectContext: () => ForceActionRedirectContext = () => {
   const context = useContext(ForceActionRedirectContext);
   if (context === null) {
-    throw new Error('ForceActionRedirectContext was not provided in the current scope');
+    throw new Error("ForceActionRedirectContext was not provided in the current scope");
   }
 
   return context;

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Dialog, DialogContent } from '@rbx/foundation-ui';
+import React from "react";
+import { Dialog, DialogContent } from "@rbx/foundation-ui";
 
 /**
  * Generic dialog shell shared by logout upsells (passkey today, future
@@ -20,23 +20,20 @@ export type LogoutUpsellModalProps = {
   children: React.ReactNode;
 };
 
-const LogoutUpsellModal: React.FC<LogoutUpsellModalProps> = ({
-  closeLabel,
-  onClose,
-  children
-}) => (
+const LogoutUpsellModal: React.FC<LogoutUpsellModalProps> = ({ closeLabel, onClose, children }) => (
   <Dialog
     open
     isModal
-    size='Medium'
-    type='Default'
+    size="Medium"
+    type="Default"
     hasCloseAffordance
     closeLabel={closeLabel}
     onOpenChange={open => {
       if (!open) {
         onClose();
       }
-    }}>
+    }}
+  >
     <DialogContent>{children}</DialogContent>
   </Dialog>
 );

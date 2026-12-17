@@ -1,8 +1,6 @@
-import React from 'react';
-import { Provider } from 'react-redux';
-import useBiometricContext from '../hooks/useBiometricContext';
-import PersonaLivenessCheck from './personaLiveness/personaLivenessV1';
-import { store } from './personaLiveness/store';
+import React from "react";
+import useBiometricContext from "../hooks/useBiometricContext";
+import PersonaLivenessCheckV2 from "./personaLiveness/personaLivenessV2";
 
 /**
  * This is the entry point for the biometric challenge.
@@ -10,18 +8,14 @@ import { store } from './personaLiveness/store';
  */
 const BiometricV1: React.FC = () => {
   const {
-    state: { biometricType }
+    state: { biometricType },
   } = useBiometricContext();
 
   switch (biometricType) {
-    case 'personaliveness':
-      return (
-        <Provider store={store}>
-          <PersonaLivenessCheck />
-        </Provider>
-      );
+    case "personaliveness":
+      return <PersonaLivenessCheckV2 />;
     default:
-      console.error('Biometric type not supported:', biometricType);
+      console.error("Biometric type not supported:", biometricType);
       break;
   }
 

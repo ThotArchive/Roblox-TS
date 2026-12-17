@@ -1,38 +1,42 @@
-import fpjs from '@fingerprintjs/fingerprintjs';
-import * as Option from 'fp-ts/Option';
-import Roblox from 'Roblox';
-import * as z from 'zod';
+import fpjs from "@fingerprintjs/fingerprintjs";
+import * as Option from "fp-ts/Option";
+import { sendEventWithTarget, targetTypes } from "@rbx/core-scripts/event-stream";
+import * as z from "zod";
 import {
   ParseChallengeSpecificProperties as NewParseChallengeSpecificProperties,
-  ForceActionRedirect as ForceActionRedirectInterface
-} from '@rbx/generic-challenge-types';
-import { RequestServiceDefault } from '../../../common/request';
-import '../../../../css/challenge/biometric/biometric-overlay.scss';
-import * as Captcha from '../captcha';
-import * as CaptchaInterface from '../captcha/interface';
-import * as DeviceIntegrity from '../deviceIntegrity';
-import * as DeviceIntegrityInterface from '../deviceIntegrity/interface';
-import * as EmailVerification from '../emailVerification';
-import * as EmailVerificationInterface from '../emailVerification/interface';
-import * as ForceActionRedirect from '../forceActionRedirect';
-import { Generic } from '../interface';
-import * as PhoneVerification from '../phoneVerification';
-import * as PhoneVerificationInterface from '../phoneVerification/interface';
-import * as PrivateAccessToken from '../privateAccessToken';
-import * as PrivateAccessTokenInterface from '../privateAccessToken/interface';
-import * as ProofOfSpace from '../proofOfSpace';
-import * as ProofOfSpaceInterface from '../proofOfSpace/interface';
-import * as ProofOfWork from '../proofOfWork';
-import * as ProofOfWorkInterface from '../proofOfWork/interface';
-import * as Rostile from '../rostile';
-import * as RostileInterface from '../rostile/interface';
-import * as SecurityQuestions from '../securityQuestions';
-import * as SecurityQuestionsInterface from '../securityQuestions/interface';
-import * as TwoStepVerification from '../twoStepVerification';
-import * as TwoStepVerificationInterface from '../twoStepVerification/interface';
-import * as Biometric from '../biometric';
-import * as BiometricInterface from '../biometric/interface';
-import { EVENT_CONSTANTS, LOG_PREFIX } from './app.config';
+  ForceActionRedirect as ForceActionRedirectInterface,
+} from "@rbx/generic-challenge-types";
+import { RequestServiceDefault } from "../../../common/request";
+import "../../../../css/challenge/biometric/biometric-overlay.css";
+import * as Captcha from "../captcha";
+import * as CaptchaInterface from "../captcha/interface";
+import * as DeviceIntegrity from "../deviceIntegrity";
+import * as DeviceIntegrityInterface from "../deviceIntegrity/interface";
+import * as EmailVerification from "../emailVerification";
+import * as EmailVerificationInterface from "../emailVerification/interface";
+import * as ForceActionRedirect from "../forceActionRedirect";
+import { Generic } from "../interface";
+import * as PhoneVerification from "../phoneVerification";
+import * as PhoneVerificationInterface from "../phoneVerification/interface";
+import * as PrivateAccessToken from "../privateAccessToken";
+import * as PrivateAccessTokenInterface from "../privateAccessToken/interface";
+import * as ProofOfSpace from "../proofOfSpace";
+import * as ProofOfSpaceInterface from "../proofOfSpace/interface";
+import * as ProofOfWork from "../proofOfWork";
+import * as ProofOfWorkInterface from "../proofOfWork/interface";
+import * as Rostile from "../rostile";
+import * as RostileInterface from "../rostile/interface";
+import * as SecurityQuestions from "../securityQuestions";
+import * as SecurityQuestionsInterface from "../securityQuestions/interface";
+import * as TwoStepVerification from "../twoStepVerification";
+import * as TwoStepVerificationInterface from "../twoStepVerification/interface";
+import * as Biometric from "../biometric";
+import * as BiometricInterface from "../biometric/interface";
+import * as CaptchaV2 from "../captchaV2";
+import * as CaptchaV2Interface from "../captchaV2/interface";
+import * as Turnstile from "../turnstile";
+import * as TurnstileInterface from "../turnstile/interface";
+import { EVENT_CONSTANTS, LOG_PREFIX } from "./app.config";
 import {
   ChallengeContainerStyling,
   ChallengeErrorData,
@@ -44,16 +48,25 @@ import {
   InterceptChallenge,
   ParseChallengeSpecificProperties,
   RenderChallenge,
-  RetryRequest
-} from './interface';
-import * as Metadata from './interface/metadata/interface';
-import { MetricsServiceDefault } from './services/metricsService';
-import { ChallengeMetadataValidator } from './validators';
+  RetryRequest,
+} from "./interface";
+import * as Metadata from "./interface/metadata/interface";
+import { ChallengeError } from "./challengeError";
+import { MetricsServiceDefault } from "./services/metricsService";
+import {
+  trackChallengeAbandoned,
+  trackChallengeCompleted,
+  trackChallengeInvalidated,
+  trackChallengeParseFailed,
+  trackChallengeRenderFailed,
+  trackChallengeShown,
+} from "../../observability";
+import { ChallengeMetadataValidator } from "./validators";
 
 // Export some additional enums that are declared in the shared interface (they
 // are also defined in the shared interface, but we need to expose them in the
 // object hierarchy for the challenge component).
-export { ChallengeErrorKind, ChallengeType, ErrorCodeGeneric } from './interface';
+export { ChallengeErrorKind, ChallengeType, ErrorCodeGeneric } from "./interface";
 
 // Initialize instance of `RequestService`.
 const requestService = new RequestServiceDefault();
@@ -65,13 +78,13 @@ const metricsService = new MetricsServiceDefault();
  * Generic challenge container styling implementation.
  */
 const getChallengeContainerStyling = (
-  challengeType: ChallengeType
+  challengeType: ChallengeType,
 ): ChallengeContainerStyling | undefined => {
   switch (challengeType) {
     case ChallengeType.BIOMETRIC:
       return {
-        className: 'biometric-challenge-overlay',
-        useOverlay: true
+        className: "biometric-challenge-overlay",
+        useOverlay: true,
       };
     default:
       return undefined;
@@ -83,21 +96,20 @@ const getChallengeContainerStyling = (
  */
 const applyContainerStyling = (
   container: HTMLElement,
-  challengeSpecificProperties: ChallengeSpecificProperties
+  challengeSpecificProperties: ChallengeSpecificProperties,
 ): void => {
   const styling = challengeSpecificProperties.getContainerStyling?.();
   if (styling) {
     Object.entries(styling).forEach(([key, value]) => {
-      if (key === 'className' && value !== undefined) {
+      if (key === "className" && value !== undefined) {
         // Apply CSS class
         // eslint-disable-next-line no-param-reassign
         container.className = value as string;
-      } else if (key !== 'useOverlay' && key !== 'className' && value !== undefined) {
+      } else if (key !== "useOverlay" && key !== "className" && value !== undefined) {
         // Apply inline CSS properties
         // eslint-disable-next-line no-param-reassign
-        (container.style as CSSStyleDeclaration & Record<string, string | boolean>)[
-          key
-        ] = value as string;
+        (container.style as CSSStyleDeclaration & Record<string, string | boolean>)[key] =
+          value as string;
       }
     });
   }
@@ -107,7 +119,7 @@ const applyContainerStyling = (
  * Determines if a container should be cleaned up based on challenge-specific styling.
  */
 const shouldCleanupContainer = (
-  challengeSpecificProperties: ChallengeSpecificProperties
+  challengeSpecificProperties: ChallengeSpecificProperties,
 ): boolean => {
   const styling = challengeSpecificProperties.getContainerStyling?.();
   return styling?.useOverlay === true;
@@ -123,7 +135,7 @@ const shouldCleanupContainer = (
 export const parseChallengeSpecificProperties: ParseChallengeSpecificProperties = (
   challengeId,
   challengeTypeRaw,
-  challengeMetadataJson
+  challengeMetadataJson,
 ) => {
   const challengeType = Object.values(ChallengeType).includes(challengeTypeRaw as ChallengeType)
     ? (challengeTypeRaw as ChallengeType)
@@ -135,7 +147,7 @@ export const parseChallengeSpecificProperties: ParseChallengeSpecificProperties 
   let challengeMetadata: unknown;
   try {
     challengeMetadata =
-      challengeMetadataJson === null || challengeMetadataJson === ''
+      challengeMetadataJson === null || challengeMetadataJson === ""
         ? {}
         : JSON.parse(challengeMetadataJson);
   } catch (error) {
@@ -154,11 +166,10 @@ export const parseChallengeSpecificProperties: ParseChallengeSpecificProperties 
   }
 
   // Add challenge-specific styling function
-  const getContainerStyling:
-    | GetChallengeContainerStyling
-    | undefined = getChallengeContainerStyling(challengeType)
-    ? () => getChallengeContainerStyling(challengeType)
-    : undefined;
+  const getContainerStyling: GetChallengeContainerStyling | undefined =
+    getChallengeContainerStyling(challengeType)
+      ? () => getChallengeContainerStyling(challengeType)
+      : undefined;
 
   // TypeScript cannot figure it out, so we must assert that the `challengeType`
   // and `challengeMetadata` are correlated properties (with a known challenge
@@ -167,7 +178,7 @@ export const parseChallengeSpecificProperties: ParseChallengeSpecificProperties 
     challengeId,
     challengeType,
     challengeMetadata,
-    getContainerStyling
+    getContainerStyling,
   } as ChallengeSpecificProperties;
 };
 
@@ -177,10 +188,10 @@ export const parseChallengeSpecificProperties: ParseChallengeSpecificProperties 
  */
 export const renderChallenge: RenderChallenge = async ({
   challengeBaseProperties,
-  challengeSpecificProperties
+  challengeSpecificProperties,
 }): Promise<boolean> => {
   const {
-    challengeMetadata: { sharedParameters }
+    challengeMetadata: { sharedParameters },
   } = challengeSpecificProperties;
 
   // Determine if we should override `onChallengeCompleted` to redeem and render
@@ -194,7 +205,7 @@ export const renderChallenge: RenderChallenge = async ({
     const result = await requestService.genericChallenge.continueChallenge(
       sharedParameters?.genericChallengeId || challengeSpecificProperties.challengeId,
       data.challengeType,
-      JSON.stringify(data.metadata)
+      JSON.stringify(data.metadata),
     );
 
     if (result.isError) {
@@ -203,13 +214,13 @@ export const renderChallenge: RenderChallenge = async ({
       challengeBaseProperties.onChallengeInvalidated({
         challengeType: challengeSpecificProperties.challengeType,
         errorCode: Generic.ErrorCodeGeneric.UNKNOWN,
-        errorMessage: ''
+        errorMessage: "",
       });
       return;
     }
 
     // No challenges remain.
-    if (result.value.challengeType === '') {
+    if (result.value.challengeType === "") {
       oldOnChallengeCompleted(data);
       return;
     }
@@ -222,11 +233,11 @@ export const renderChallenge: RenderChallenge = async ({
         !challengeBaseProperties.newParseChallenge
       ) {
         // eslint-disable-next-line no-console
-        console.warn('[old middleware] new challenge type found but no new fallback registered!');
+        console.warn("[old middleware] new challenge type found but no new fallback registered!");
         challengeBaseProperties.onChallengeInvalidated({
           challengeType: result.value.challengeType as ChallengeType,
           errorCode: Generic.ErrorCodeGeneric.UNKNOWN,
-          errorMessage: 'Subsequent challenges failed!'
+          errorMessage: "Subsequent challenges failed!",
         });
         return;
       }
@@ -234,13 +245,13 @@ export const renderChallenge: RenderChallenge = async ({
       const maybeChallengeSpecificProperties = challengeBaseProperties.newParseChallenge(
         result.value.challengeId,
         result.value.challengeType,
-        result.value.challengeMetadata
+        result.value.challengeMetadata,
       );
       if (Option.isNone(maybeChallengeSpecificProperties)) {
         challengeBaseProperties.onChallengeInvalidated({
           challengeType: result.value.challengeType as ChallengeType,
           errorCode: Generic.ErrorCodeGeneric.UNKNOWN,
-          errorMessage: 'New middleware failed to parse subsequent challenges'
+          errorMessage: "New middleware failed to parse subsequent challenges",
         });
         return;
       }
@@ -251,12 +262,13 @@ export const renderChallenge: RenderChallenge = async ({
       //
       // Vincent can share a direct diff if necessary but the preliminary "incomplete" diff is more
       // than 3000 lines, vs. just this single unsafe cast.
-      const nextChallengeSpecificProperties = (maybeChallengeSpecificProperties.value as unknown) as ChallengeSpecificProperties;
+      const nextChallengeSpecificProperties =
+        maybeChallengeSpecificProperties.value as unknown as ChallengeSpecificProperties;
 
       // eslint-disable-next-line no-void
       void challengeBaseProperties.newRenderChallenge({
         challengeBaseProperties,
-        challengeSpecificProperties: nextChallengeSpecificProperties
+        challengeSpecificProperties: nextChallengeSpecificProperties,
       });
       return;
     }
@@ -264,17 +276,18 @@ export const renderChallenge: RenderChallenge = async ({
     const nextChallengeSpecificProperties = parseChallengeSpecificProperties(
       result.value.challengeId,
       result.value.challengeType,
-      result.value.challengeMetadata
+      result.value.challengeMetadata,
     );
     if (nextChallengeSpecificProperties === null) {
       // Fail the request on a challenge that fails to be parsed.
       // eslint-disable-next-line no-console
-      console.error(LOG_PREFIX, 'Challenge headers failed to be parsed');
+      console.error(LOG_PREFIX, "Challenge headers failed to be parsed");
       metricsService.fireParseFailureEvent();
+      trackChallengeParseFailed();
       challengeBaseProperties.onChallengeInvalidated({
         challengeType: challengeSpecificProperties.challengeType,
         errorCode: Generic.ErrorCodeGeneric.UNKNOWN,
-        errorMessage: ''
+        errorMessage: "",
       });
       return;
     }
@@ -286,32 +299,35 @@ export const renderChallenge: RenderChallenge = async ({
     // eslint-disable-next-line no-void
     void renderChallenge({
       challengeBaseProperties,
-      challengeSpecificProperties: nextChallengeSpecificProperties
+      challengeSpecificProperties: nextChallengeSpecificProperties,
     })
       .then(success => {
         if (!success) {
           // Record render failure.
           metricsService.fireRenderFailureEvent(nextChallengeSpecificProperties.challengeType);
+          trackChallengeRenderFailed(nextChallengeSpecificProperties.challengeType);
           // eslint-disable-next-line no-console
-          console.error(LOG_PREFIX, 'Challenge component failed to initialize');
+          console.error(LOG_PREFIX, "Challenge component failed to initialize");
           challengeBaseProperties.onChallengeInvalidated({
             challengeType: nextChallengeSpecificProperties.challengeType,
             errorCode: Generic.ErrorCodeGeneric.UNKNOWN,
-            errorMessage: ''
+            errorMessage: "",
           });
           return;
         }
         // Record successful render.
         metricsService.fireSuccessEvent(nextChallengeSpecificProperties.challengeType);
+        trackChallengeShown(nextChallengeSpecificProperties.challengeType);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         metricsService.fireRenderFailureEvent(nextChallengeSpecificProperties.challengeType);
+        trackChallengeRenderFailed(nextChallengeSpecificProperties.challengeType, error);
         // eslint-disable-next-line no-console
-        console.error(LOG_PREFIX, 'Exception on rendering challenge component');
+        console.error(LOG_PREFIX, "Exception on rendering challenge component");
         challengeBaseProperties.onChallengeInvalidated({
           challengeType: nextChallengeSpecificProperties.challengeType,
           errorCode: Generic.ErrorCodeGeneric.UNKNOWN,
-          errorMessage: ''
+          errorMessage: "",
         });
       });
   };
@@ -322,7 +338,7 @@ export const renderChallenge: RenderChallenge = async ({
   // handler.
   if (sharedParameters?.shouldAnalyze === true) {
     const fpPromise = fpjs.load({
-      monitoring: false
+      monitoring: false,
     });
     const onChallengeCompletedWithoutFingerprint = challengeBaseProperties.onChallengeCompleted;
     // eslint-disable-next-line no-param-reassign
@@ -332,24 +348,24 @@ export const renderChallenge: RenderChallenge = async ({
         const fp = await agent.get();
         const fpjsData: { [key: string]: unknown } = {};
         Object.entries(fp.components).forEach(([key, component]) => {
-          if (key !== 'canvas') {
+          if (key !== "canvas") {
             fpjsData[key] =
-              typeof component.value === 'object'
+              typeof component.value === "object"
                 ? JSON.stringify(component.value)
                 : component.value;
           }
         });
 
-        Roblox.EventStream.SendEventWithTarget(
+        sendEventWithTarget(
           EVENT_CONSTANTS.eventName,
           EVENT_CONSTANTS.context.onCompleted,
           {
             challengeId: challengeSpecificProperties.challengeId,
-            library: 'FPJS',
+            library: "FPJS",
             version: fp.version,
-            ...fpjsData
+            ...fpjsData,
           },
-          Roblox.EventStream.TargetTypes.WWW
+          targetTypes.WWW,
         );
       } catch (exception) {
         // Do nothing; failure to send fingerprint in shadow mode is not a fatal
@@ -389,9 +405,9 @@ export const renderChallenge: RenderChallenge = async ({
               captchaToken: data.captchaToken,
               // GCS does not have access to the action type at the time of
               // redemption but needs it to record appropriate telemetry.
-              actionType: challengeMetadata.actionType
-            }
-          })
+              actionType: challengeMetadata.actionType,
+            },
+          }),
       };
       return Captcha.renderChallenge(fullParameters);
     }
@@ -402,7 +418,7 @@ export const renderChallenge: RenderChallenge = async ({
         forceActionRedirectChallengeType:
           ForceActionRedirectInterface.ForceActionRedirectChallengeType.ForceAuthenticator,
         ...challengeBaseProperties,
-        ...challengeMetadata
+        ...challengeMetadata,
       };
       const success = ForceActionRedirect.renderChallenge(fullParameters);
       if (success && challengeBaseProperties.onChallengeDisplayed !== undefined) {
@@ -417,7 +433,7 @@ export const renderChallenge: RenderChallenge = async ({
         forceActionRedirectChallengeType:
           ForceActionRedirectInterface.ForceActionRedirectChallengeType.ForceTwoStepVerification,
         ...challengeBaseProperties,
-        ...challengeMetadata
+        ...challengeMetadata,
       };
       const success = ForceActionRedirect.renderChallenge(fullParameters);
       if (success && challengeBaseProperties.onChallengeDisplayed !== undefined) {
@@ -439,10 +455,10 @@ export const renderChallenge: RenderChallenge = async ({
             metadata: {
               ...data,
               challengeId: challengeMetadata.challengeId,
-              actionType: challengeMetadata.actionType
-            }
+              actionType: challengeMetadata.actionType,
+            },
           }),
-        delayParameters: sharedParameters?.delayParameters
+        delayParameters: sharedParameters?.delayParameters,
       };
       const success = TwoStepVerification.renderChallenge(fullParameters);
 
@@ -464,7 +480,7 @@ export const renderChallenge: RenderChallenge = async ({
         onChallengeInvalidated: data =>
           challengeBaseProperties.onChallengeInvalidated({ challengeType, ...data }),
         onChallengeCompleted: data =>
-          challengeBaseProperties.onChallengeCompleted({ challengeType, metadata: data })
+          challengeBaseProperties.onChallengeCompleted({ challengeType, metadata: data }),
       };
       const success = SecurityQuestions.renderChallenge(fullParameters);
       if (success && challengeBaseProperties.onChallengeDisplayed !== undefined) {
@@ -486,9 +502,9 @@ export const renderChallenge: RenderChallenge = async ({
             challengeType,
             metadata: {
               ...data,
-              sessionId: challengeMetadata.sessionId
-            }
-          })
+              sessionId: challengeMetadata.sessionId,
+            },
+          }),
       };
       return Promise.resolve(ProofOfWork.renderChallenge(fullParameters));
     }
@@ -505,9 +521,9 @@ export const renderChallenge: RenderChallenge = async ({
           challengeBaseProperties.onChallengeCompleted({
             challengeType,
             metadata: {
-              ...data
-            }
-          })
+              ...data,
+            },
+          }),
       };
       return Promise.resolve(Rostile.renderChallenge(fullParameters));
     }
@@ -524,9 +540,9 @@ export const renderChallenge: RenderChallenge = async ({
           challengeBaseProperties.onChallengeCompleted({
             challengeType,
             metadata: {
-              ...data
-            }
-          })
+              ...data,
+            },
+          }),
       };
       return Promise.resolve(PrivateAccessToken.renderChallenge(fullParameters));
     }
@@ -544,9 +560,9 @@ export const renderChallenge: RenderChallenge = async ({
           challengeBaseProperties.onChallengeCompleted({
             challengeType,
             metadata: {
-              ...data
-            }
-          })
+              ...data,
+            },
+          }),
       };
       return Promise.resolve(DeviceIntegrity.renderChallenge(fullParameters));
     }
@@ -563,9 +579,9 @@ export const renderChallenge: RenderChallenge = async ({
           challengeBaseProperties.onChallengeCompleted({
             challengeType,
             metadata: {
-              ...data
-            }
-          })
+              ...data,
+            },
+          }),
       };
       return Promise.resolve(ProofOfSpace.renderChallenge(fullParameters));
     }
@@ -584,9 +600,9 @@ export const renderChallenge: RenderChallenge = async ({
             challengeType,
             metadata: {
               frictionContext: challengeMetadata.frictionContext,
-              ...data
-            }
-          })
+              ...data,
+            },
+          }),
       };
       const success = PhoneVerification.renderChallenge(fullParameters);
       if (success && challengeBaseProperties.onChallengeDisplayed !== undefined) {
@@ -609,9 +625,9 @@ export const renderChallenge: RenderChallenge = async ({
             challengeType,
             metadata: {
               frictionContext: challengeMetadata.frictionContext,
-              ...data
-            }
-          })
+              ...data,
+            },
+          }),
       };
       const success = EmailVerification.renderChallenge(fullParameters);
       if (success && challengeBaseProperties.onChallengeDisplayed !== undefined) {
@@ -627,7 +643,22 @@ export const renderChallenge: RenderChallenge = async ({
           ForceActionRedirectInterface.ForceActionRedirectChallengeType.BlockSession,
         ...challengeBaseProperties,
         ...challengeMetadata,
-        delayParameters: sharedParameters?.delayParameters
+        delayParameters: sharedParameters?.delayParameters,
+      };
+      const success = ForceActionRedirect.renderChallenge(fullParameters);
+      if (success && challengeBaseProperties.onChallengeDisplayed !== undefined) {
+        challengeBaseProperties.onChallengeDisplayed({ displayed: true });
+      }
+      return Promise.resolve(success);
+    }
+
+    case ChallengeType.FORCE_PASSWORDLESS_LOGIN: {
+      const { challengeMetadata } = challengeSpecificProperties;
+      const fullParameters: ForceActionRedirectInterface.ChallengeParameters = {
+        forceActionRedirectChallengeType:
+          ForceActionRedirectInterface.ForceActionRedirectChallengeType.ForcePasswordlessLogin,
+        ...challengeBaseProperties,
+        ...challengeMetadata,
       };
       const success = ForceActionRedirect.renderChallenge(fullParameters);
       if (success && challengeBaseProperties.onChallengeDisplayed !== undefined) {
@@ -648,11 +679,49 @@ export const renderChallenge: RenderChallenge = async ({
           challengeBaseProperties.onChallengeCompleted({
             challengeType,
             metadata: {
-              ...data
-            }
-          })
+              ...data,
+            },
+          }),
       };
       return Promise.resolve(Biometric.renderChallenge(fullParameters));
+    }
+
+    case ChallengeType.CAPTCHA_V2: {
+      const { challengeType, challengeMetadata } = challengeSpecificProperties;
+      const fullParameters: CaptchaV2Interface.ChallengeParameters = {
+        onChallengeDisplayed: () => undefined,
+        ...challengeBaseProperties,
+        ...challengeMetadata,
+        onChallengeInvalidated: data =>
+          challengeBaseProperties.onChallengeInvalidated({ challengeType, ...data }),
+        onChallengeCompleted: data =>
+          challengeBaseProperties.onChallengeCompleted({
+            challengeType,
+            metadata: {
+              ...data,
+            },
+          }),
+      };
+      return Promise.resolve(CaptchaV2.renderChallenge(fullParameters));
+    }
+
+    case ChallengeType.TURNSTILE: {
+      const { challengeType, challengeMetadata } = challengeSpecificProperties;
+      const fullParameters: TurnstileInterface.ChallengeParameters = {
+        onChallengeDisplayed: () => undefined,
+        ...challengeBaseProperties,
+        ...challengeMetadata,
+        onChallengeInvalidated: data =>
+          challengeBaseProperties.onChallengeInvalidated({ challengeType, ...data }),
+        onChallengeCompleted: data =>
+          challengeBaseProperties.onChallengeCompleted({
+            challengeType,
+            metadata: {
+              ...data,
+            },
+          }),
+      };
+      return Turnstile.renderChallenge(fullParameters);
     }
 
     default: {
@@ -669,70 +738,7 @@ export const renderChallenge: RenderChallenge = async ({
 /**
  * A class name used to match objects that have different prototype paths.
  */
-const GCS_CLASSNAME = 'generic-challenge-error';
-
-/**
- * A custom error type to propagate challenge failures from a generic challenge
- * interceptor.
- */
-export class ChallengeError<P extends ChallengeErrorParameters = ChallengeErrorParameters>
-  extends Error
-  implements ChallengeError<P> {
-  /**
-   * Helper function to match against any errors returned from the Generic
-   * Challenge Flow.
-   */
-  public static match(error: unknown): error is ChallengeError {
-    if (typeof error !== 'object' || error === null) {
-      return false;
-    }
-
-    // eslint-disable-next-line no-underscore-dangle
-    const maybeGcsErrorClass = (error as { _className?: string })._className;
-    return maybeGcsErrorClass === GCS_CLASSNAME;
-  }
-
-  /**
-   * Helper function to match against any challenge abandons returned from the
-   * Generic Challenge Flow.
-   */
-  public static matchAbandoned(
-    error: unknown
-  ): error is ChallengeError<{
-    kind: ChallengeErrorKind.ABANDONED;
-    data: ChallengeErrorData<ChallengeErrorKind.ABANDONED>;
-  }> {
-    return ChallengeError.match(error) && error.parameters.kind === ChallengeErrorKind.ABANDONED;
-  }
-
-  private static getMessage(parameters: ChallengeErrorParameters): string {
-    return `Got (${[
-      `Kind: ${parameters.kind}`,
-      `Type: ${parameters.data.challengeType || 'unknown'}`,
-      `Code: ${
-        parameters.kind === ChallengeErrorKind.INVALIDATED ? parameters.data.errorCode : 'null'
-      }`
-    ].join('; ')})`;
-  }
-
-  private _parameters: P;
-
-  public get parameters(): P {
-    return this._parameters;
-  }
-
-  // We can't use symbols because some parts of Roblox still run on IE11.
-  private _className: string;
-
-  constructor(parameters: P) {
-    super(ChallengeError.getMessage(parameters));
-    Object.setPrototypeOf(this, ChallengeError.prototype);
-    this.name = ChallengeError.name;
-    this._parameters = parameters;
-    // TODO: Convert this to a Symbol once we're fully migrated off of IE11.
-    this._className = GCS_CLASSNAME;
-  }
-}
+export { ChallengeError } from "./challengeError";
 
 /**
  * Wraps `renderChallenge` to retry an HTTP request on challenge success or
@@ -755,7 +761,7 @@ export const interceptChallenge: InterceptChallenge = <T>(parameters: {
       challengeTypeRaw,
       challengeMetadataJsonBase64,
       newRenderChallenge,
-      newParseChallenge
+      newParseChallenge,
     } = parameters;
     let challengeMetadataJson: string;
     try {
@@ -764,12 +770,12 @@ export const interceptChallenge: InterceptChallenge = <T>(parameters: {
       // Specifically catch and suppress if `atob` gets invalid Base-64 input.
       if (error instanceof DOMException && error.code === DOMException.INVALID_CHARACTER_ERR) {
         // eslint-disable-next-line no-console
-        console.error(LOG_PREFIX, 'Base-64 decoding failed', error);
+        console.error(LOG_PREFIX, "Base-64 decoding failed", error);
         reject(
           new ChallengeError({
             kind: ChallengeErrorKind.UNKNOWN,
-            data: {}
-          })
+            data: {},
+          }),
         );
         return;
       }
@@ -779,27 +785,28 @@ export const interceptChallenge: InterceptChallenge = <T>(parameters: {
     const challengeSpecificProperties = parseChallengeSpecificProperties(
       challengeId,
       challengeTypeRaw,
-      challengeMetadataJson
+      challengeMetadataJson,
     );
     if (challengeSpecificProperties === null) {
       // Fail the request on a challenge that fails to be parsed.
       // eslint-disable-next-line no-console
-      console.error(LOG_PREFIX, 'Challenge headers failed to be parsed');
+      console.error(LOG_PREFIX, "Challenge headers failed to be parsed");
       reject(
         new ChallengeError({
           kind: ChallengeErrorKind.UNKNOWN,
-          data: {}
-        })
+          data: {},
+        }),
       );
 
       metricsService.fireParseFailureEvent();
+      trackChallengeParseFailed();
       return;
     }
 
     const challengeSpecificContainerId = `${containerId}-${challengeTypeRaw}`;
     // Ensure that we have a hidden container to render into.
     if (document.getElementById(challengeSpecificContainerId) === null) {
-      const genericChallengeContainer = document.createElement('div');
+      const genericChallengeContainer = document.createElement("div");
       genericChallengeContainer.id = challengeSpecificContainerId;
 
       // Apply challenge-specific styling
@@ -828,6 +835,7 @@ export const interceptChallenge: InterceptChallenge = <T>(parameters: {
         onChallengeCompleted: data => {
           // Clean up the container before proceeding
           cleanupContainer();
+          trackChallengeCompleted(challengeSpecificProperties.challengeType);
 
           // Retry the request on success.
           try {
@@ -840,14 +848,14 @@ export const interceptChallenge: InterceptChallenge = <T>(parameters: {
               error.code === DOMException.INVALID_CHARACTER_ERR
             ) {
               // eslint-disable-next-line no-console
-              console.error(LOG_PREFIX, 'Base-64 encoding failed', error);
+              console.error(LOG_PREFIX, "Base-64 encoding failed", error);
               reject(
                 new ChallengeError({
                   kind: ChallengeErrorKind.UNKNOWN,
                   data: {
-                    challengeType: challengeSpecificProperties.challengeType
-                  }
-                })
+                    challengeType: challengeSpecificProperties.challengeType,
+                  },
+                }),
               );
             } else {
               throw error;
@@ -857,56 +865,77 @@ export const interceptChallenge: InterceptChallenge = <T>(parameters: {
         onChallengeInvalidated: data => {
           // Clean up the container before proceeding
           cleanupContainer();
+          trackChallengeInvalidated(challengeSpecificProperties.challengeType);
 
           // Fail the request on an invalidated challenge.
           reject(
             new ChallengeError({
               kind: ChallengeErrorKind.INVALIDATED,
-              data
-            })
+              data,
+            }),
           );
         },
         onModalChallengeAbandoned: () => {
           // Clean up the container before proceeding
           cleanupContainer();
+          trackChallengeAbandoned(challengeSpecificProperties.challengeType);
 
           // Fail the request on an abandoned challenge.
           reject(
             new ChallengeError({
               kind: ChallengeErrorKind.ABANDONED,
               data: {
-                challengeType: challengeSpecificProperties.challengeType
-              }
-            })
+                challengeType: challengeSpecificProperties.challengeType,
+              },
+            }),
           );
         },
         onChallengeAbandoned: null,
         newRenderChallenge,
-        newParseChallenge
+        newParseChallenge,
       },
-      challengeSpecificProperties
-    }).then(success => {
-      if (!success) {
-        // Clean up container on initialization failure
+      challengeSpecificProperties,
+    }).then(
+      success => {
+        if (!success) {
+          // Clean up container on initialization failure
+          cleanupContainer();
+
+          // Record render failure.
+          metricsService.fireRenderFailureEvent(challengeSpecificProperties.challengeType);
+          trackChallengeRenderFailed(challengeSpecificProperties.challengeType);
+
+          // Fail the request on a challenge that fails to initialize.
+          // eslint-disable-next-line no-console
+          console.error(LOG_PREFIX, "Challenge component failed to initialize");
+          reject(
+            new ChallengeError({
+              kind: ChallengeErrorKind.UNKNOWN,
+              data: {
+                challengeType: challengeSpecificProperties.challengeType,
+              },
+            }),
+          );
+        } else {
+          // Record successful render.
+          metricsService.fireSuccessEvent(challengeSpecificProperties.challengeType);
+          trackChallengeShown(challengeSpecificProperties.challengeType);
+        }
+      },
+      (error: unknown) => {
         cleanupContainer();
-
-        // Record render failure.
         metricsService.fireRenderFailureEvent(challengeSpecificProperties.challengeType);
-
-        // Fail the request on a challenge that fails to initialize.
+        trackChallengeRenderFailed(challengeSpecificProperties.challengeType, error);
         // eslint-disable-next-line no-console
-        console.error(LOG_PREFIX, 'Challenge component failed to initialize');
+        console.error(LOG_PREFIX, "Exception on rendering challenge component", error);
         reject(
           new ChallengeError({
             kind: ChallengeErrorKind.UNKNOWN,
             data: {
-              challengeType: challengeSpecificProperties.challengeType
-            }
-          })
+              challengeType: challengeSpecificProperties.challengeType,
+            },
+          }),
         );
-      } else {
-        // Record successful render.
-        metricsService.fireSuccessEvent(challengeSpecificProperties.challengeType);
-      }
-    });
+      },
+    );
   });

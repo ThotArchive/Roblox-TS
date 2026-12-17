@@ -1,15 +1,16 @@
-import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
-import { RequestServiceDefault } from '../../../common/request';
-import App from './App';
-import { RenderChallenge } from './interface';
-import { EventServiceDefault } from './services/eventService';
-import { MetricsServiceDefault } from './services/metricsService';
+import React from "react";
+import { RequestServiceDefault } from "../../../common/request";
+import App from "./App";
+import { TRANSLATION_NAMESPACES } from "./app.config";
+import { RenderChallenge } from "./interface";
+import { EventServiceDefault } from "./services/eventService";
+import { MetricsServiceDefault } from "./services/metricsService";
+import { mountChallenge, unmountChallenge } from "../challengeMount";
 
 // Export some additional enums that are declared in the shared interface (they
 // are also defined in the shared interface, but we need to expose them in the
 // object hierarchy for the challenge component).
-export { ErrorCode } from './interface';
+export { ErrorCode } from "./interface";
 
 const requestServiceDefault = new RequestServiceDefault();
 
@@ -24,12 +25,12 @@ export const renderChallenge: RenderChallenge = ({
   appType,
   onChallengeCompleted,
   onChallengeInvalidated,
-  onModalChallengeAbandoned
+  onModalChallengeAbandoned,
 }) => {
   const container = document.getElementById(containerId);
   if (container !== null) {
     // Remove any existing instances of the app.
-    unmountComponentAtNode(container);
+    unmountChallenge(container);
 
     // Instantiate services externally to the app, which will offer future
     // flexibility (e.g. for mocking).
@@ -37,7 +38,8 @@ export const renderChallenge: RenderChallenge = ({
     const metricsService = new MetricsServiceDefault(appType, requestServiceDefault);
 
     // Render the app on the selected element.
-    render(
+    mountChallenge(
+      container,
       <App
         challengeId={challengeId}
         renderInline={renderInline}
@@ -47,7 +49,7 @@ export const renderChallenge: RenderChallenge = ({
         onChallengeInvalidated={onChallengeInvalidated}
         onModalChallengeAbandoned={onModalChallengeAbandoned}
       />,
-      container
+      TRANSLATION_NAMESPACES,
     );
     eventService.sendChallengeInitializedEvent();
     metricsService.fireChallengeInitializedEvent();

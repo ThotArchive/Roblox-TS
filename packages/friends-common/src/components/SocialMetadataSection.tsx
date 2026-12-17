@@ -1,19 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Thumbnail2d,
-  ThumbnailAvatarHeadshotSize,
-  ThumbnailFormat,
-  ThumbnailTypes,
-} from "@rbx/thumbnails";
 import { Icon } from "@rbx/foundation-ui";
 import { useTranslation } from "@rbx/core-scripts/react";
-import { UserProfileField, useUserProfiles } from "@rbx/user-profile-api-client";
 import { FriendRequestOriginSource } from "../constants/FriendRequestOriginSource";
 import type { ProfileInsightJson } from "../constants/profileInsightsTypes";
 import { trustedFriendsTranslationKeys } from "../constants/trustedFriendsModal";
 import { fetchMultiProfileInsights } from "../services/multiProfileInsights";
 import { formatTrustedFriendConnectionDurationFromUnix } from "../utils/formatTrustedFriendConnectionDurationFromUnix";
+import { useTrustedFriendsModalHost } from "./trustedFriendsModalHost";
 
 type DetailItem = {
   id: string;
@@ -93,7 +87,9 @@ function parseProfileInsights(insights: ProfileInsightJson[]): ParsedSocialInsig
   let friendRequestOriginDisplay: FriendRequestOriginDisplay | undefined;
 
   for (const insight of insights) {
-    userAgeVerifiedBracketCatalogKey = insight.userAgeVerifiedBracket;
+    if (insight.userAgeVerifiedBracket) {
+      userAgeVerifiedBracketCatalogKey = insight.userAgeVerifiedBracket;
+    }
 
     const mutualFriends = insight.mutualFriendInsight?.mutualFriends;
     if (mutualFriends) {
@@ -104,7 +100,9 @@ function parseProfileInsights(insights: ProfileInsightJson[]): ParsedSocialInsig
     const friendsSinceUnix = profileInsightDateTimeToUnixSeconds(
       friendshipAge?.friendsSinceDateTime,
     );
-    friendshipStartUnixSeconds = friendsSinceUnix;
+    if (friendsSinceUnix) {
+      friendshipStartUnixSeconds = friendsSinceUnix;
+    }
 
     const accountCreated = insight.accountCreationDateInsight;
     const accountCreatedUnix = profileInsightDateTimeToUnixSeconds(
@@ -132,10 +130,18 @@ function parseProfileInsights(insights: ProfileInsightJson[]): ParsedSocialInsig
 
 const SocialMetadataSection = ({ userId }: SocialMetadataSectionProps): React.JSX.Element => {
   const { translate } = useTranslation();
+  const { AvatarHeadshot, useUserNames } = useTrustedFriendsModalHost();
 
-  const { data, isSuccess } = useQuery({
+  const {
+    data,
+    isSuccess,
+    isFetching: isFetchingInsights,
+  } = useQuery({
     queryKey: ["multiProfileInsights", userId],
     queryFn: () => fetchMultiProfileInsights(userId),
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const [insights, setInsights] = useState<InsightsState>(emptyInsightsState);
@@ -161,10 +167,7 @@ const SocialMetadataSection = ({ userId }: SocialMetadataSectionProps): React.JS
     friendRequestOriginDisplay,
   } = insights;
 
-  const userProfileFields = [UserProfileField.Names.CombinedName, UserProfileField.Names.Username];
-  const { data: userProfiles } = useUserProfiles([userId], userProfileFields);
-
-  const profileForUser = userProfiles?.[userId];
+  const userNames = useUserNames(userId);
 
   const connectedForDisplay = useMemo(
     () =>
@@ -189,18 +192,30 @@ const SocialMetadataSection = ({ userId }: SocialMetadataSectionProps): React.JS
         iconName: "icon-filled-shield-check",
         label: ageGroupRowLabel,
       },
-      {
-        id: "friendship-duration",
-        iconName: "icon-filled-calendar",
-        label: connectedForDisplay,
-      },
-      {
-        id: "mutual-friends",
-        iconName: "icon-filled-two-people" as const,
-        label: translate(trustedFriendsTranslationKeys.mutualFriends, {
-          numConnections: mutualFriendCount,
-        }),
-      },
+      connectedForDisplay
+        ? {
+            id: "friendship-duration",
+            iconName: "icon-filled-calendar",
+            label: connectedForDisplay,
+          }
+        : {
+            id: "not-a-friend",
+            iconName: "icon-filled-triangle-exclamation",
+            label: translate(trustedFriendsTranslationKeys.notAFriend),
+          },
+      mutualFriendCount > 0
+        ? {
+            id: "mutual-friends",
+            iconName: "icon-filled-two-people" as const,
+            label: translate(trustedFriendsTranslationKeys.mutualFriends, {
+              numConnections: mutualFriendCount,
+            }),
+          }
+        : {
+            id: "no-mutual-friends",
+            iconName: "icon-filled-triangle-exclamation",
+            label: translate(trustedFriendsTranslationKeys.noMutualFriends),
+          },
       ...(friendRequestOriginDisplay
         ? [
             {
@@ -233,25 +248,22 @@ const SocialMetadataSection = ({ userId }: SocialMetadataSectionProps): React.JS
     <div className="radius-large bg-shift-100 padding-large flex flex-col gap-large">
       <div className="flex flex-row items-center gap-medium">
         <div className="trusted-friend-social-avatar-circle bg-shift-200">
-          <Thumbnail2d
-            containerClass="trusted-friend-social-avatar-thumb radius-circle"
-            type={ThumbnailTypes.avatarHeadshot}
-            size={ThumbnailAvatarHeadshotSize.size48}
-            targetId={userId}
-            format={ThumbnailFormat.webp}
+          <AvatarHeadshot
+            userId={userId}
+            className="trusted-friend-social-avatar-thumb radius-circle"
           />
           <div className="trusted-friend-social-avatar-loading-overlay" aria-hidden />
         </div>
         <div className="flex flex-col gap-xxsmall min-width-0">
           <p className="text-heading-small text-overflow-ellipsis margin-none">
-            {profileForUser?.names.combinedName ?? ""}
+            {userNames?.combinedName ?? ""}
           </p>
           <p className="text-body-medium content-default text-overflow-ellipsis margin-none">
-            {profileForUser?.names.username ?? ""}
+            {userNames?.username ?? ""}
           </p>
         </div>
       </div>
-      {visibleDetails.length ? (
+      {visibleDetails.length && !isFetchingInsights ? (
         <ul className="flex flex-row flex-wrap gap-medium justify-start items-center list-none margin-none padding-none">
           {visibleDetails.map(({ id, iconName, label }) => (
             <li key={id} className="inline-flex max-width-full flex-row items-center gap-xsmall">

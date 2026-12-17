@@ -1,7 +1,7 @@
-import { EnvironmentUrls } from 'Roblox';
-import { UrlConfig } from 'core-utilities';
+import EnvironmentUrls from "@rbx/environment-urls";
+import type { RequestConfig } from "../requestConfig";
 
-const URL_NOT_FOUND = 'URL_NOT_FOUND';
+const URL_NOT_FOUND = "URL_NOT_FOUND";
 const apiGatewayUrl = EnvironmentUrls.apiGatewayUrl ?? URL_NOT_FOUND;
 
 const proofOfWorkServiceUrl = `${apiGatewayUrl}/proof-of-work-service`;
@@ -9,11 +9,11 @@ const proofOfWorkServiceUrl = `${apiGatewayUrl}/proof-of-work-service`;
 export enum ProofOfWorkError {
   UNKNOWN = 0,
   REQUEST_INVALID = 1,
-  SESSION_INACTIVE = 2
+  SESSION_INACTIVE = 2,
 }
 
 export enum PuzzleType {
-  TIME_LOCK = 0
+  TIME_LOCK = 0,
 }
 
 export type GetPuzzleReturnType = {
@@ -24,10 +24,10 @@ export type GetPuzzleReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GET_PUZZLE_CONFIG: UrlConfig = {
+export const GET_PUZZLE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${proofOfWorkServiceUrl}/v1/pow-puzzle`,
-  timeout: 10000
+  timeout: 10000,
 };
 
 export type VerifyPuzzleReturnType = {
@@ -39,8 +39,8 @@ export type VerifyPuzzleReturnType = {
 /**
  * Request Type: `POST`.
  */
-export const VERIFY_PUZZLE_CONFIG: UrlConfig = {
+export const VERIFY_PUZZLE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${proofOfWorkServiceUrl}/v1/pow-puzzle`,
-  timeout: 10000
+  timeout: 10000,
 };

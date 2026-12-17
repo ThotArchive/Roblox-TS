@@ -1,43 +1,50 @@
-import React, { useEffect, useState } from 'react';
-import { Route, Switch, useHistory } from 'react-router';
-import { Modal } from 'react-style-guide';
-import usePlatformSupportsPasskeyAndSecurityKey from '../../../common/hooks/usePlatformSupportsPasskeyAndSecurityKey';
-import useTwoStepVerificationContext from '../hooks/useTwoStepVerificationContext';
+import React, { useEffect, useState } from "react";
+import { Route, Switch, useHistory } from "react-router";
+import { DialogBody, ProgressCircle } from "@rbx/foundation-ui";
+import AccountSecurityDialog from "../../../common/accountSecurityDialog";
+import usePlatformSupportsPasskeyAndSecurityKey from "../../../common/hooks/usePlatformSupportsPasskeyAndSecurityKey";
+import useTwoStepVerificationContext from "../hooks/useTwoStepVerificationContext";
 import {
   GetMetadataReturnType,
   GetUserConfigurationReturnType,
   TwoStepCopyEnrollmentStateCensored,
-  TwoStepVerificationError
-} from '../../../../common/request/types/twoStepVerification';
-import InlineChallenge from '../../../common/inlineChallenge';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import { InlineChallengeFooter } from '../../../common/inlineChallengeFooter';
-import { FooterButtonConfig, FragmentModalFooter } from '../../../common/modalFooter';
-import { FragmentModalHeader, HeaderButtonType } from '../../../common/modalHeader';
-import { TIMEOUT_BEFORE_CALLBACK_MILLISECONDS } from '../app.config';
-import MediaTypeList from '../components/mediaTypeList';
-import SwitchMediaType from '../components/switchMediaType';
+  TwoStepVerificationError,
+} from "../../../../common/request/types/twoStepVerification";
+import InlineChallenge from "../../../common/inlineChallenge";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
+import { InlineChallengeFooter } from "../../../common/inlineChallengeFooter";
+import {
+  FooterButtonConfig,
+  AccountSecurityDialogFooter,
+} from "../../../common/accountSecurityDialogFooter";
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../common/accountSecurityDialogHeader";
+import { TIMEOUT_BEFORE_CALLBACK_MILLISECONDS } from "../app.config";
+import MediaTypeList from "../components/mediaTypeList";
+import SwitchMediaType from "../components/switchMediaType";
 import {
   mapTwoStepVerificationErrorToChallengeErrorCode,
   mapTwoStepVerificationErrorToResource,
-  TwoStepVerificationResources
-} from '../constants/resources';
-import { mediaTypeToPath, useActiveMediaType } from '../hooks/useActiveMediaType';
-import { ActionType, MediaType } from '../interface';
-import { TwoStepVerificationAction, TwoStepVerificationActionType } from '../store/action';
-import AuthenticatorInput from './authenticatorInput';
-import EmailInput from './emailInput';
-import RecoveryCodeInput from './recoveryCodeInput';
-import SecurityKeyInput from './securityKeyInput';
-import SmsInput from './smsInput';
-import CD2SVInput from './cd2svInput';
-import PasskeyInput from './passkeyInput';
-import PasswordInput from './passwordInput';
-import QuickSignInInput from './quickSignInInput';
-import { RequestService } from '../../../../common/request';
-import { EventService } from '../services/eventService';
-import RecoveryRedirect from '../components/recoveryRedirect';
-import { DelayParameters } from '../delay';
+  TwoStepVerificationResources,
+} from "../constants/resources";
+import { mediaTypeToPath, useActiveMediaType } from "../hooks/useActiveMediaType";
+import { ActionType, MediaType } from "../interface";
+import { TwoStepVerificationAction, TwoStepVerificationActionType } from "../store/action";
+import AuthenticatorInput from "./authenticatorInput";
+import EmailInput from "./emailInput";
+import RecoveryCodeInput from "./recoveryCodeInput";
+import SecurityKeyInput from "./securityKeyInput";
+import SmsInput from "./smsInput";
+import CD2SVInput from "./cd2svInput";
+import PasskeyInput from "./passkeyInput";
+import PasswordInput from "./passwordInput";
+import QuickSignInInput from "./quickSignInInput";
+import { RequestService } from "../../../../common/request";
+import { EventService } from "../services/eventService";
+import RecoveryRedirect from "../components/recoveryRedirect";
+import { DelayParameters } from "../delay";
 
 export type LoadChallengeProps = {
   setPageLoadError: React.Dispatch<React.SetStateAction<string | null>>;
@@ -59,15 +66,15 @@ export type LoadChallengeProps = {
 };
 
 export type CoercePrimaryMediaTypeProps = {
-  userConfiguration: GetUserConfigurationReturnType,
-  originalEnabledMethods: GetUserConfigurationReturnType['methods'],
-  newEnabledMediaTypes: MediaType[],
-  delayParameters?: DelayParameters,
-  platformSupportsPasskey: boolean,
-  platformSupportsSecurityKey: boolean,
-}
+  userConfiguration: GetUserConfigurationReturnType;
+  originalEnabledMethods: GetUserConfigurationReturnType["methods"];
+  newEnabledMediaTypes: MediaType[];
+  delayParameters?: DelayParameters;
+  platformSupportsPasskey: boolean;
+  platformSupportsSecurityKey: boolean;
+};
 
-export type CoercePrimaryMediaTypeResult = { primaryMediaType: MediaType | null, coerced: boolean }
+export type CoercePrimaryMediaTypeResult = { primaryMediaType: MediaType | null; coerced: boolean };
 
 // The previous logic relied on fall-through which is difficult to maintain as the structure
 // of the code determines the control flow. This function refactors the logic to be explicit.
@@ -85,7 +92,8 @@ export const coercePrimaryMediaType = ({
     return { primaryMediaType: MediaType.QuickSignIn, coerced: false };
   }
 
-  if (delayParameters?.state === 'LOCK_STATE_UNLOCKED' &&
+  if (
+    delayParameters?.state === "LOCK_STATE_UNLOCKED" &&
     delayParameters.eligibleMethods?.some(eligibleMethod => eligibleMethod.bypassable)
   ) {
     // If the state is unlocked the user has previously verified with a non-bypassable method.
@@ -112,11 +120,13 @@ export const coercePrimaryMediaType = ({
     return { primaryMediaType: MediaType.Authenticator, coerced: true };
   }
 
-  if (primaryMediaType === MediaType.Passkey && 
-    !platformSupportsPasskey && 
+  if (
+    primaryMediaType === MediaType.Passkey &&
+    !platformSupportsPasskey &&
     newEnabledMediaTypes.length > 0 &&
     // Purely here to satisfy the type checker.
-    newEnabledMediaTypes[0] !== undefined) {
+    newEnabledMediaTypes[0] !== undefined
+  ) {
     return { primaryMediaType: newEnabledMediaTypes[0], coerced: true };
   }
 
@@ -126,7 +136,7 @@ export const coercePrimaryMediaType = ({
   // over email. This new behaviour covers all coercion cases, if we wanted to do something with it
   // later. Also it's more logically consistent.
   return { primaryMediaType, coerced: false };
-}
+};
 
 // This function is extracted as a module export to piece-wise add test coverage to this file.
 // The routing performed in loadChallenge is sufficiently complex that extracting this out of the
@@ -165,8 +175,8 @@ export const loadChallenge = async ({
     userId,
     {
       challengeId,
-      actionType
-    }
+      actionType,
+    },
   );
 
   if (resultUserConfiguration.isError) {
@@ -176,11 +186,11 @@ export const loadChallenge = async ({
     ) {
       dispatch({
         type: TwoStepVerificationActionType.SET_CHALLENGE_INVALIDATED,
-        errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(resultUserConfiguration.error)
+        errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(resultUserConfiguration.error),
       });
     } else {
       setPageLoadError(
-        mapTwoStepVerificationErrorToResource(resources, resultUserConfiguration.error)
+        mapTwoStepVerificationErrorToResource(resources, resultUserConfiguration.error),
       );
     }
     return;
@@ -192,7 +202,7 @@ export const loadChallenge = async ({
   if (!resultUserInfo.isError) {
     dispatch({
       type: TwoStepVerificationActionType.SET_USER_INFO,
-      userInfo: resultUserInfo.value
+      userInfo: resultUserInfo.value,
     });
   }
 
@@ -201,7 +211,7 @@ export const loadChallenge = async ({
     userId,
     challengeId,
     actionType,
-    mediaType: resultUserConfiguration.value.primaryMediaType as MediaType
+    mediaType: resultUserConfiguration.value.primaryMediaType as MediaType,
   });
   if (resultMetadata.isError) {
     if (
@@ -210,7 +220,7 @@ export const loadChallenge = async ({
     ) {
       dispatch({
         type: TwoStepVerificationActionType.SET_CHALLENGE_INVALIDATED,
-        errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(resultMetadata.error)
+        errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(resultMetadata.error),
       });
     } else {
       setPageLoadError(mapTwoStepVerificationErrorToResource(resources, resultMetadata.error));
@@ -232,19 +242,19 @@ export const loadChallenge = async ({
   // Set metadata state.
   dispatch({
     type: TwoStepVerificationActionType.SET_METADATA,
-    metadata: resultMetadata.value
+    metadata: resultMetadata.value,
   });
 
   // Get the user's originally configured methods (before platform filtering)
   const originalEnabledMethods = resultUserConfiguration.value.methods.filter(
-    ({ enabled }) => enabled
+    ({ enabled }) => enabled,
   );
 
   // Filter enabled media types based on platform support
   const newEnabledMediaTypes = originalEnabledMethods
     .map(
       ({ mediaType: enabledMediaType }) =>
-        MediaType[enabledMediaType as keyof typeof MediaType] || null
+        MediaType[enabledMediaType as keyof typeof MediaType] || null,
     )
     // Only keep passkey & security key if supported on the platform
     .filter(mediaType => {
@@ -272,13 +282,12 @@ export const loadChallenge = async ({
 
   const { primaryMediaType, coerced } = maybeCoercedPrimaryMediaTypeResult;
 
-  const shouldDefaultToMediaTypeListForPasswordReset =
-    actionType === ActionType.PasswordReset;
+  const shouldDefaultToMediaTypeListForPasswordReset = actionType === ActionType.PasswordReset;
 
   history.replace(
     shouldDefaultToMediaTypeListForPasswordReset
       ? mediaTypeToPath(null)
-      : mediaTypeToPath(primaryMediaType)
+      : mediaTypeToPath(primaryMediaType),
   );
   // We avoid sending an email code if we default to media type list, since the
   // user is not explicitly on the email challenge screen..
@@ -287,7 +296,7 @@ export const loadChallenge = async ({
       eventService.sendEmailResendRequestedEvent();
       const emailResult = await requestService.twoStepVerification.sendEmailCode(userId, {
         challengeId,
-        actionType
+        actionType,
       });
       if (emailResult.isError) {
         if (
@@ -296,7 +305,7 @@ export const loadChallenge = async ({
         ) {
           dispatch({
             type: TwoStepVerificationActionType.SET_CHALLENGE_INVALIDATED,
-            errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(emailResult.error)
+            errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(emailResult.error),
           });
         }
       }
@@ -304,18 +313,22 @@ export const loadChallenge = async ({
     setHasSentEmailCode(!coerced);
   }
   // Track unexpected event where no valid 2SV methods are returned for a user with 2SV enabled.
-  if (newEnabledMediaTypes.length === 0 || primaryMediaType === null || Object.values(MediaType).includes(primaryMediaType)) {
+  if (
+    newEnabledMediaTypes.length === 0 ||
+    primaryMediaType === null ||
+    Object.values(MediaType).includes(primaryMediaType)
+  ) {
     eventService.sendNoEnabledMethodsReturnedEvent(
       primaryMediaType,
       actionType,
-      resultUserConfiguration.value.methods.length
+      resultUserConfiguration.value.methods.length,
     );
   }
 
   dispatch({
     type: TwoStepVerificationActionType.SET_USER_CONFIGURATION,
     userConfiguration: resultUserConfiguration.value,
-    enabledMediaTypes: newEnabledMediaTypes
+    enabledMediaTypes: newEnabledMediaTypes,
   });
 
   eventService.sendUserConfigurationLoadedEvent(primaryMediaType, actionType);
@@ -343,16 +356,14 @@ const TwoStepVerification: React.FC = () => {
       recoveryParameters,
       delayParameters,
     },
-    dispatch
+    dispatch,
   } = useTwoStepVerificationContext();
   const activeMediaType = useActiveMediaType();
   const history = useHistory();
-  const {
-    platformSupportsPasskey,
-    platformSupportsSecurityKey
-  } = usePlatformSupportsPasskeyAndSecurityKey({
-    isAndroidSecurityKeyEnabled: metadata?.isAndroidSecurityKeyEnabled ?? false
-  });
+  const { platformSupportsPasskey, platformSupportsSecurityKey } =
+    usePlatformSupportsPasskeyAndSecurityKey({
+      isAndroidSecurityKeyEnabled: metadata?.isAndroidSecurityKeyEnabled ?? false,
+    });
 
   /*
    * Component State
@@ -372,7 +383,7 @@ const TwoStepVerification: React.FC = () => {
 
   const closeModal = () => {
     dispatch({
-      type: TwoStepVerificationActionType.HIDE_MODAL_CHALLENGE
+      type: TwoStepVerificationActionType.HIDE_MODAL_CHALLENGE,
     });
 
     eventService.sendChallengeAbandonedEvent(activeMediaType, actionType);
@@ -383,7 +394,7 @@ const TwoStepVerification: React.FC = () => {
       // eslint-disable-next-line @typescript-eslint/no-floating-promises
       requestService.twoStepVerification.retractCrossDevice(userId, {
         challengeId,
-        actionType
+        actionType,
       });
     }
     if (onModalChallengeAbandoned !== null) {
@@ -393,10 +404,10 @@ const TwoStepVerification: React.FC = () => {
         () =>
           onModalChallengeAbandoned(() =>
             dispatch({
-              type: TwoStepVerificationActionType.SHOW_MODAL_CHALLENGE
-            })
+              type: TwoStepVerificationActionType.SHOW_MODAL_CHALLENGE,
+            }),
           ),
-        TIMEOUT_BEFORE_CALLBACK_MILLISECONDS
+        TIMEOUT_BEFORE_CALLBACK_MILLISECONDS,
       );
     }
   };
@@ -436,20 +447,21 @@ const TwoStepVerification: React.FC = () => {
     content: resources.Action.Reload,
     label: resources.Action.Reload,
     enabled: pageLoadError !== null,
-    action: () => loadChallenge(loadChallengeProps)
+    action: () => loadChallenge(loadChallengeProps),
   };
 
   /*
    * Rendering Helpers
    */
 
-  const renderMediaTypeWithChildren = (children: React.ReactFragment) => {
+  const renderMediaTypeWithChildren = (children: React.ReactNode) => {
     return (
       <Switch>
         <Route path={mediaTypeToPath(MediaType.Authenticator)}>
           <AuthenticatorInput
             requestInFlight={requestInFlight}
-            setRequestInFlight={setRequestInFlight}>
+            setRequestInFlight={setRequestInFlight}
+          >
             {children}
           </AuthenticatorInput>
         </Route>
@@ -457,14 +469,16 @@ const TwoStepVerification: React.FC = () => {
           <EmailInput
             requestInFlight={requestInFlight}
             setRequestInFlight={setRequestInFlight}
-            userEmailCopy={userEmailCopy}>
+            userEmailCopy={userEmailCopy}
+          >
             {children}
           </EmailInput>
         </Route>
         <Route path={mediaTypeToPath(MediaType.RecoveryCode)}>
           <RecoveryCodeInput
             requestInFlight={requestInFlight}
-            setRequestInFlight={setRequestInFlight}>
+            setRequestInFlight={setRequestInFlight}
+          >
             {children}
           </RecoveryCodeInput>
         </Route>
@@ -476,7 +490,8 @@ const TwoStepVerification: React.FC = () => {
         <Route path={mediaTypeToPath(MediaType.SecurityKey)}>
           <SecurityKeyInput
             requestInFlight={requestInFlight}
-            setRequestInFlight={setRequestInFlight}>
+            setRequestInFlight={setRequestInFlight}
+          >
             {children}
           </SecurityKeyInput>
         </Route>
@@ -485,7 +500,8 @@ const TwoStepVerification: React.FC = () => {
             requestInFlight={requestInFlight}
             setRequestInFlight={setRequestInFlight}
             setModalTitleText={setModalTitleText}
-            setShowChangeMediaType={setShowChangeMediaType}>
+            setShowChangeMediaType={setShowChangeMediaType}
+          >
             {children}
           </CD2SVInput>
         </Route>
@@ -510,7 +526,8 @@ const TwoStepVerification: React.FC = () => {
             setHasSentSmsCode={setHasSentSmsCode}
             requestInFlight={requestInFlight}
             setRequestInFlight={setRequestInFlight}
-            setModalTitleText={setModalTitleText}>
+            setModalTitleText={setModalTitleText}
+          >
             {children}
           </MediaTypeList>
         </Route>
@@ -519,8 +536,8 @@ const TwoStepVerification: React.FC = () => {
   };
 
   const getPageContent = () => {
-    const BodyElement = renderInline ? InlineChallengeBody : Modal.Body;
-    const FooterElement = renderInline ? InlineChallengeFooter : FragmentModalFooter;
+    const BodyElement = renderInline ? InlineChallengeBody : DialogBody;
+    const FooterElement = renderInline ? InlineChallengeFooter : AccountSecurityDialogFooter;
 
     if (pageLoadError) {
       return (
@@ -536,13 +553,24 @@ const TwoStepVerification: React.FC = () => {
     if (!metadata) {
       return (
         <BodyElement>
-          <span className='spinner spinner-default spinner-no-margin modal-margin-bottom-large' />
+          <div className="flex justify-center modal-margin-bottom-large">
+            <ProgressCircle
+              variant="Indeterminate"
+              size="Small"
+              ariaLabel={resources.Label.TwoStepVerification}
+            />
+          </div>
         </BodyElement>
       );
     }
 
-    const shouldShowChangeMediaType = activeMediaType && enabledMediaTypes.length > 1 && showChangeMediaType
-    const shouldShowRecoveryRedirect = userInfo && recoveryParameters?.clientSupports2svRecovery && metadata?.is2svRecoveryEnabled && (actionType === ActionType.Login || actionType === ActionType.PasswordReset)
+    const shouldShowChangeMediaType =
+      activeMediaType && enabledMediaTypes.length > 1 && showChangeMediaType;
+    const shouldShowRecoveryRedirect =
+      userInfo &&
+      recoveryParameters?.clientSupports2svRecovery &&
+      metadata?.is2svRecoveryEnabled &&
+      (actionType === ActionType.Login || actionType === ActionType.PasswordReset);
 
     return renderMediaTypeWithChildren(
       <React.Fragment>
@@ -554,9 +582,13 @@ const TwoStepVerification: React.FC = () => {
           />
         )}
         {!shouldShowChangeMediaType && shouldShowRecoveryRedirect && (
-          <RecoveryRedirect actionType={actionType} username={userInfo.name ?? ''} recoverySessionId={recoveryParameters?.recoverySessionId} />
+          <RecoveryRedirect
+            actionType={actionType}
+            username={userInfo.name ?? ""}
+            recoverySessionId={recoveryParameters?.recoverySessionId}
+          />
         )}
-      </React.Fragment>
+      </React.Fragment>,
     );
   };
 
@@ -567,9 +599,8 @@ const TwoStepVerification: React.FC = () => {
   return renderInline ? (
     <InlineChallenge titleText={modalTitleText}>{getPageContent()}</InlineChallenge>
   ) : (
-    // The keyboard parameter prevents the modal from closing when the escape key is pressed
-    <Modal className='modal-modern' show={isModalVisible} onHide={closeModal} backdrop='static' keyboard={false}>
-      <FragmentModalHeader
+    <AccountSecurityDialog open={isModalVisible} onClose={closeModal} isKeyboardDismissible={false}>
+      <AccountSecurityDialogHeader
         headerText={modalTitleText}
         buttonType={HeaderButtonType.CLOSE}
         buttonAction={closeModal}
@@ -577,7 +608,7 @@ const TwoStepVerification: React.FC = () => {
         headerInfo={null}
       />
       {getPageContent()}
-    </Modal>
+    </AccountSecurityDialog>
   );
 };
 

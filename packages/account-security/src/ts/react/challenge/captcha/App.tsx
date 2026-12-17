@@ -1,19 +1,17 @@
-import React from 'react';
-import { WithTranslationsProps, withTranslations } from 'react-utilities';
-import { RequestService } from '../../../common/request';
-import { GetMetadataReturnType } from '../../../common/request/types/captcha';
-import { TRANSLATION_CONFIG } from './app.config';
-import CaptchaV2 from './containers/captchaV2';
+import React from "react";
+import { RequestService } from "../../../common/request";
+import { GetMetadataReturnType } from "../../../common/request/types/captcha";
+import CaptchaV2 from "./containers/captchaV2";
 import {
   ActionType,
   OnChallengeCompletedCallback,
   OnChallengeDisplayedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from './interface';
-import { EventService } from './services/eventService';
-import { MetricsService } from './services/metricsService';
-import { CaptchaContextProvider } from './store/contextProvider';
+  OnModalChallengeAbandonedCallback,
+} from "./interface";
+import { EventService } from "./services/eventService";
+import { MetricsService } from "./services/metricsService";
+import { CaptchaContextProvider } from "./store/contextProvider";
 
 type Props = {
   actionType: ActionType;
@@ -30,7 +28,7 @@ type Props = {
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-} & WithTranslationsProps;
+};
 
 export const App: React.FC<Props> = ({
   actionType,
@@ -43,11 +41,10 @@ export const App: React.FC<Props> = ({
   metadataResponse,
   eventService,
   metricsService,
-  translate,
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
-  onModalChallengeAbandoned
+  onModalChallengeAbandoned,
 }: Props) => {
   return (
     <CaptchaContextProvider
@@ -58,17 +55,17 @@ export const App: React.FC<Props> = ({
       captchaVersion={captchaVersion}
       renderInline={renderInline}
       requestService={requestService}
-      translate={translate}
       metadataResponse={metadataResponse}
       eventService={eventService}
       metricsService={metricsService}
       onChallengeDisplayed={onChallengeDisplayed}
       onChallengeCompleted={onChallengeCompleted}
       onChallengeInvalidated={onChallengeInvalidated}
-      onModalChallengeAbandoned={onModalChallengeAbandoned}>
+      onModalChallengeAbandoned={onModalChallengeAbandoned}
+    >
       <CaptchaV2 />
     </CaptchaContextProvider>
   );
 };
 
-export default withTranslations(App, TRANSLATION_CONFIG);
+export default App;

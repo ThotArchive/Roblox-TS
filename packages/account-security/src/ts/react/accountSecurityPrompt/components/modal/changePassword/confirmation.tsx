@@ -1,17 +1,20 @@
-import React from 'react';
-import { Modal } from 'react-style-guide';
-import { FragmentModalHeader, HeaderButtonType } from '../../../../common/modalHeader';
-import { ModalFragmentProps } from '../../../constants/types';
-import useAccountSecurityPromptContext from '../../../hooks/useAccountSecurityPromptContext';
+import React from "react";
+import { DialogBody } from "@rbx/foundation-ui";
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../../common/accountSecurityDialogHeader";
+import { ModalFragmentProps } from "../../../constants/types";
+import useAccountSecurityPromptContext from "../../../hooks/useAccountSecurityPromptContext";
 
 /**
  * The confirmation page of the change password modal flow.
  */
 const ModalChangePasswordConfirmation: React.FC<ModalFragmentProps> = ({
-  closeModal
+  closeModal,
 }: ModalFragmentProps) => {
   const {
-    state: { resources }
+    state: { resources },
   } = useAccountSecurityPromptContext();
 
   /*
@@ -20,19 +23,19 @@ const ModalChangePasswordConfirmation: React.FC<ModalFragmentProps> = ({
 
   return (
     <React.Fragment>
-      <FragmentModalHeader
+      <AccountSecurityDialogHeader
         headerText={resources.Header.Success}
         buttonType={HeaderButtonType.CLOSE}
         buttonAction={closeModal}
         buttonEnabled
         headerInfo={null}
       />
-      <Modal.Body>
-        <div className='modal-lock-icon' />
-        <p className='modal-margin-bottom-large'>
+      <DialogBody>
+        <div className="modal-lock-icon" />
+        <p className="modal-margin-bottom-large">
           {resources.Description.ChangeYourPasswordSuccess}
         </p>
-      </Modal.Body>
+      </DialogBody>
     </React.Fragment>
   );
 };

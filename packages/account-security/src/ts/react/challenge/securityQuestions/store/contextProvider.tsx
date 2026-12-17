@@ -1,24 +1,24 @@
 import React, {
   createContext,
-  ReactChild,
+  ReactNode,
   ReactElement,
   useEffect,
   useReducer,
-  useState
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { RequestService } from '../../../../common/request';
-import { getResources } from '../constants/resources';
+  useState,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { RequestService } from "../../../../common/request";
+import { getResources } from "../constants/resources";
 import {
   OnChallengeCompletedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from '../interface';
-import { EventService } from '../services/eventService';
-import { MetricsService } from '../services/metricsService';
-import { SecurityQuestionsAction } from './action';
-import { SecurityQuestionsState } from './state';
-import securityQuestionsStateReducer from './stateReducer';
+  OnModalChallengeAbandonedCallback,
+} from "../interface";
+import { EventService } from "../services/eventService";
+import { MetricsService } from "../services/metricsService";
+import { SecurityQuestionsAction } from "./action";
+import { SecurityQuestionsState } from "./state";
+import securityQuestionsStateReducer from "./stateReducer";
 
 export type SecurityQuestionsContext = {
   state: SecurityQuestionsState;
@@ -37,7 +37,7 @@ export const SecurityQuestionsContext = createContext<SecurityQuestionsContext |
   // the time that `useContext` is called. To avoid runtime errors as a result
   // of forgetting to wrap a subtree with a provider, we use `null` as the
   // default value and test for it whenever global state is accessed.
-  null
+  null,
 );
 
 type Props = {
@@ -47,11 +47,10 @@ type Props = {
   eventService: EventService;
   metricsService: MetricsService;
   requestService: RequestService;
-  translate: TranslateFunction;
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 /**
@@ -66,15 +65,16 @@ export const SecurityQuestionsContextProvider = ({
   eventService,
   metricsService,
   requestService,
-  translate,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
-  children
+  children,
 }: Props): ReactElement => {
   // We declare these variables as lazy-initialized state variables since they
   // do not need to be re-computed if this component re-renders.
-  const [resources] = useState(() => getResources(translate));
+  const translate = useTranslations("Feature.SecurityQuestions");
+  const translateCommon = useTranslations("CommonUI.Messages");
+  const [resources] = useState(() => getResources(translate, translateCommon));
   const [initialState] = useState<SecurityQuestionsState>(() => ({
     // Immutable parameters:
     userId,
@@ -91,7 +91,7 @@ export const SecurityQuestionsContextProvider = ({
     // Mutable state:
     onChallengeCompletedData: null,
     onChallengeInvalidatedData: null,
-    isModalVisible: true
+    isModalVisible: true,
   }));
 
   // Components will access and mutate state via these variables:

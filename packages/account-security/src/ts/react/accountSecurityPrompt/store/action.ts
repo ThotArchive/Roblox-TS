@@ -1,11 +1,11 @@
-import ModalState from './modalState';
+import ModalState from "./modalState";
 
 export enum AccountSecurityPromptActionType {
   DISMISS_TEMPORARY,
   DISMISS_FOREVER,
   SET_FLOW_COMPLETE,
   SET_MODAL_STATE,
-  SET_EMAIL_ADDRESS
+  SET_EMAIL_ADDRESS,
 }
 
 export type AccountSecurityPromptAction =

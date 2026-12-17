@@ -1,14 +1,13 @@
-import { render, unmountComponentAtNode } from 'react-dom';
-import '../../../../css/challenge/twoStepVerification/twoStepVerification.scss';
-import '../../../../css/common/inlineChallenge.scss';
-import '../../../../css/common/modalModern.scss';
-import '../../../../css/common/spinner.scss';
-import { RequestServiceDefault } from '../../../common/request';
-import App from './App';
-import { RenderChallenge } from './interface';
-import { EventServiceDefault } from './services/eventService';
-import { MetricsServiceDefault } from './services/metricsService';
-import '../../../../css/tailwind.css';
+import "../../../../css/challenge/twoStepVerification/twoStepVerification.css";
+import "../../../../css/common/inlineChallenge.css";
+import { RequestServiceDefault } from "../../../common/request";
+import App from "./App";
+import { TRANSLATION_NAMESPACES } from "./app.config";
+import { RenderChallenge } from "./interface";
+import { EventServiceDefault } from "./services/eventService";
+import { MetricsServiceDefault } from "./services/metricsService";
+import "../../../../css/tailwind.css";
+import { mountChallenge, unmountChallenge } from "../challengeMount";
 
 // Global instance since we do not need 2SV parameters for instantiation.
 const requestServiceDefault = new RequestServiceDefault();
@@ -16,7 +15,7 @@ const requestServiceDefault = new RequestServiceDefault();
 // Export some additional enums that are declared in the shared interface (they
 // are also defined in the shared interface, but we need to expose them in the
 // object hierarchy for the challenge component).
-export { ActionType, ErrorCode, MediaType } from './interface';
+export { ActionType, ErrorCode, MediaType } from "./interface";
 
 /**
  * Renders the 2SV Challenge UI for a given set of parameters. Returns whether
@@ -40,7 +39,7 @@ export const renderChallenge: RenderChallenge = ({
   const container = document.getElementById(containerId);
   if (container !== null) {
     // Remove any existing instances of the app.
-    unmountComponentAtNode(container);
+    unmountChallenge(container);
 
     // Instantiate services externally to the app, which will offer future
     // flexibility (e.g. for mocking).
@@ -48,7 +47,8 @@ export const renderChallenge: RenderChallenge = ({
     const metricsService = new MetricsServiceDefault(actionType, appType, requestServiceDefault);
 
     // Render the app on the selected element.
-    render(
+    mountChallenge(
+      container,
       <App
         userId={userId}
         challengeId={challengeId}
@@ -65,7 +65,7 @@ export const renderChallenge: RenderChallenge = ({
         delayParameters={delayParameters}
         recoveryParameters={recoveryParameters}
       />,
-      container
+      TRANSLATION_NAMESPACES,
     );
     eventService.sendChallengeInitializedEvent();
     metricsService.fireInitializedEvent();

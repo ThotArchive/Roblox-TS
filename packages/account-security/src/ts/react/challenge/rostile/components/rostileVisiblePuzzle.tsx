@@ -1,13 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Button, Loading } from 'react-style-guide';
-import '../../../../../css/challenge/rostile/rostile.scss';
-import { Solution } from '../../../../common/request/types/rostile';
-import sleep from '../../../../common/sleep';
-import { checkAnswerDelay } from '../constants/challengeConfig';
-import { AnswerState } from '../constants/types';
-import useMousePositionHistory from '../hooks/useMousePositionHistory';
-import useRostileContext from '../hooks/useRostileContext';
-import { RostileActionType } from '../store/action';
+import React, { useEffect, useRef, useState } from "react";
+import { Button, Icon, ProgressCircle } from "@rbx/foundation-ui";
+import "../../../../../css/challenge/rostile/rostile.css";
+import { Solution } from "../../../../common/request/types/rostile";
+import sleep from "../../../../common/sleep";
+import { checkAnswerDelay } from "../constants/challengeConfig";
+import { AnswerState } from "../constants/types";
+import useMousePositionHistory from "../hooks/useMousePositionHistory";
+import useRostileContext from "../hooks/useRostileContext";
+import { RostileActionType } from "../store/action";
 
 /**
  * A component that provides the UI and signal collection for
@@ -19,7 +19,7 @@ const VisiblePuzzle: React.FC<{
 }> = ({ answerState, checkAnswer }) => {
   const {
     state: { isModalVisible, renderInline, resources },
-    dispatch
+    dispatch,
   } = useRostileContext();
 
   /*
@@ -48,14 +48,14 @@ const VisiblePuzzle: React.FC<{
 
   const closeModal = () => {
     dispatch({
-      type: RostileActionType.HIDE_MODAL_CHALLENGE
+      type: RostileActionType.HIDE_MODAL_CHALLENGE,
     });
   };
 
   const isMobile = () => {
     const match = window.matchMedia;
     if (match) {
-      const matchPointer = match('(pointer:coarse)');
+      const matchPointer = match("(pointer:coarse)");
       return matchPointer.matches;
     }
     return false;
@@ -73,7 +73,7 @@ const VisiblePuzzle: React.FC<{
       x: buttonBoundingBox.x,
       y: buttonBoundingBox.y,
       width: buttonBoundingBox.width,
-      height: buttonBoundingBox.height
+      height: buttonBoundingBox.height,
     };
 
     if (initialRenderTime != null && mouseDownTimestamp != null) {
@@ -85,17 +85,17 @@ const VisiblePuzzle: React.FC<{
           x: e.clientX,
           y: e.clientY,
           timestamp: e.timeStamp,
-          duration: e.timeStamp - mouseDownTimestamp
+          duration: e.timeStamp - mouseDownTimestamp,
         },
         completionTime: curTime - initialRenderTime,
         mouseMovements: mouseMovements.current,
         screenSize,
         buttonLocation,
         windowSize,
-        isMobile: isMobile()
+        isMobile: isMobile(),
       }).then(
         () => setWaitingToCheckAnswer(false),
-        () => setWaitingToCheckAnswer(false)
+        () => setWaitingToCheckAnswer(false),
       );
     }
   };
@@ -122,7 +122,13 @@ const VisiblePuzzle: React.FC<{
   const getContent = () => {
     if (waitingToCheckAnswer) {
       // For additional collection of data before submitting answer.
-      return <Loading />;
+      return (
+        <ProgressCircle
+          variant="Indeterminate"
+          size="Small"
+          ariaLabel={resources.Description.VerificationHeader}
+        />
+      );
     }
     switch (answerState) {
       case AnswerState.INITIAL:
@@ -131,18 +137,30 @@ const VisiblePuzzle: React.FC<{
             <span>{resources.Description.VerificationPrompt}</span>
             <br />
             <span ref={verifyButtonBoundingRef}>
-              <Button className='rostile-verify-button' onClick={onClick} onMouseDown={onMouseDown}>
+              <Button
+                variant="Emphasis"
+                size="Medium"
+                className="rostile-verify-button !bg-[var(--color-content-emphasis)] !content-[var(--color-surface-0)]"
+                onClick={onClick}
+                onMouseDown={onMouseDown}
+              >
                 {resources.Description.ImAHuman}
               </Button>
             </span>
           </React.Fragment>
         );
       case AnswerState.COMPLETED_UNRESOLVED:
-        return <Loading />;
+        return (
+          <ProgressCircle
+            variant="Indeterminate"
+            size="Small"
+            ariaLabel={resources.Description.VerificationHeader}
+          />
+        );
       case AnswerState.COMPLETED_SUCCESS:
         return (
           <React.Fragment>
-            <div className='icon-checkmark' />
+            <Icon name="icon-filled-circle-check" size="XLarge" />
             <br />
             <span>{resources.Description.VerificationSuccess}</span>
           </React.Fragment>
@@ -153,7 +171,12 @@ const VisiblePuzzle: React.FC<{
             <span>{resources.Description.VerificationError}</span>
             <br />
             {!renderInline && (
-              <Button className='rostile-verify-button' onClick={closeModal}>
+              <Button
+                variant="Emphasis"
+                size="Medium"
+                className="rostile-verify-button !bg-[var(--color-content-emphasis)] !content-[var(--color-surface-0)]"
+                onClick={closeModal}
+              >
                 {resources.Description.Ok}
               </Button>
             )}
@@ -164,6 +187,6 @@ const VisiblePuzzle: React.FC<{
     }
   };
 
-  return <div className='rostile-visible-puzzle'>{getContent()}</div>;
+  return <div className="rostile-visible-puzzle">{getContent()}</div>;
 };
 export default VisiblePuzzle;

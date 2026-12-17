@@ -36,7 +36,7 @@ const SduiFeedItem = ({ sort, sduiRoot, currentPage }: TSduiFeedItemProps): JSX.
     }
 
     const localAnalyticsData = {
-      ...buildSessionAnalyticsData(pageSessionInfo, sduiContext),
+      ...buildSessionAnalyticsData(pageSessionInfo, sduiContext.pageContext),
     };
 
     return (

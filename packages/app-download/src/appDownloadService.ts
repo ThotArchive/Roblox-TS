@@ -1,9 +1,14 @@
-import { ValueOf } from "@rbx/core-types";
+import { ValueOf } from "@rbx/core-lib";
 import * as device from "@rbx/core-scripts/meta/device";
 import { eventTypes, sendEventWithTarget } from "@rbx/core-scripts/event-stream";
 import browserIdentifier from "./browserIdentifier";
 
-import { appDownloadType, installInstructionStrings, pageName } from "./constants";
+import {
+  appDownloadBannerSource,
+  appDownloadType,
+  installInstructionStrings,
+  pageName,
+} from "./constants";
 
 function isWindows() {
   return device.isWindows();
@@ -76,16 +81,23 @@ export const getInstallInstructions = () => {
   return installInstructionStrings.windows.chrome;
 };
 
-export const sendAppClickEvent = (appName: string) => {
-  sendEventWithTarget(eventTypes.formInteraction, pageName, {
-    field: `${appName}AppLink`,
-    aType: "click",
-  });
-};
-
-export const sendPrimaryAppDownloadClickEvent = (appName: string) => {
+/**
+ * `source` names the surface that fired the click, since every download surface shares the
+ * downloadV2 context. It maps to `source` on webfrontend_form_interaction in proto-schemas.
+ */
+export const sendPrimaryAppDownloadClickEvent = (appName: string, source?: string) => {
   sendEventWithTarget(eventTypes.formInteraction, pageName, {
     field: `${appName}DownloadLink`,
     aType: "click",
+    ...(source ? { source } : {}),
+  });
+};
+
+/** The app download banner's own events. Its Get clicks report through `onAppDownloadClick`. */
+export const sendAppDownloadBannerEvent = (aType: "shown" | "dismissed") => {
+  sendEventWithTarget(eventTypes.formInteraction, pageName, {
+    field: appDownloadBannerSource,
+    aType,
+    source: appDownloadBannerSource,
   });
 };

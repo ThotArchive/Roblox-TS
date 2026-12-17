@@ -2,10 +2,10 @@
  * Security Questions
  */
 
-import { EnvironmentUrls } from 'Roblox';
-import { UrlConfig } from 'core-utilities';
+import EnvironmentUrls from "@rbx/environment-urls";
+import type { RequestConfig } from "../requestConfig";
 
-const URL_NOT_FOUND = 'URL_NOT_FOUND';
+const URL_NOT_FOUND = "URL_NOT_FOUND";
 const apiGatewayUrl = EnvironmentUrls.apiGatewayUrl ?? URL_NOT_FOUND;
 
 const accountSecurityServiceUrl = `${apiGatewayUrl}/account-security-service`;
@@ -16,17 +16,17 @@ export enum SecurityQuestionsError {
   SECURITY_QUESTIONS_DISABLED = 3,
   SESSION_INACTIVE = 4,
   QUESTION_NOT_FOUND = 5,
-  ANSWER_WRONG_FORMAT = 6
+  ANSWER_WRONG_FORMAT = 6,
 }
 
 export enum QuestionType {
   INVALID = 0,
-  MOST_RECENT_GAMES_PLAYED = 1
+  MOST_RECENT_GAMES_PLAYED = 1,
 }
 
 export enum AnswerPrompt {
   PICK_ALL_CORRECT_CHOICES = 0,
-  PICK_C_CORRECT_CHOICES = 1
+  PICK_C_CORRECT_CHOICES = 1,
 }
 
 export type AnswerPromptWithData =
@@ -46,10 +46,10 @@ export type GetQuestionReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GET_QUESTION_CONFIG: UrlConfig = {
+export const GET_QUESTION_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${accountSecurityServiceUrl}/v1/security-question`,
-  timeout: 10000
+  timeout: 10000,
 };
 
 export type AnswerQuestionReturnTypeSessionSolved = {
@@ -78,8 +78,8 @@ export type AnswerQuestionReturnType =
 /**
  * Request Type: `POST`.
  */
-export const ANSWER_QUESTION_CONFIG: UrlConfig = {
+export const ANSWER_QUESTION_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${accountSecurityServiceUrl}/v1/security-question`,
-  timeout: 10000
+  timeout: 10000,
 };

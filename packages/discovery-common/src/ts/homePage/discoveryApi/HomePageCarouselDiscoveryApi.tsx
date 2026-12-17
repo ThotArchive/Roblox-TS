@@ -50,6 +50,7 @@ import {
   UpsellPurpose,
   UpsellStage,
 } from "../../homePageUpsellCard/constants/upsellAnalyticsConstants";
+import { PersonalizedRecommendationsMenu } from "../../personalizedRecommendations/PersonalizedRecommendationsMenu";
 
 type THomePageGameCarouselDiscoveryApiProps = {
   positionId: number;
@@ -282,14 +283,14 @@ export const HomePageCarousel = ({
       return undefined;
     }, [homePageSessionInfo, positionId, seeAllLinkPath, sort.topicId]);
 
+  const personalizedRecommendationsSurfaceKey =
+    sort.topicLayoutData?.personalizedRecommendationsSurfaceKey;
+  const backgroundImageAssetId = sort.topicLayoutData?.backgroundImageAssetId
+    ? parseInt(sort.topicLayoutData.backgroundImageAssetId, 10)
+    : undefined;
+
   return (
-    <SortBackgroundMuralWrapper
-      backgroundImageAssetId={
-        sort.topicLayoutData?.backgroundImageAssetId
-          ? parseInt(sort.topicLayoutData?.backgroundImageAssetId, 10)
-          : undefined
-      }
-    >
+    <SortBackgroundMuralWrapper backgroundImageAssetId={backgroundImageAssetId}>
       <GameCarouselContainerHeader
         sortTitle={sort.topic}
         sortSubtitle={sort.subtitle}
@@ -305,10 +306,13 @@ export const HomePageCarousel = ({
         hideSeeAll={hideSeeAll}
         endTimestamp={endTimestamp}
         countdownString={countdownString}
-        backgroundImageAssetId={
-          sort.topicLayoutData?.backgroundImageAssetId
-            ? parseInt(sort.topicLayoutData?.backgroundImageAssetId, 10)
-            : undefined
+        backgroundImageAssetId={backgroundImageAssetId}
+        trailingComponent={
+          sort.topic?.trim() &&
+          typeof personalizedRecommendationsSurfaceKey === "string" &&
+          personalizedRecommendationsSurfaceKey.trim() ? (
+            <PersonalizedRecommendationsMenu surfaceKey={personalizedRecommendationsSurfaceKey} />
+          ) : undefined
         }
         isNewSortHeaderEnabled={isNewSortHeaderEnabled}
         permitLinkClickPropagation // Let clicks bubble to the click interceptor in routing/helpers.tsx for client-side page transitions

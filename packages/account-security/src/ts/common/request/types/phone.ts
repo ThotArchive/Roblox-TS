@@ -2,15 +2,15 @@
  * Phone
  */
 
-import { EnvironmentUrls } from 'Roblox';
-import { UrlConfig } from 'core-utilities';
+import EnvironmentUrls from "@rbx/environment-urls";
+import type { RequestConfig } from "../requestConfig";
 
-const URL_NOT_FOUND = 'URL_NOT_FOUND';
+const URL_NOT_FOUND = "URL_NOT_FOUND";
 const accountInformationApiUrl = EnvironmentUrls.accountInformationApi ?? URL_NOT_FOUND;
 const apiGateWayUrl = EnvironmentUrls.apiGatewayUrl ?? URL_NOT_FOUND;
 
 export enum PhoneError {
-  UNKNOWN = 0
+  UNKNOWN = 0,
 }
 
 export type GetPhoneConfigurationReturnType = {
@@ -21,37 +21,37 @@ export type GetPhoneConfigurationReturnType = {
 /**
  * Request Type: `GET`.
  */
-export const GET_PHONE_CONFIG: UrlConfig = {
+export const GET_PHONE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${accountInformationApiUrl}/v1/phone`,
-  timeout: 10000
+  timeout: 10000,
 };
 
 /**
  * Request Type: `POST` (duplicated in case we want to separately configure the timeout).
  */
-export const POST_PHONE_CONFIG: UrlConfig = {
+export const POST_PHONE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${accountInformationApiUrl}/v1/phone`,
-  timeout: 10000
+  timeout: 10000,
 };
 
 /**
  * Request Type: POST
  */
-export const VERIFY_CODE_CONFIG: UrlConfig = {
+export const VERIFY_CODE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${accountInformationApiUrl}/v1/phone/verify`,
-  timeout: 10000
+  timeout: 10000,
 };
 
 /**
  * Request Type: POST
  */
-export const RESEND_CODE_CONFIG: UrlConfig = {
+export const RESEND_CODE_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${accountInformationApiUrl}/v1/phone/resend`,
-  timeout: 10000
+  timeout: 10000,
 };
 
 export type UpdatePhoneParameters = {
@@ -70,7 +70,7 @@ export type UpdatePhoneReturnType = {
 
 export enum UpdatePhoneError {
   UNKNOWN = 0,
-  INVALID = 2
+  INVALID = 2,
 }
 
 export type VerifyCodeParameters = {
@@ -83,7 +83,7 @@ export type VerifyCodeReturnType = {};
 // TODO: add to these as we perform a testing party and understand the failure modes.
 export enum VerifyCodeError {
   UNKNOWN = 0,
-  INVALID = 7
+  INVALID = 7,
 }
 
 // Empty body.
@@ -94,7 +94,7 @@ export type ResendCodeReturnType = {};
 
 // TODO: add to these as we perform a testing party and understand the failure modes.
 export enum ResendCodeError {
-  UNKNOWN = 0
+  UNKNOWN = 0,
 }
 
 export type PhonePrefix = {
@@ -110,8 +110,8 @@ export type GetPhonePrefixesListReturnType = PhonePrefix[];
 /**
  * Request Type: `GET`.
  */
-export const GET_PHONE_PREFIXES_LIST_CONFIG: UrlConfig = {
+export const GET_PHONE_PREFIXES_LIST_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${apiGateWayUrl}/phone-number-api/v1/phone-prefix-list`,
-  timeout: 10000
+  timeout: 10000,
 };

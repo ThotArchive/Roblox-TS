@@ -1,16 +1,16 @@
-import { httpService } from 'core-utilities';
-import { Result } from '../../result';
-import { toResult } from '../common';
-import * as Rostile from '../types/rostile';
+import transport from "../requestTransport";
+import { Result } from "../../result";
+import { toResult } from "../common";
+import * as Rostile from "../types/rostile";
 
 export const verifyPuzzle = async (
   challengeId: string,
-  solution: Rostile.Solution
+  solution: Rostile.Solution,
 ): Promise<Result<Rostile.VerifyPuzzleReturnType, Rostile.RostileError | null>> =>
   toResult(
-    httpService.post(Rostile.VERIFY_PUZZLE_CONFIG, {
+    transport.post(Rostile.VERIFY_PUZZLE_CONFIG, {
       challengeId,
-      solution
+      solution,
     }),
-    Rostile.RostileError
+    Rostile.RostileError,
   );

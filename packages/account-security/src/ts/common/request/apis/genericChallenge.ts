@@ -1,12 +1,12 @@
-import { httpService } from 'core-utilities';
-import { Result } from '../../result';
-import { toResult } from '../common';
-import * as GenericChallenge from '../types/genericChallenge';
+import transport from "../requestTransport";
+import { Result } from "../../result";
+import { toResult } from "../common";
+import * as GenericChallenge from "../types/genericChallenge";
 
 export const continueChallenge = async (
   challengeId: string,
   challengeType: string,
-  challengeMetadata: string
+  challengeMetadata: string,
 ): Promise<
   Result<
     GenericChallenge.ContinueChallengeReturnType,
@@ -14,10 +14,10 @@ export const continueChallenge = async (
   >
 > =>
   toResult(
-    httpService.post(GenericChallenge.CONTINUE_CHALLENGE_CONFIG, {
+    transport.post(GenericChallenge.CONTINUE_CHALLENGE_CONFIG, {
       challengeId,
       challengeType,
-      challengeMetadata
+      challengeMetadata,
     }),
-    GenericChallenge.GenericChallengeError
+    GenericChallenge.GenericChallengeError,
   );

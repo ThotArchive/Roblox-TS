@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react';
-import { DeepLinkService } from 'Roblox';
+import { useRef, useState } from "react";
 import {
   sendEventStreamEvent,
   updateNotificationAction,
-} from '../services/NotificationStreamService';
-import { executeClientTrigger } from '../clientTriggers/executeClientTrigger';
+} from "../services/NotificationStreamService";
+import { executeClientTrigger } from "../clientTriggers/executeClientTrigger";
+import { getNotificationStreamHost } from "../../notificationStreamData/streamHost";
 import {
   Action,
   ActionType,
@@ -12,21 +12,23 @@ import {
   NotificationContent,
   NotificationTemplateProps,
   SendrNotificationProps,
-  VisualItemType
-} from '../types/NotificationTemplateTypes';
-import DeeplinkFailModal from './DeeplinkFailModal';
-import eventConstants from '../constants/eventConstants';
+  VisualItemType,
+} from "../types/NotificationTemplateTypes";
+import DeeplinkFailModal from "./DeeplinkFailModal";
+import eventConstants from "../constants/eventConstants";
 import {
   deepLinkNavigationPaths,
-  deepLinkNavigationPathPart
-} from '../constants/deepLinkConstants';
+  deepLinkNavigationPathPart,
+} from "../constants/deepLinkConstants";
 
-import NotificationView from './NotificationView';
+import NotificationView from "./NotificationView";
+import { reportNotificationStreamError } from "../../notificationStreamData/notificationStreamObservability";
+import type { JSX } from "react";
 
 export const handleUpdateNotificationAction = async (
   streamId: string,
   actionId: string,
-  updateNotificationContent: (newContent: NotificationContent) => void
+  updateNotificationContent: (newContent: NotificationContent) => void,
 ): Promise<boolean> =>
   updateNotificationAction(streamId, actionId).then(
     (response: any) => {
@@ -35,14 +37,14 @@ export const handleUpdateNotificationAction = async (
       }
       return response.status === 200;
     },
-    () => false
+    () => false,
   );
 
 const getFirstDeepLinkNavigationPath = (path: string | undefined): string | undefined => {
   if (!path) {
     return undefined;
   }
-  const parsedPath = DeepLinkService.parseDeeplink(path);
+  const parsedPath = getNotificationStreamHost().parseDeepLink(path);
   if (parsedPath.path[0] === deepLinkNavigationPathPart) {
     return parsedPath.path[1];
   }
@@ -59,7 +61,11 @@ const shouldDeeplinkFailShowModal = (action: Action): boolean => {
   return firstDeepLinkNavigationPath !== deepLinkNavigationPaths.Fae;
 };
 
-export const SendrNotification = ({ notificationData }: SendrNotificationProps): JSX.Element => {
+export const SendrNotification = ({
+  notificationData,
+  onRemoved,
+  onActionFailed,
+}: SendrNotificationProps): JSX.Element => {
   const eventTime: string = notificationData.eventDate;
 
   const [content, setContent] = useState(notificationData.content);
@@ -80,29 +86,21 @@ export const SendrNotification = ({ notificationData }: SendrNotificationProps):
     params?: Record<string, string>,
     visualItemName?: string,
     bundlePosition?: number,
-    bundleId?: string
+    bundleId?: string,
   ) => {
-    sendEventStreamEvent(eventName, 'click', {
+    sendEventStreamEvent(eventName, "click", {
       ...params,
       sendrVersion: content.minVersion.toString(),
       notifType: content.notificationType,
       notifId: notificationData.id,
       visual_item_type: visualItemType,
-      visual_item_name: visualItemName == null ? '' : visualItemName,
-      bundlePosition: bundlePosition?.toString() ?? '',
-      bundleId: bundleId ?? ''
+      visual_item_name: visualItemName == null ? "" : visualItemName,
+      bundlePosition: bundlePosition?.toString() ?? "",
+      bundleId: bundleId ?? "",
     });
   };
 
-  const handleActions = async (visualItem: InteractibleVisualItem) => {
-    // Handle actions sequentially
-    // If an action fails, stop processing and go to fallback state if provided
-    // Blocks handling actions if an API call is in progress
-    if (handlingActionsRef.current || !visualItem.actions) {
-      return;
-    }
-    handlingActionsRef.current = true;
-
+  const runActions = async (visualItem: InteractibleVisualItem) => {
     if (visualItem.eventName) {
       handleEventStreamClickEvent(
         visualItem.eventName,
@@ -110,11 +108,11 @@ export const SendrNotification = ({ notificationData }: SendrNotificationProps):
         visualItem.clientEventsPayload,
         visualItem.visualItemName,
         notificationData.bundleIndex,
-        notificationData.bundleId
+        notificationData.bundleId,
       );
     }
 
-    const { actions } = visualItem;
+    const actions = visualItem.actions ?? [];
     for (const action of actions) {
       let canContinue = true;
       let isSuccess = true;
@@ -123,40 +121,38 @@ export const SendrNotification = ({ notificationData }: SendrNotificationProps):
       switch (action.actionType) {
         case ActionType.Dismiss:
           setDismissed(true);
-          if (
-            notificationData.bundleIndex !== undefined &&
-            notificationData.handleBundleDismiss !== undefined
-          ) {
-            notificationData.handleBundleDismiss(notificationData.bundleIndex);
-          }
           break;
         case ActionType.Deeplink:
           if (action!.path) {
-            DeepLinkService.navigateToDeepLink(action!.path).then(
-              success => {
-                if (!success && shouldRetryDeeplink(action!)) {
-                  // Possibly a network failure on game join, retry once after a
-                  // short delay
-                  setTimeout(() => {
-                    if (action!.path) {
-                      DeepLinkService.navigateToDeepLink(action!.path).then(
-                        retrySuccess => {
-                          if (!retrySuccess) {
-                            setShowDeeplinkFailureModal(true);
-                          }
-                        },
-                        () => setShowDeeplinkFailureModal(true)
-                      );
-                    }
-                  }, 2000);
-                }
-              },
-              () => {
-                if (shouldDeeplinkFailShowModal(action!)) {
-                  setShowDeeplinkFailureModal(true);
-                }
-              }
-            );
+            getNotificationStreamHost()
+              .navigateToDeepLink(action!.path)
+              .then(
+                success => {
+                  if (!success && shouldRetryDeeplink(action!)) {
+                    // Possibly a network failure on game join, retry once after a
+                    // short delay
+                    setTimeout(() => {
+                      if (action!.path) {
+                        getNotificationStreamHost()
+                          .navigateToDeepLink(action!.path)
+                          .then(
+                            retrySuccess => {
+                              if (!retrySuccess) {
+                                setShowDeeplinkFailureModal(true);
+                              }
+                            },
+                            () => setShowDeeplinkFailureModal(true),
+                          );
+                      }
+                    }, 2000);
+                  }
+                },
+                () => {
+                  if (shouldDeeplinkFailShowModal(action!)) {
+                    setShowDeeplinkFailureModal(true);
+                  }
+                },
+              );
           }
           break;
         case ActionType.NotificationAPI:
@@ -166,13 +162,14 @@ export const SendrNotification = ({ notificationData }: SendrNotificationProps):
             const actionSuccess: boolean = await handleUpdateNotificationAction(
               notificationData.id,
               action!.path,
-              updateNotificationContent
+              updateNotificationContent,
             );
             if (!actionSuccess) {
               if (action!.fallbackState) {
                 setCurrentState(action!.fallbackState);
               }
               canContinue = false;
+              onActionFailed?.();
             }
           }
           break;
@@ -195,7 +192,23 @@ export const SendrNotification = ({ notificationData }: SendrNotificationProps):
         setCurrentState(action!.nextState);
       }
     }
-    handlingActionsRef.current = false;
+  };
+
+  const handleActions = async (visualItem: InteractibleVisualItem) => {
+    // Handle actions sequentially
+    // If an action fails, stop processing and go to fallback state if provided
+    // Blocks handling actions if an API call is in progress
+    if (handlingActionsRef.current || !visualItem.actions) {
+      return;
+    }
+    handlingActionsRef.current = true;
+    try {
+      await runActions(visualItem);
+    } catch (error) {
+      reportNotificationStreamError("sendrNotificationActions", error);
+    } finally {
+      handlingActionsRef.current = false;
+    }
   };
 
   const state = content.states[currentState]!;
@@ -206,20 +219,20 @@ export const SendrNotification = ({ notificationData }: SendrNotificationProps):
       VisualItemType.MetaActionsButton,
       undefined,
       undefined,
-      notificationData.bundleIndex
+      notificationData.bundleIndex,
     );
     const displayState: NotificationTemplateProps = {
       currentState: state,
       eventTime,
       handleActions,
       handleEventStreamClickEvent,
-      toggleMetaActions
+      toggleMetaActions,
     };
-    const event = new CustomEvent('setMetaActionsList', {
+    const event = new CustomEvent("setMetaActionsList", {
       detail: {
         displayState,
-        notificationData
-      }
+        notificationData,
+      },
     });
     window.dispatchEvent(event);
   };
@@ -227,16 +240,19 @@ export const SendrNotification = ({ notificationData }: SendrNotificationProps):
   return (
     <div
       onTransitionEnd={e => {
-        // Removes the notification when the css transition has moved it out
-        // We listen for right because that's the property adjusted to
-        // slide the notification
-        if (e.propertyName === 'right') {
-          setRemoved(true);
+        // Removes the notification once the slide-out has moved it out. Keyed off any
+        // transition on this element rather than a property name, which the scss is free
+        // to change; while dismissed the slide-out is the only transition it runs.
+        if (!dismissed || removed || e.target !== e.currentTarget) {
+          return;
         }
+        setRemoved(true);
+        onRemoved?.();
       }}
       className={`sendr-notification-background ${
-        dismissed ? 'sendr-notification-dismissed' : 'sendr-notification-visible'
-      }`}>
+        dismissed ? "sendr-notification-dismissed" : "sendr-notification-visible"
+      }`}
+    >
       <DeeplinkFailModal
         // TODO: Move DeeplinkFailModal out of this component into a high order
         // component that shares state across multiple notifications
@@ -252,6 +268,7 @@ export const SendrNotification = ({ notificationData }: SendrNotificationProps):
           handleEventStreamClickEvent={handleEventStreamClickEvent}
           toggleMetaActions={toggleMetaActions}
           isReadOnly={notificationData.isReadOnly}
+          notificationData={notificationData}
         />
       )}
     </div>

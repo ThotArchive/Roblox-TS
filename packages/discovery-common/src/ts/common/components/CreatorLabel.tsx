@@ -1,9 +1,12 @@
 import React, { useRef } from "react";
 import { sendEventWithTarget, targetTypes } from "@rbx/core-scripts/event-stream";
 import { WithTranslationsProps } from "@rbx/core-scripts/react";
-import { BadgeSizes, VerifiedBadgeIconContainer } from "@rbx/roblox-badges";
+import VerifiedBadgeIcon, {
+  VERIFIED_BADGE_ARIA_LABEL,
+  VERIFIED_BADGE_ARIA_LABEL_KEY,
+} from "@rbx/www-common/components/verified-badge";
 import { FeatureGamePage } from "../constants/translationConstants";
-import "../../../css/common/_gameTiles.scss";
+import "../../../css/common/gameTiles.css";
 
 export type TCreatorLabelProps = {
   universeId: string;
@@ -51,7 +54,12 @@ export const CreatorLabel = ({
       >
         {creatorName}
       </a>
-      {isCreatorVerified && <VerifiedBadgeIconContainer size={BadgeSizes.CAPTIONHEADER} />}
+      {isCreatorVerified && (
+        <VerifiedBadgeIcon
+          size="Medium"
+          titleText={translate(VERIFIED_BADGE_ARIA_LABEL_KEY, undefined, VERIFIED_BADGE_ARIA_LABEL)}
+        />
+      )}
     </div>
   );
 };

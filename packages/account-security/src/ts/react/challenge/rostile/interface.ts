@@ -8,7 +8,7 @@
  */
 export enum ErrorCode {
   UNKNOWN = 0,
-  INVALID_SESSION = 1
+  INVALID_SESSION = 1,
 }
 
 /*
@@ -39,9 +39,9 @@ export type OnModalChallengeAbandonedCallback = (restoreModal: () => void) => un
  * Challenge Method
  */
 export enum PuzzleType {
-  INVALID = 'ROSTILE_PUZZLE_TYPE_INVALID',
-  VISIBLE = 'ROSTILE_PUZZLE_TYPE_VISIBLE',
-  INVISIBLE = 'ROSTILE_PUZZLE_TYPE_INVISIBLE'
+  INVALID = "ROSTILE_PUZZLE_TYPE_INVALID",
+  VISIBLE = "ROSTILE_PUZZLE_TYPE_VISIBLE",
+  INVISIBLE = "ROSTILE_PUZZLE_TYPE_INVISIBLE",
 }
 
 type ChallengeParametersWithModal = {

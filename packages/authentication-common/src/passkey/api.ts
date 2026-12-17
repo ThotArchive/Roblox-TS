@@ -7,20 +7,24 @@ import {
   FinishRegistrationReturnType,
   FinishARPreAuthRegistrationReturnType,
   DeleteCredentialBatchReturnType,
+  RenameCredentialReturnType,
+  PasswordDeletionSource,
   START_REGISTRATION_CONFIG,
   START_PRE_AUTH_REGISTRATION_CONFIG,
   FINISH_REGISTRATION_CONFIG,
   FINISH_AR_PRE_AUTH_REGISTRATION_CONFIG,
   DELETE_CREDENTIAL_BATCH_CONFIG,
+  RENAME_CREDENTIAL_CONFIG,
 } from "./types";
 
 export { Result } from "./result";
-export { AuthApiError } from "./types";
+export { AuthApiError, PasswordDeletionSource } from "./types";
 export type {
   StartRegistrationReturnType,
   FinishRegistrationReturnType,
   FinishARPreAuthRegistrationReturnType,
   DeleteCredentialBatchReturnType,
+  RenameCredentialReturnType,
 } from "./types";
 
 export const startPasskeyRegistration = (): Promise<
@@ -59,12 +63,15 @@ export const finishPasskeyRegistration = (
   sessionId: string,
   credentialNickname: string,
   attestationResponse: string,
+  // For backend events
+  source?: string,
 ): Promise<Result<FinishRegistrationReturnType, AuthApiError | null>> =>
   toResult(
     post(FINISH_REGISTRATION_CONFIG, {
       sessionId,
       credentialNickname,
       attestationResponse,
+      ...(source ? { source } : {}),
     }),
     AuthApiError,
   );
@@ -75,6 +82,7 @@ export const finishARPreAuthPasskeyRegistration = (
   passkeySessionId: string,
   passkeyRegistrationResponse: string,
   isPostRecovery?: boolean,
+  source?: PasswordDeletionSource,
 ): Promise<Result<FinishARPreAuthRegistrationReturnType, AuthApiError | null>> =>
   toResult(
     post(FINISH_AR_PRE_AUTH_REGISTRATION_CONFIG, {
@@ -83,18 +91,31 @@ export const finishARPreAuthPasskeyRegistration = (
       passkeyRegistrationResponse,
       userId,
       isPostRecovery,
+      source,
     }),
     AuthApiError,
   );
 
 export const deletePasskeyBatch = (
-  credentialNicknames: string[],
+  credentialIDs: string[],
   passkeyCount: number,
 ): Promise<Result<DeleteCredentialBatchReturnType, AuthApiError | null>> =>
   toResult(
     post(DELETE_CREDENTIAL_BATCH_CONFIG, {
-      credentialNicknames,
+      credentialIDs,
       passkeyCount,
+    }),
+    AuthApiError,
+  );
+
+export const renamePasskey = (
+  credentialID: string,
+  newNickname: string,
+): Promise<Result<RenameCredentialReturnType, AuthApiError | null>> =>
+  toResult(
+    post(RENAME_CREDENTIAL_CONFIG, {
+      credentialID,
+      newNickname,
     }),
     AuthApiError,
   );

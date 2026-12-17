@@ -1,14 +1,14 @@
-import { httpService } from 'core-utilities';
-import { Result } from '../../result';
-import { toResult } from '../common';
-import * as Phone from '../types/phone';
+import transport from "../requestTransport";
+import { Result } from "../../result";
+import { toResult } from "../common";
+import * as Phone from "../types/phone";
 
 export const getPhoneConfiguration = async (): Promise<
   Result<Phone.GetPhoneConfigurationReturnType, Phone.PhoneError | null>
-> => toResult(httpService.get(Phone.GET_PHONE_CONFIG, {}), Phone.PhoneError);
+> => toResult(transport.get(Phone.GET_PHONE_CONFIG, {}), Phone.PhoneError);
 
 export const prioritizeDefaultPrefix = (
-  getPhonePrefixListResult: Phone.GetPhonePrefixesListReturnType
+  getPhonePrefixListResult: Phone.GetPhonePrefixesListReturnType,
 ): Phone.GetPhonePrefixesListReturnType => {
   // prefix list may contain indicator of default prefix
   const defaultPrefixByLocation = getPhonePrefixListResult.find(element => {
@@ -31,26 +31,26 @@ export const getPhonePrefixList = async (): Promise<
   Result<Phone.GetPhonePrefixesListReturnType, Phone.PhoneError | null>
 > => {
   return toResult(
-    httpService.get(Phone.GET_PHONE_PREFIXES_LIST_CONFIG, {}),
+    transport.get(Phone.GET_PHONE_PREFIXES_LIST_CONFIG, {}),
     Phone.PhoneError,
-    prioritizeDefaultPrefix
+    prioritizeDefaultPrefix,
   );
 };
 
 export const updatePhone = async (
-  value: Phone.UpdatePhoneParameters
+  value: Phone.UpdatePhoneParameters,
 ): Promise<Result<Phone.UpdatePhoneReturnType, Phone.UpdatePhoneError | null>> => {
-  return toResult(httpService.post(Phone.POST_PHONE_CONFIG, value), Phone.UpdatePhoneError);
+  return toResult(transport.post(Phone.POST_PHONE_CONFIG, value), Phone.UpdatePhoneError);
 };
 
 export const verifyCode = async (
-  value: Phone.VerifyCodeParameters
+  value: Phone.VerifyCodeParameters,
 ): Promise<Result<Phone.VerifyCodeReturnType, Phone.VerifyCodeError | null>> => {
-  return toResult(httpService.post(Phone.VERIFY_CODE_CONFIG, value), Phone.VerifyCodeError);
+  return toResult(transport.post(Phone.VERIFY_CODE_CONFIG, value), Phone.VerifyCodeError);
 };
 
 export const resendCode = async (
-  value: Phone.ResendCodeParameters
+  value: Phone.ResendCodeParameters,
 ): Promise<Result<Phone.ResendCodeReturnType, Phone.ResendCodeError | null>> => {
-  return toResult(httpService.post(Phone.RESEND_CODE_CONFIG, value), Phone.ResendCodeError);
+  return toResult(transport.post(Phone.RESEND_CODE_CONFIG, value), Phone.ResendCodeError);
 };

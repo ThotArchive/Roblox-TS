@@ -1,3 +1,8 @@
+/**
+ * When adding a catalog value, also update
+ * `packages/payments/src/paymentsFlowAnalytics/constants.ts`.
+ * Enforced by `@rbx/payments` `constants.parity.test.ts`.
+ */
 export const COOKIE_NAME = "RBXPaymentsFlowContext";
 export const COOKIE_TIMESPAN = 600;
 
@@ -36,12 +41,14 @@ export enum TRIGGERING_CONTEXT {
   MOBILE_WEB_ROBLOX_PLUS_PURCHASE = "MobileWebRobloxPlusPurchase",
   WEBVIEW_ROBLOX_PLUS_PURCHASE = "WebViewRobloxPlusPurchase",
   WEB_CATALOG_SINGLE_ITEM_PLUS_UPSELL = "WebCatalogSingleItemPlusUpsell",
-  WEB_CATALOG_COLLECTIVE_ITEM_PLUS_UPSELL = "WebCatalogCollectiveItemPlusUpsell",
+  WEB_CATALOG_RESALE_ITEM_PLUS_UPSELL = "WebCatalogResaleItemPlusUpsell",
   WEB_CATALOG_BUNDLE_ITEM_PLUS_UPSELL = "WebCatalogBundleItemPlusUpsell",
   WEB_DEVELOPER_SUBSCRIPTION_PLUS_UPSELL = "WebDeveloperSubscriptionPlusUpsell",
   WEB_GAME_PASS_PLUS_UPSELL = "WebGamePassPlusUpsell",
   WEB_DEVELOPER_PRODUCT_PLUS_UPSELL = "WebDeveloperProductPlusUpsell",
   WEB_PRIVATE_SERVER_PLUS_UPSELL = "WebPrivateServerPlusUpsell",
+  WEB_APP_THEME_PLUS_UPSELL = "WebAppThemePlusUpsell",
+  WEB_PROFILE_FRAME_PLUS_UPSELL = "WebProfileFramePlusUpsell",
 }
 
 export enum VIEW_NAME {
@@ -124,6 +131,13 @@ export enum VIEW_NAME {
   ROBLOX_PLUS_BUY_ROBUX = "RobloxPlusBuyRobux",
   ROBUX_SEND_TRANSFERS = "RobuxSendTransfers",
   ROBUX_PENDING_TRANSFERS = "RobuxPendingTransfers",
+  REDEEM_CREDIT_FOOTER = "RedeemCreditFooter",
+  REDEEM_CREDIT_GET_PLUS_MODAL = "RedeemCreditGetPlusModal",
+  IOS_PURCHASE_RESTART_ALERT = "IosPurchaseRestartAlert",
+  NATIVE_PURCHASE_UI_SHOWN_TIME = "NativePurchaseUiShownTime",
+  EARLY_CLICK = "EarlyClick",
+  BUY_ROBUX_HYDRATION = "BuyRobuxHydration",
+  PURCHASE_SPINNER = "PurchaseSpinner",
 }
 
 export enum PURCHASE_EVENT_TYPE {
@@ -201,6 +215,9 @@ export enum VIEW_MESSAGE {
   ROBLOX_PLUS_SUBSCRIBE = "RobloxPlusSubscribe",
   ROBLOX_PLUS_BUNDLE_SHEET_OPENED = "RobloxPlusBundleSheetOpened",
   ROBLOX_PLUS_BUNDLE_TIER_SELECTED = "RobloxPlusBundleTierSelected",
+  ROBLOX_PLUS_BILLING_PERIOD_SHEET_OPENED = "RobloxPlusBillingPeriodSheetOpened",
+  ROBLOX_PLUS_BILLING_PERIOD_SELECTED = "RobloxPlusBillingPeriodSelected",
+  ROBLOX_PLUS_BILLING_PERIOD_SHEET_DISMISSED = "RobloxPlusBillingPeriodSheetDismissed",
   ROBLOX_PLUS_LEARN_MORE = "RobloxPlusLearnMore",
   TRANSFER_SEND_BUTTON = "TransferSendButton",
   TRANSFER_SEND_SHEET = "TransferSendSheet",
@@ -208,6 +225,10 @@ export enum VIEW_MESSAGE {
   TRANSFER_PENDING_BUTTON = "TransferPendingButton",
   TRANSFER_PENDING_SHEET = "TransferPendingSheet",
   TRANSFER_PENDING_ACCEPT_CLICK = "TransferPendingAcceptClick",
+  GET_PLUS_CLICKED = "GetPlusClicked",
+  GET_ROBUX_CLICKED = "GetRobuxClicked",
+  TIER_SELECTED = "TierSelected",
+  SUBSCRIBE_CLICKED = "SubscribeClicked",
 }
 
 export enum PURCHASE_STATUS {

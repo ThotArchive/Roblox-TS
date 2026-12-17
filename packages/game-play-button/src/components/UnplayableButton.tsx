@@ -1,40 +1,52 @@
-import { Button } from "@rbx/core-ui/legacy/react-style-guide";
-import { TranslateFunction, withTranslations } from "@rbx/core-scripts/legacy/react-utilities";
+import classNames from "classnames";
+import { Button } from "@rbx/foundation-ui";
 import playButtonConstants from "../constants/playButtonConstants";
-import { translations } from "../constants/translations";
+import { usePlayButtonTranslate } from "../hooks/usePlayButtonTranslate";
+import {
+  buttonWidths,
+  fuiButtonStyle,
+  fullWidthClassName,
+  TButtonWidth,
+} from "../constants/buttonWidths";
+import "./playButton.css";
 
 const { playButtonTextTranslationMap } = playButtonConstants;
 
-type ValueOf<T> = T[keyof T];
-
 export type TUnplayableProps = {
   iconClassName?: string;
-  buttonWidth?: ValueOf<typeof Button.widths>;
+  buttonWidth?: TButtonWidth;
   buttonClassName?: string;
   hideButtonText?: boolean;
 };
 
 const UnplayableButton = ({
-  translate,
-  iconClassName = "icon-status-unavailable-secondary",
-  buttonWidth = Button.widths.full,
-  buttonClassName = "btn-common-play-game-unplayable-lg",
+  iconClassName = "icon icon-filled-circle-slash size-400",
+  buttonWidth = buttonWidths.full,
+  buttonClassName = "game-play-button-unplayable-lg",
   hideButtonText = false,
-}: TUnplayableProps & {
-  translate: TranslateFunction;
-}) => (
-  <Button
-    data-testid="play-unplayable-button"
-    width={buttonWidth}
-    className={buttonClassName}
-    isDisabled
-    onClick={() => null}
-  >
-    <span className={iconClassName} />
-    {!hideButtonText && (
-      <span className="btn-text">{translate(playButtonTextTranslationMap.Unplayable)}</span>
-    )}
-  </Button>
-);
+}: TUnplayableProps) => {
+  const translate = usePlayButtonTranslate();
+  return (
+    <Button
+      data-testid="play-unplayable-button"
+      // Transparent like core-ui's outlined unplayable button; playButton.css adds its border on
+      // game-play-button-unplayable, which callers' buttonClassName can't drop.
+      variant="Utility"
+      style={fuiButtonStyle}
+      className={classNames(
+        fullWidthClassName(buttonWidth),
+        "game-play-button-unplayable",
+        buttonClassName,
+      )}
+      isDisabled
+      onClick={() => null}
+    >
+      <span className={iconClassName} />
+      {!hideButtonText && (
+        <span className="btn-text">{translate(playButtonTextTranslationMap.Unplayable)}</span>
+      )}
+    </Button>
+  );
+};
 
-export default withTranslations<TUnplayableProps>(UnplayableButton, translations);
+export default UnplayableButton;

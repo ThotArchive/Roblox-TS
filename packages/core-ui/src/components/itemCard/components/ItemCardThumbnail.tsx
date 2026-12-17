@@ -1,6 +1,6 @@
 import React, { JSX } from "react";
 import { TranslateFunction } from "@rbx/core-scripts/react";
-// import { Badge } from "@rbx/foundation-ui";
+import { Badge } from "@rbx/foundation-ui";
 import ItemCardStatus from "./ItemCardStatus";
 import ItemCardRestrictions from "./ItemCardRestrictions";
 import ItemCardPrice from "./ItemCardPrice";
@@ -28,6 +28,7 @@ export type ItemCardThumbnailProps = {
   unitsAvailableForConsumption?: number;
   enableThumbnailPrice?: boolean;
   timedOptions?: TTimedOption[] | undefined;
+  licenseType?: "FirstParty" | "ThirdParty";
 };
 
 function ItemCardThumbnail({
@@ -48,6 +49,7 @@ function ItemCardThumbnail({
   priceStatus,
   unitsAvailableForConsumption,
   timedOptions,
+  licenseType,
 }: ItemCardThumbnailProps): JSX.Element {
   let shoppingCartButtons: JSX.Element | null = null;
   // Items that require Facial Age Estimation can't be added to the cart —
@@ -96,20 +98,28 @@ function ItemCardThumbnail({
     );
   }
 
-  // const selectedTimedOption = timedOptions?.find(option => option.selected);
+  const selectedTimedOption = timedOptions?.find(option => option.selected);
+  const licenseLabel =
+    licenseType === "ThirdParty"
+      ? translate("Label.LicensingLicensed")
+      : licenseType === "FirstParty"
+        ? translate("Label.LicensingOfficial")
+        : undefined;
+  // Licensed third-party items get the muted treatment; only first-party
+  // Roblox items get the high-contrast badge. Neutral's background is a
+  // translucent shift overlay, which is the intended look over thumbnails.
+  const licenseVariant = licenseType === "ThirdParty" ? "Neutral" : "Contrast";
 
   return (
     <div className="item-card-link">
       <div className="item-card-thumb-container">
-        {/*
-          Timed-options clock badge is intentionally disabled while we run
-          experiments to determine whether to keep it on the thumbnail. Kept
-          here (commented) so it can be re-enabled once the experiment
-          concludes; the `Badge` import and `selectedTimedOption` lookup above
-          are commented for the same reason.
-        */}
-        {/* {timedOptions && timedOptions.length > 0 && (
-          <div className="timed-options-container">
+        {licenseLabel && (
+          <div className="thumbnail-badges-container" data-testid="thumbnail-badges-container">
+            <Badge variant={licenseVariant} label={licenseLabel} />
+          </div>
+        )}
+        {timedOptions && timedOptions.length > 0 && (
+          <div className="thumbnail-timed-option-badge" data-testid="thumbnail-timed-option-badge">
             <Badge
               variant="Neutral"
               icon="icon-regular-clock"
@@ -123,7 +133,7 @@ function ItemCardThumbnail({
               }
             />
           </div>
-        )} */}
+        )}
         {enableThumbnailPrice && (
           <ItemCardPrice
             price={price}

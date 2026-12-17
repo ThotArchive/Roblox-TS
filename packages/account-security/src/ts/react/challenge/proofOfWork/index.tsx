@@ -1,17 +1,16 @@
-import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
-import '../../../../css/challenge/computationalProof/computationalProof.scss';
-import { RequestServiceDefault } from '../../../common/request';
-import App from './App';
-import { LOG_PREFIX, PROOF_OF_WORK_LANGUAGE_RESOURCES, TRANSLATION_CONFIG } from './app.config';
-import { RenderChallenge } from './interface';
-import { EventServiceDefault } from './services/eventService';
-import { MetricsServiceDefault } from './services/metricsService';
+import React from "react";
+import { RequestServiceDefault } from "../../../common/request";
+import App from "./App";
+import { TRANSLATION_NAMESPACES } from "./app.config";
+import { RenderChallenge } from "./interface";
+import { EventServiceDefault } from "./services/eventService";
+import { MetricsServiceDefault } from "./services/metricsService";
+import { mountChallenge, unmountChallenge } from "../challengeMount";
 
 // Export some additional enums that are declared in the shared interface (they
 // are also defined in the shared interface, but we need to expose them in the
 // object hierarchy for the challenge component).
-export { ErrorCode } from './interface';
+export { ErrorCode } from "./interface";
 
 // Global instance since we do not need Proof-of-Work parameters for
 // instantiation.
@@ -29,12 +28,12 @@ export const renderChallenge: RenderChallenge = ({
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
-  onModalChallengeAbandoned
+  onModalChallengeAbandoned,
 }) => {
   const container = document.getElementById(containerId);
   if (container !== null) {
     // Remove any existing instances of the app.
-    unmountComponentAtNode(container);
+    unmountChallenge(container);
 
     // Render the app on the selected element.
 
@@ -42,7 +41,8 @@ export const renderChallenge: RenderChallenge = ({
     // flexibility (e.g. for mocking).
     const eventService = new EventServiceDefault(sessionId);
     const metricsService = new MetricsServiceDefault(appType, requestServiceDefault);
-    render(
+    mountChallenge(
+      container,
       <App
         sessionId={sessionId}
         renderInline={renderInline}
@@ -54,7 +54,7 @@ export const renderChallenge: RenderChallenge = ({
         onChallengeInvalidated={onChallengeInvalidated}
         onModalChallengeAbandoned={onModalChallengeAbandoned}
       />,
-      container
+      TRANSLATION_NAMESPACES,
     );
     return true;
   }

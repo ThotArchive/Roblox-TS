@@ -1,19 +1,20 @@
-import { fido2Util, hybridResponseService } from 'core-roblox-utilities';
-import React, { useEffect, useRef, useState } from 'react';
-import { Modal } from 'react-style-guide';
-import { DeviceMeta } from 'Roblox';
-import * as TwoStepVerification from '../../../../common/request/types/twoStepVerification';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import RememberDeviceCheckBox from '../components/rememberDeviceCheckBox';
-import SupportHelp from '../components/supportHelp';
+import * as fido2Util from "@rbx/core-scripts/auth/fido2";
+import { Button, DialogBody } from "@rbx/foundation-ui";
+import * as hybridResponseService from "@rbx/core-scripts/auth/hybrid-response";
+import React, { useEffect, useRef, useState } from "react";
+import { getDeviceMeta } from "@rbx/core-scripts/meta/device";
+import * as TwoStepVerification from "../../../../common/request/types/twoStepVerification";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
+import RememberDeviceCheckBox from "../components/rememberDeviceCheckBox";
+import SupportHelp from "../components/supportHelp";
 import {
   mapTwoStepVerificationErrorToChallengeErrorCode,
-  mapTwoStepVerificationErrorToResource
-} from '../constants/resources';
-import { useActiveMediaType } from '../hooks/useActiveMediaType';
-import useTwoStepVerificationContext from '../hooks/useTwoStepVerificationContext';
-import { TwoStepVerificationActionType } from '../store/action';
-import { useDelayedVerificationBodyText } from '../delay/text';
+  mapTwoStepVerificationErrorToResource,
+} from "../constants/resources";
+import { useActiveMediaType } from "../hooks/useActiveMediaType";
+import useTwoStepVerificationContext from "../hooks/useTwoStepVerificationContext";
+import { TwoStepVerificationActionType } from "../store/action";
+import { useDelayedVerificationBodyText } from "../delay/text";
 
 type Props = {
   requestInFlight: boolean;
@@ -28,7 +29,7 @@ type Props = {
 const SecurityKeyInput: React.FC<Props> = ({
   requestInFlight,
   setRequestInFlight,
-  children
+  children,
 }: Props) => {
   const {
     state: {
@@ -43,7 +44,7 @@ const SecurityKeyInput: React.FC<Props> = ({
       metricsService,
       requestService,
     },
-    dispatch
+    dispatch,
   } = useTwoStepVerificationContext();
   const activeMediaType = useActiveMediaType();
 
@@ -60,7 +61,7 @@ const SecurityKeyInput: React.FC<Props> = ({
 
   const handleError = (
     error: TwoStepVerification.TwoStepVerificationError | null,
-    sendEvent: boolean
+    sendEvent: boolean,
   ) => {
     if (sendEvent) {
       eventService.sendCodeVerificationFailedEvent(
@@ -68,7 +69,7 @@ const SecurityKeyInput: React.FC<Props> = ({
         actionType,
         TwoStepVerification.TwoStepVerificationError[
           error || TwoStepVerification.TwoStepVerificationError.UNKNOWN
-        ]
+        ],
       );
     }
     if (
@@ -77,7 +78,7 @@ const SecurityKeyInput: React.FC<Props> = ({
     ) {
       dispatch({
         type: TwoStepVerificationActionType.SET_CHALLENGE_INVALIDATED,
-        errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(error)
+        errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(error),
       });
       return;
     }
@@ -96,7 +97,7 @@ const SecurityKeyInput: React.FC<Props> = ({
 
     const options = await requestService.twoStepVerification.getSecurityKeyOptions(userId, {
       challengeId,
-      actionType
+      actionType,
     });
 
     if (options.isError) {
@@ -104,11 +105,8 @@ const SecurityKeyInput: React.FC<Props> = ({
       return;
     }
 
-    const shouldConvertToStandardBase64 = !(
-      DeviceMeta &&
-      DeviceMeta().isInApp &&
-      DeviceMeta().isAndroidApp
-    );
+    const deviceMeta = getDeviceMeta();
+    const shouldConvertToStandardBase64 = !(deviceMeta?.isInApp && deviceMeta?.isAndroidApp);
     /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
     const makeAssertionOptions = shouldConvertToStandardBase64
       ? fido2Util.convertPublicKeyParametersToStandardBase64(options.value.authenticationOptions)
@@ -119,20 +117,20 @@ const SecurityKeyInput: React.FC<Props> = ({
     }
     /* eslint-enable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access */
 
-    let code = '';
-    if (DeviceMeta && DeviceMeta().isInApp) {
+    let code = "";
+    if (deviceMeta?.isInApp) {
       // If we're in a web-view and Security Keys are enabled, we should call the native implementation of FIDO2.
-      const credentialString = await hybridResponseService
+      const credentialString = (await hybridResponseService
         .getNativeResponse(
           hybridResponseService.FeatureTarget.GET_CREDENTIALS,
           {
-            authenticationOptionsJSON: JSON.stringify(makeAssertionOptions)
+            authenticationOptionsJSON: JSON.stringify(makeAssertionOptions),
           },
-          300000
+          300000,
         )
         .catch(() => {
           handleError(TwoStepVerification.TwoStepVerificationError.UNKNOWN, false);
-        }) as string | null;
+        })) as string | null;
       if (credentialString == null) {
         handleError(TwoStepVerification.TwoStepVerificationError.UNKNOWN, false);
         return;
@@ -156,14 +154,14 @@ const SecurityKeyInput: React.FC<Props> = ({
       const credential = await navigator.credentials
         .get({
           // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-          publicKey: fido2Util.formatCredentialRequestWeb(JSON.stringify(makeAssertionOptions))
+          publicKey: fido2Util.formatCredentialRequestWeb(JSON.stringify(makeAssertionOptions)),
         })
         .catch(() => {
           handleError(TwoStepVerification.TwoStepVerificationError.UNKNOWN, false);
         });
       try {
         code = fido2Util.formatCredentialAuthenticationResponseWeb(
-          credential as PublicKeyCredential
+          credential as PublicKeyCredential,
         );
       } catch {
         handleError(TwoStepVerification.TwoStepVerificationError.UNKNOWN, false);
@@ -173,7 +171,7 @@ const SecurityKeyInput: React.FC<Props> = ({
     const result = await requestService.twoStepVerification.verifySecurityKeyCredential(userId, {
       challengeId,
       actionType,
-      code
+      code,
     });
 
     if (result.isError) {
@@ -188,8 +186,8 @@ const SecurityKeyInput: React.FC<Props> = ({
       type: TwoStepVerificationActionType.SET_CHALLENGE_COMPLETED,
       onChallengeCompletedData: {
         verificationToken: result.value.verificationToken,
-        rememberDevice
-      }
+        rememberDevice,
+      },
     });
   };
 
@@ -197,25 +195,23 @@ const SecurityKeyInput: React.FC<Props> = ({
    * Render Properties
    */
 
-  const BodyElement = renderInline ? InlineChallengeBody : Modal.Body;
+  const BodyElement = renderInline ? InlineChallengeBody : DialogBody;
   const lockIconClassName = renderInline
-    ? 'inline-challenge-protection-shield-icon'
-    : 'modal-protection-shield-icon';
+    ? "inline-challenge-protection-shield-icon"
+    : "modal-protection-shield-icon";
   const marginBottomClassName = renderInline
-    ? 'inline-challenge-margin-bottom'
-    : 'modal-margin-bottom';
-  let actionButtonClassName = renderInline
-    ? 'inline-challenge-action-button'
-    : 'modal-action-button';
-  actionButtonClassName = actionButtonClassName.concat(' ', 'btn-cta-md');
-  actionButtonClassName = actionButtonClassName.concat(' ', marginBottomClassName);
+    ? "inline-challenge-margin-bottom"
+    : "modal-margin-bottom";
   const marginBottomLargeClassName = renderInline
-    ? 'inline-margin-bottom-xlarge'
-    : 'modal-margin-bottom-xlarge';
-  const textErrorClassName = marginBottomLargeClassName.concat(' ', 'text-error xsmall');
+    ? "inline-challenge-margin-bottom-xlarge"
+    : "modal-margin-bottom-xlarge";
+  const textErrorClassName = marginBottomLargeClassName.concat(
+    " ",
+    "text-caption-small content-system-alert",
+  );
   const marginBottomSmallClassName = renderInline
-    ? 'inline-challenge-margin-bottom-sm'
-    : 'modal-margin-bottom-sm';
+    ? "inline-challenge-margin-bottom-sm"
+    : "modal-margin-bottom-sm";
 
   const buttonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -230,34 +226,36 @@ const SecurityKeyInput: React.FC<Props> = ({
   return (
     metadata && (
       <BodyElement>
-          <div className={lockIconClassName} />
-          <p className={marginBottomSmallClassName}>{resources.Label.VerifyWithSecurityKey}</p>
-          <p className={marginBottomClassName}>{resources.Label.SecurityKeyDirections} {maybeDelayedText ?? ''}</p>
-          <button
-            ref={buttonRef}
-            type='button'
-            className={actionButtonClassName}
-            aria-label={resources.Action.Verify}
+        <div className={lockIconClassName} />
+        <p className={marginBottomSmallClassName}>{resources.Label.VerifyWithSecurityKey}</p>
+        <p className={marginBottomClassName}>
+          {resources.Label.SecurityKeyDirections} {maybeDelayedText ?? ""}
+        </p>
+        {shouldShowRememberDeviceCheckbox && (
+          <RememberDeviceCheckBox
             disabled={requestInFlight}
-            onClick={verifyCode}>
-            {requestInFlight ? (
-              <span className='spinner spinner-xs spinner-no-margin' />
-            ) : (
-              resources.Action.Verify
-            )}
-          </button>
-          {shouldShowRememberDeviceCheckbox && (
-            <RememberDeviceCheckBox
-              disabled={requestInFlight}
-              rememberDevice={rememberDevice}
-              setRememberDevice={setRememberDevice}
-              className={marginBottomClassName}
-            />
-          )}
-          {children}
-          <SupportHelp className={marginBottomClassName} />
-          <p className={textErrorClassName}>{requestError}</p>
-        </BodyElement>
+            rememberDevice={rememberDevice}
+            setRememberDevice={setRememberDevice}
+            className={marginBottomClassName}
+          />
+        )}
+        <Button
+          ref={buttonRef}
+          variant="Emphasis"
+          size="Medium"
+          className={`challenge-action-button ${marginBottomClassName}`}
+          aria-label={resources.Action.Verify}
+          isDisabled={requestInFlight}
+          isLoading={requestInFlight}
+          onClick={verifyCode}
+          data-testid="security-key-verify-button"
+        >
+          {resources.Action.Verify}
+        </Button>
+        {children}
+        <SupportHelp className={marginBottomClassName} />
+        <p className={textErrorClassName}>{requestError}</p>
+      </BodyElement>
     )
   );
 };

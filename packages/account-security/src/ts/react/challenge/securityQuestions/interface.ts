@@ -9,7 +9,7 @@
 export enum ErrorCode {
   UNKNOWN = 0,
   SESSION_EXPIRED = 1,
-  USER_WAS_FORCE_RESET = 2
+  USER_WAS_FORCE_RESET = 2,
 }
 
 /*

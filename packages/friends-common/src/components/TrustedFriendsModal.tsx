@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import "../trustedFriends.css";
 import {
@@ -12,36 +19,34 @@ import {
   Snackbar,
 } from "@rbx/foundation-ui";
 import { useTranslation } from "@rbx/core-scripts/react";
-import {
-  trustedFriendStatusQueryKey,
-  trustedFriendVpcAmpQueryKey,
-} from "../constants/trustedFriendQueryKeys";
+import { trustedFriendActionQueryKey } from "../constants/trustedFriendQueryKeys";
 import {
   TRUSTED_FRIENDS_HELP_ARTICLE_URL,
-  TrustedConnectionStatus,
-  connectionGraphCoreAmpNamespace,
-  trustedFriendVpcModalVariantAmpFeatureName,
+  TrustedFriendAction,
+  isMappedTrustedFriendAction,
+  trustedFriendActionToModalVariant,
   trustedFriendsModalVariantToText,
-  trustedFriendsModalVariants,
   trustedFriendsTranslationKeys,
+  type TrustedFriendActionEnum,
   type TrustedFriendsModalVariant,
 } from "../constants/trustedFriendsModal";
-import { useOnPrimaryButtonPress } from "../hooks/useOnPrimaryButtonPress";
-import { fetchFeatureCheckResponseWithNamespace } from "../services/accessManagement";
-import { getTrustedFriendStatus } from "../services/trustedFriends";
+import { useGetTrustedFriendsModalButtons } from "../hooks/useGetTrustedFriendsModalButtons";
+import { getTrustedFriendAction } from "../services/trustedFriends";
 import SocialMetadataSection from "./SocialMetadataSection";
-
-type targetUserAmpExtraParameter = {
-  name: "targetUser";
-  type: "UserId";
-  value: number;
-};
+import { useTrustedFriendsModalHost } from "./trustedFriendsModalHost";
 
 export type TrustedFriendsModalProps = {
   open: boolean;
   onClose: (isSuccess: boolean) => void;
   userId: number;
   linkTokens?: number[];
+  onComplete?: () => Promise<void>;
+};
+
+type TrustedFriendsModalContentProps = TrustedFriendsModalProps & {
+  modalVariant: TrustedFriendsModalVariant;
+  trustedFriendAction?: TrustedFriendActionEnum;
+  setToastMessage: Dispatch<SetStateAction<string | null>>;
 };
 
 const TrustedFriendsModal = ({
@@ -49,86 +54,21 @@ const TrustedFriendsModal = ({
   onClose,
   userId,
   linkTokens,
-}: TrustedFriendsModalProps): React.JSX.Element => {
+  onComplete,
+  modalVariant,
+  trustedFriendAction,
+  setToastMessage,
+}: TrustedFriendsModalContentProps): React.JSX.Element => {
   const { translate } = useTranslation();
 
-  const hasLinkTokens = (linkTokens?.length ?? 0) > 0;
-
-  const { data: trustedStatusData, isFetched: isTrustedFriendStatusFetched } = useQuery({
-    queryKey: trustedFriendStatusQueryKey(userId),
-    queryFn: () => getTrustedFriendStatus(userId),
-    enabled: open,
-  });
-
-  const { data: vpcAmpData, isSuccess: vpcAmpSuccess } = useQuery({
-    queryKey: trustedFriendVpcAmpQueryKey(userId),
-    queryFn: () =>
-      fetchFeatureCheckResponseWithNamespace<{ access: string }>(
-        trustedFriendVpcModalVariantAmpFeatureName,
-        [
-          {
-            name: "targetUser",
-            type: "UserId",
-            value: userId,
-          } satisfies targetUserAmpExtraParameter,
-        ],
-        undefined,
-        connectionGraphCoreAmpNamespace,
-      ),
-    enabled: open,
-    staleTime: 60_000,
-  });
-
-  const isVPCFlow = vpcAmpSuccess && vpcAmpData.access === "Granted";
-
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const { performPrimaryAction } = useOnPrimaryButtonPress({
+  const { buttonConfig, performPrimaryAction } = useGetTrustedFriendsModalButtons({
     userId,
     linkTokens,
+    trustedFriendAction,
     onClose,
     setToastMessage,
-    isVPCFlow,
+    onComplete,
   });
-
-  const resolvedVariant = useMemo((): TrustedFriendsModalVariant | "pending" | "invalid" => {
-    if (!open || (!hasLinkTokens && !isTrustedFriendStatusFetched)) {
-      return "pending";
-    }
-    if (hasLinkTokens) {
-      return trustedFriendsModalVariants.ShareLinkReceiver;
-    }
-    const rawStatus = trustedStatusData?.status;
-    if (!rawStatus) {
-      return trustedFriendsModalVariants.Friends;
-    }
-    const mapped =
-      rawStatus === TrustedConnectionStatus.RequestIgnored
-        ? trustedFriendsModalVariants.RequestReceived
-        : rawStatus;
-    const allowed = Object.values(trustedFriendsModalVariants) as TrustedFriendsModalVariant[];
-    return allowed.find(v => v === mapped) ?? "invalid";
-  }, [open, hasLinkTokens, isTrustedFriendStatusFetched, trustedStatusData]);
-
-  useEffect(() => {
-    if (resolvedVariant === "invalid") {
-      setToastMessage(translate(trustedFriendsTranslationKeys.genericError));
-      onClose(false);
-    }
-  }, [resolvedVariant, translate, onClose]);
-
-  const modalVariant: TrustedFriendsModalVariant =
-    resolvedVariant !== "pending" && resolvedVariant !== "invalid"
-      ? resolvedVariant
-      : trustedFriendsModalVariants.Friends;
-
-  const copyEntry = useMemo(() => trustedFriendsModalVariantToText[modalVariant], [modalVariant]);
-
-  const isVariantLoaded = open && resolvedVariant !== "pending" && resolvedVariant !== "invalid";
-
-  const dismissToast = useCallback((): void => {
-    setToastMessage(null);
-  }, []);
 
   const handleDialogOpenChange = useCallback(
     (isOpen: boolean) => {
@@ -139,83 +79,182 @@ const TrustedFriendsModal = ({
     [onClose],
   );
 
+  const copyEntry = useMemo(() => trustedFriendsModalVariantToText[modalVariant], [modalVariant]);
+
   const onPrimaryButtonClick = useCallback(() => {
-    if (resolvedVariant === "pending" || resolvedVariant === "invalid") {
+    if (buttonConfig?.primary.isDisabled) {
       return;
     }
-    performPrimaryAction({ variant: resolvedVariant }).catch(() => undefined);
-  }, [resolvedVariant, performPrimaryAction]);
+    performPrimaryAction().catch(() => undefined);
+  }, [buttonConfig, performPrimaryAction]);
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={handleDialogOpenChange}
+      size="Medium"
+      isModal
+      hasCloseAffordance
+      closeLabel="Close"
+    >
+      <DialogContent>
+        <DialogBody className="flex flex-col gap-medium">
+          <DialogTitle className="text-heading-small margin-none">
+            {translate(copyEntry.title)}
+          </DialogTitle>
+          <div className="text-body-medium content-default flex flex-col gap-xsmall">
+            {translate(copyEntry.description)}
+            <a
+              href={TRUSTED_FRIENDS_HELP_ARTICLE_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="trusted-friends-modal-learn-more-link text-body-medium content-default"
+            >
+              {translate(trustedFriendsTranslationKeys.learnMore)}
+            </a>
+          </div>
+          <SocialMetadataSection userId={userId} />
+        </DialogBody>
+        <DialogFooter className="flex flex-col gap-small">
+          <div className="flex width-full min-width-0 flex-row gap-small items-center">
+            <Button
+              variant="Emphasis"
+              size="Medium"
+              className="fill min-width-0 flex-1 basis-0"
+              isDisabled={buttonConfig?.primary.isDisabled === true}
+              onClick={onPrimaryButtonClick}
+            >
+              <span className="flex width-full min-width-0 flex-row items-center justify-center gap-small">
+                {buttonConfig?.primary.showVpcIcon ? (
+                  <Icon
+                    name="icon-regular-lock-closed"
+                    size="Medium"
+                    className="flex shrink-0 items-center justify-center"
+                    aria-hidden
+                  />
+                ) : null}
+                <span className="min-width-0">
+                  {translate(buttonConfig?.primary.textKey ?? "")}
+                </span>
+              </span>
+            </Button>
+            {buttonConfig?.secondary ? (
+              <Button
+                variant="Standard"
+                size="Medium"
+                className="fill min-width-0 flex-1 basis-0"
+                onClick={() => {
+                  onClose(false);
+                }}
+              >
+                {translate(buttonConfig.secondary.textKey)}
+              </Button>
+            ) : null}
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+const TrustedFriendsModalActionsPreCheck = ({
+  open,
+  onClose,
+  userId,
+  linkTokens,
+  onComplete,
+}: TrustedFriendsModalProps): React.JSX.Element | null => {
+  const { translate } = useTranslation();
+  const { startAccessManagementUpsell } = useTrustedFriendsModalHost();
+
+  const {
+    data: trustedFriendAction,
+    isFetched: isTrustedFriendActionFetched,
+    refetch,
+  } = useQuery({
+    queryKey: trustedFriendActionQueryKey(userId, linkTokens),
+    queryFn: () => getTrustedFriendAction(userId, { friendRequestToken: linkTokens }),
+    enabled: open,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const dismissToast = useCallback((): void => {
+    setToastMessage(null);
+  }, []);
+
+  const modalVariant = useMemo((): TrustedFriendsModalVariant | "pending" | "invalid" => {
+    if (!open || !isTrustedFriendActionFetched) {
+      return "pending";
+    }
+    if (!trustedFriendAction || !isMappedTrustedFriendAction(trustedFriendAction)) {
+      return "invalid";
+    }
+
+    return trustedFriendActionToModalVariant[trustedFriendAction];
+  }, [open, isTrustedFriendActionFetched, trustedFriendAction]);
+
+  const startUpsell = useCallback(async (): Promise<void> => {
+    try {
+      const success = await startAccessManagementUpsell({
+        featureName: "TriggerAgeCheckUpsellIncludingVPC",
+        namespace: "core_content/CoreContent",
+        isAsyncCall: false,
+        usePrologue: true,
+        featureSpecificData: {
+          context: "trusted-friends-modal",
+        },
+      });
+      if (success) {
+        refetch().catch(() => undefined);
+      } else {
+        onClose(false);
+      }
+    } catch {
+      onClose(false);
+    }
+  }, [onClose, refetch, startAccessManagementUpsell]);
+
+  useEffect(() => {
+    if (modalVariant === "pending") {
+      return;
+    }
+
+    if (trustedFriendAction === TrustedFriendAction.UnlockTrustedFriendByFAE) {
+      startUpsell().catch(() => undefined);
+      return;
+    }
+
+    if (modalVariant === "invalid") {
+      setToastMessage(translate(trustedFriendsTranslationKeys.genericError));
+      onClose(false);
+    }
+  }, [modalVariant, trustedFriendAction, translate, onClose, startUpsell]);
+
+  const shouldShowModal = !(!open || modalVariant === "pending" || modalVariant === "invalid");
 
   return (
     <React.Fragment>
-      <Dialog
-        open={isVariantLoaded}
-        onOpenChange={handleDialogOpenChange}
-        size="Medium"
-        isModal
-        hasCloseAffordance
-        closeLabel="Close"
-      >
-        <DialogContent>
-          <DialogBody className="flex flex-col gap-medium">
-            <DialogTitle className="text-heading-small margin-none">
-              {translate(copyEntry.title)}
-            </DialogTitle>
-            <div className="text-body-medium content-default flex flex-col gap-xsmall">
-              {translate(copyEntry.description)}
-              <a
-                href={TRUSTED_FRIENDS_HELP_ARTICLE_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="trusted-friends-modal-learn-more-link text-body-medium content-default"
-              >
-                {translate(trustedFriendsTranslationKeys.learnMore)}
-              </a>
-            </div>
-            <SocialMetadataSection userId={userId} />
-          </DialogBody>
-          <DialogFooter className="flex flex-col gap-small">
-            <div className="flex width-full min-width-0 flex-row gap-small items-center">
-              <Button
-                variant="Emphasis"
-                size="Medium"
-                className="fill min-width-0 flex-1 basis-0"
-                onClick={onPrimaryButtonClick}
-              >
-                <span className="flex width-full min-width-0 flex-row items-center justify-center gap-small">
-                  {isVPCFlow ? (
-                    <Icon
-                      name="icon-regular-lock-closed"
-                      size="Medium"
-                      className="flex shrink-0 items-center justify-center"
-                      aria-hidden
-                    />
-                  ) : null}
-                  <span className="min-width-0">{translate(copyEntry.primary)}</span>
-                </span>
-              </Button>
-              {copyEntry.secondary ? (
-                <Button
-                  variant="Standard"
-                  size="Medium"
-                  className="fill min-width-0 flex-1 basis-0"
-                  onClick={() => {
-                    onClose(false);
-                  }}
-                >
-                  {translate(copyEntry.secondary)}
-                </Button>
-              ) : null}
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
       {toastMessage ? (
         <Snackbar title={toastMessage} onClose={dismissToast} shouldAutoDismiss />
       ) : null}
-      <div id="access-management-upsell-container" />
+
+      {shouldShowModal && (
+        <TrustedFriendsModal
+          open={open}
+          onClose={onClose}
+          userId={userId}
+          linkTokens={linkTokens}
+          onComplete={onComplete}
+          modalVariant={modalVariant}
+          trustedFriendAction={trustedFriendAction}
+          setToastMessage={setToastMessage}
+        />
+      )}
     </React.Fragment>
   );
 };
 
-export default TrustedFriendsModal;
+export default TrustedFriendsModalActionsPreCheck;

@@ -1,5 +1,5 @@
-import { useContext } from 'react';
-import { CaptchaContext } from '../store/contextProvider';
+import { useContext } from "react";
+import { CaptchaContext } from "../store/contextProvider";
 
 /**
  * A wrapper around `useContext` for the prompt state, which throws if the
@@ -12,7 +12,7 @@ import { CaptchaContext } from '../store/contextProvider';
 const useCaptchaContext: () => CaptchaContext = () => {
   const context = useContext(CaptchaContext);
   if (context === null) {
-    throw new Error('CaptchaContext was not provided in the current scope');
+    throw new Error("CaptchaContext was not provided in the current scope");
   }
 
   return context;

@@ -1,28 +1,25 @@
-import { CircularProgress, Divider, Grid, Typography } from '@mui/material';
-import React, { FC, useCallback, useEffect, useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form/dist/index.ie11';
-import { DeviceMeta } from 'Roblox';
-import { useNotificationLocalization } from '../context/NotificationsLocalization';
+import React, { FC, useCallback, useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { ProgressCircle } from "@rbx/foundation-ui";
+import { useNotificationLocalization } from "../context/NotificationsLocalization";
+import { getNotificationStreamHost } from "../../notificationStreamData/streamHost";
 import {
   AbuseReportFormData,
   AbuseReportFormProps,
   EntryPoint,
-  ReportedTags
-} from './abuseReportFormType';
-import AbuseReportInput from './AbuseReportInput';
-import { getReportConfiguration, sendEventStreamEvent, sendReport } from './abuseReportService';
-import ABUSE_REPORT_EVENTS from './constants/eventConstants';
+  ReportedTags,
+} from "./abuseReportFormType";
+import AbuseReportInput from "./AbuseReportInput";
+import { getReportConfiguration, sendEventStreamEvent, sendReport } from "./abuseReportService";
+import ABUSE_REPORT_EVENTS from "./constants/eventConstants";
 
 const AbuseReportForm: FC<AbuseReportFormProps> = ({
-  children,
   customRender,
   onSubmit,
   defaultFormValues,
   formActions,
   reportedEntity,
-  reportedEntityContext,
   reporterId,
-  title
 }) => {
   // TODO: Add loading state, when fetching configuration
 
@@ -37,32 +34,33 @@ const AbuseReportForm: FC<AbuseReportFormProps> = ({
     ...abuseReportsInputsConfiguration.reduce(
       (value, config) => ({
         ...value,
-        [config.name]: config.initialValue
+        [config.name]: config.initialValue,
       }),
-      {}
+      {},
     ),
-    ...defaultFormValues
+    ...defaultFormValues,
   };
 
   const getEntryPoint = (): EntryPoint => {
     // TODO: remove this dependency to be outside this form??
-    if (DeviceMeta) {
-      const { isInApp, isPhone } = DeviceMeta();
+    const deviceMeta = getNotificationStreamHost().getDeviceMeta();
+    if (deviceMeta) {
+      const { isInApp, isPhone } = deviceMeta;
       if (isPhone) {
-        return 'mobile';
+        return "mobile";
       }
       if (isInApp) {
-        return 'desktop';
+        return "desktop";
       }
     }
-    return 'website';
+    return "website";
   };
 
-  const { control, formState, handleSubmit, register } = useForm({
+  const { control, formState, handleSubmit, register } = useForm<AbuseReportFormData>({
     defaultValues,
-    mode: 'onChange',
-    reValidateMode: 'onChange',
-    shouldUnregister: true
+    mode: "onChange",
+    reValidateMode: "onChange",
+    shouldUnregister: true,
   });
   const { isSubmitting, errors, isValid } = formState;
 
@@ -72,46 +70,46 @@ const AbuseReportForm: FC<AbuseReportFormProps> = ({
         SUBMITTER_USER_ID: {
           valueList: [
             {
-              data: reporterId
-            }
-          ]
+              data: reporterId,
+            },
+          ],
         },
         [reportedEntity.key]: {
           valueList: [
             {
-              data: reportedEntity.id
-            }
-          ]
+              data: reportedEntity.id,
+            },
+          ],
         },
         REPORTED_ABUSE_VECTOR: {
           valueList: [
             {
-              data: reportedEntity.type
-            }
-          ]
+              data: reportedEntity.type,
+            },
+          ],
         },
         ENTRY_POINT: {
           valueList: [
             {
-              data: getEntryPoint()
-            }
-          ]
-        }
+              data: getEntryPoint(),
+            },
+          ],
+        },
       };
       const reportTags = Object.entries(data).reduce((tags, [key, value]) => {
         // eslint-disable-next-line no-param-reassign
         tags[key] = {
           valueList: [
             {
-              data: value
-            }
-          ]
+              data: value,
+            },
+          ],
         };
         return tags;
       }, defaultTags);
       return reportTags;
     },
-    [reporterId, reportedEntity]
+    [reporterId, reportedEntity],
   );
 
   const abuseReportDefaultSubmit = useCallback(
@@ -119,35 +117,35 @@ const AbuseReportForm: FC<AbuseReportFormProps> = ({
       const reportTags = generateReportTags(data);
       return sendReport(reportTags, reportedEntity.idempotenceKey);
     },
-    [generateReportTags, reportedEntity]
+    [generateReportTags, reportedEntity],
   );
 
   const onReportSubmit = useCallback(
     async (data: AbuseReportFormData) => {
       // Make default call
       if (!defaultSubmitSuccess && !onSubmit?.disableDefaultSubmit) {
-        sendEventStreamEvent(ABUSE_REPORT_EVENTS.AbuseReportSubmit, 'click', {
-          reportedAbuseVector: reportedEntity.type!,
-          reportedEntityId: reportedEntity.id!,
+        sendEventStreamEvent(ABUSE_REPORT_EVENTS.AbuseReportSubmit, "click", {
+          reportedAbuseVector: reportedEntity.type,
+          reportedEntityId: reportedEntity.id,
           entryPoint: getEntryPoint(),
-          reportedAbuseCategory: data.REPORTED_ABUSE_CATEGORY!
+          reportedAbuseCategory: data.REPORTED_ABUSE_CATEGORY!,
         });
         try {
           const safetyApiResponse = await abuseReportDefaultSubmit(data);
-          sendEventStreamEvent(ABUSE_REPORT_EVENTS.AbuseReportSubmitSuccess, 'click', {
-            reportedAbuseVector: reportedEntity.type!,
-            reportedEntityId: reportedEntity.id!,
+          sendEventStreamEvent(ABUSE_REPORT_EVENTS.AbuseReportSubmitSuccess, "click", {
+            reportedAbuseVector: reportedEntity.type,
+            reportedEntityId: reportedEntity.id,
             entryPoint: getEntryPoint(),
             reportedAbuseCategory: data.REPORTED_ABUSE_CATEGORY!,
-            safetyEventId: safetyApiResponse.data.id!
+            safetyEventId: safetyApiResponse.data.id,
           });
           setDefaultSubmitSuccess(true);
         } catch (e) {
-          sendEventStreamEvent(ABUSE_REPORT_EVENTS.AbuseReportSubmitFailed, 'click', {
-            reportedAbuseVector: reportedEntity.type!,
-            reportedEntityId: reportedEntity.id!,
+          sendEventStreamEvent(ABUSE_REPORT_EVENTS.AbuseReportSubmitFailed, "click", {
+            reportedAbuseVector: reportedEntity.type,
+            reportedEntityId: reportedEntity.id,
             entryPoint: getEntryPoint(),
-            reportedAbuseCategory: data.REPORTED_ABUSE_CATEGORY!
+            reportedAbuseCategory: data.REPORTED_ABUSE_CATEGORY!,
           });
           setDefaultSubmitSuccess(false);
         }
@@ -161,100 +159,69 @@ const AbuseReportForm: FC<AbuseReportFormProps> = ({
         }
       }
     },
-    [abuseReportDefaultSubmit, defaultSubmitSuccess, onSubmit, reportedEntity]
+    [abuseReportDefaultSubmit, defaultSubmitSuccess, onSubmit, reportedEntity],
   );
 
   useEffect(() => {
-    sendEventStreamEvent(ABUSE_REPORT_EVENTS.AbuseReportInitiated, 'load', {
+    sendEventStreamEvent(ABUSE_REPORT_EVENTS.AbuseReportInitiated, "load", {
       reportedAbuseVector: reportedEntity.type,
       reportedEntityId: reportedEntity.id,
-      entryPoint: getEntryPoint()
+      entryPoint: getEntryPoint(),
     });
   }, []);
 
-  const AbuseReportBody = useMemo(
-    () =>
-      abuseReportsInputsConfiguration.map(config => (
-        <Grid item xs={12} key={config.name}>
-          <AbuseReportInput
-            control={control}
-            config={config}
-            register={register}
-            errors={errors}
-            disabled={isSubmitting}
-          />
-        </Grid>
-      )),
-    [abuseReportsInputsConfiguration, control, errors, isSubmitting, register]
-  );
+  const AbuseReportBody = useMemo(() => {
+    return abuseReportsInputsConfiguration.map(config => (
+      <div key={config.name}>
+        <AbuseReportInput
+          control={control}
+          config={config}
+          register={register}
+          errors={errors}
+          disabled={isSubmitting}
+        />
+      </div>
+    ));
+  }, [abuseReportsInputsConfiguration, control, errors, isSubmitting, register]);
 
   const AbuseReportActionButtons = useMemo(() => {
     const actionsList =
       formActions?.map(action => (
         <button
-          type='button'
+          type="button"
           key={action.id}
           data-testid={action.id}
           onClick={action.action}
           className={action.classes}
-          disabled={isSubmitting}>
+          disabled={isSubmitting}
+        >
           {action.label}
         </button>
       )) ?? [];
     actionsList.push(
       <button
-        key='submit'
-        type='button'
-        data-testid='on-abuse-report-submit'
-        className={onSubmit?.classes ?? 'btn-primary-lg'}
+        key="submit"
+        type="button"
+        data-testid="on-abuse-report-submit"
+        className={onSubmit?.classes ?? "btn-primary-lg"}
         disabled={!isValid}
-        onClick={handleSubmit(onReportSubmit)}>
-        {isSubmitting ? <CircularProgress size={16} /> : translate('Action.Report')}
-      </button>
+        onClick={handleSubmit(onReportSubmit)}
+      >
+        {isSubmitting ? (
+          <ProgressCircle
+            size="Small"
+            variant="Indeterminate"
+            ariaLabel={translate("Action.Report")}
+          />
+        ) : (
+          translate("Action.Report")
+        )}
+      </button>,
     );
     return actionsList;
   }, [formActions, handleSubmit, onReportSubmit, onSubmit, isSubmitting, translate, isValid]);
 
-  const AbuseReportActions = useMemo(() => {
-    const buttonWidth = 12 / ((formActions?.length ?? 0) + 1);
-
-    return (
-      <Grid item xs={12}>
-        <Grid container direction='row' spacing={1}>
-          {AbuseReportActionButtons?.map(action => (
-            <Grid item xs={buttonWidth} key={action.key}>
-              {action}
-            </Grid>
-          ))}
-        </Grid>
-      </Grid>
-    );
-  }, [formActions, AbuseReportActionButtons]);
-
-  return customRender ? (
-    customRender(AbuseReportBody, AbuseReportActionButtons)
-  ) : (
-    <Grid container direction='column'>
-      <Grid item xs={12}>
-        <Typography variant='h1'>{title}</Typography>
-      </Grid>
-      <Grid item xs={12}>
-        <Divider />
-      </Grid>
-      <React.Fragment>
-        <Grid item xs={12}>
-          {reportedEntityContext}
-        </Grid>
-        {AbuseReportBody}
-        {children}
-      </React.Fragment>
-      <Grid item xs={12}>
-        <Grid container direction='row' spacing={1}>
-          {AbuseReportActions}
-        </Grid>
-      </Grid>
-    </Grid>
-  );
+  return customRender ? customRender(AbuseReportBody, AbuseReportActionButtons) : null;
 };
 
 export default AbuseReportForm;

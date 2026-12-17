@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { DeviceMeta } from 'Roblox';
-import { hybridResponseService } from 'core-roblox-utilities';
+import { useState, useEffect } from "react";
+import { getDeviceMeta } from "@rbx/core-scripts/meta/device";
+import * as hybridResponseService from "@rbx/core-scripts/auth/hybrid-response";
 
 export interface PlatformSupportMetadata {
   isAndroidSecurityKeyEnabled: boolean;
@@ -10,9 +10,9 @@ export interface PlatformSupportMetadata {
  * Check if FIDO2 is supported via hybrid API (native iOS/Android apps)
  */
 const isFido2SupportedViaHybridApi = async (): Promise<boolean> => {
-  const isInApp = DeviceMeta && DeviceMeta().isInApp;
+  const deviceMeta = getDeviceMeta();
   const isInIosOrAndroidApp =
-    isInApp && DeviceMeta && (DeviceMeta().isIosApp || DeviceMeta().isAndroidApp);
+    !!deviceMeta?.isInApp && (deviceMeta.isIosApp || deviceMeta.isAndroidApp);
 
   if (isInIosOrAndroidApp) {
     // This checks if the native implementation of security keys or passkeys exists
@@ -21,9 +21,9 @@ const isFido2SupportedViaHybridApi = async (): Promise<boolean> => {
       const isAvailable = await hybridResponseService.getNativeResponse(
         hybridResponseService.FeatureTarget.CREDENTIALS_PROTOCOL_AVAILABLE,
         {},
-        2000
+        2000,
       );
-      return isAvailable === 'true';
+      return isAvailable === "true";
     } catch (e) {
       return false;
     }
@@ -35,8 +35,8 @@ const isFido2SupportedViaHybridApi = async (): Promise<boolean> => {
  * Check if FIDO2 is supported via browser API (web browsers)
  */
 const isFido2SupportedViaBrowserApi = (): boolean => {
-  const isInApp = DeviceMeta && DeviceMeta().isInApp;
-  if (isInApp || typeof PublicKeyCredential === 'undefined') {
+  const isInApp = getDeviceMeta()?.isInApp ?? false;
+  if (isInApp || typeof PublicKeyCredential === "undefined") {
     return false;
   }
   return true;
@@ -46,7 +46,7 @@ const isFido2SupportedViaBrowserApi = (): boolean => {
  * Get platform support based on browser/hybrid API checks and metadata flags
  */
 const getPlatformSupport = async (
-  metadata: PlatformSupportMetadata
+  metadata: PlatformSupportMetadata,
 ): Promise<{
   platformSupportsPasskey: boolean;
   platformSupportsSecurityKey: boolean;
@@ -59,16 +59,16 @@ const getPlatformSupport = async (
 
   // NOTE: Temporarily Removed isAndroidSecurityKeyEnabled check here because
   // The old challenge code never used this flag for platform support
-  // The backend didn't properly initialize this flag 
+  // The backend didn't properly initialize this flag
 
   return {
     platformSupportsPasskey,
-    platformSupportsSecurityKey: platformSupportsPasskey // TODO: replace with metadata.isAndroidSecurityKeyEnabled for android users
+    platformSupportsSecurityKey: platformSupportsPasskey, // TODO: replace with metadata.isAndroidSecurityKeyEnabled for android users
   };
 };
 
 const usePlatformSupportsPasskeyAndSecurityKey = (
-  metadata: PlatformSupportMetadata
+  metadata: PlatformSupportMetadata,
 ): {
   isFido2SupportedViaHybridApi: () => Promise<boolean>;
   isFido2SupportedViaBrowserApi: () => boolean;
@@ -78,7 +78,7 @@ const usePlatformSupportsPasskeyAndSecurityKey = (
   // Get platform support values - start with null to indicate loading
   const [platformSupportsPasskey, setPlatformSupportsPasskey] = useState<boolean | null>(null);
   const [platformSupportsSecurityKey, setPlatformSupportsSecurityKey] = useState<boolean | null>(
-    null
+    null,
   );
 
   useEffect(() => {
@@ -98,7 +98,7 @@ const usePlatformSupportsPasskeyAndSecurityKey = (
     isFido2SupportedViaHybridApi,
     isFido2SupportedViaBrowserApi,
     platformSupportsPasskey,
-    platformSupportsSecurityKey
+    platformSupportsSecurityKey,
   };
 };
 

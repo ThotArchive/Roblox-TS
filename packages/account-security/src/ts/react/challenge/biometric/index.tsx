@@ -1,11 +1,12 @@
-import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
-import { RequestServiceDefault } from '../../../common/request';
-import App from './App';
-import { RenderChallenge } from './interface';
-import { EventServiceDefault } from './services/eventService';
-import { MetricsServiceDefault } from './services/metricsService';
-import '../../../../css/challenge/biometric/tailwind.css';
+import React from "react";
+import { RequestServiceDefault } from "../../../common/request";
+import App from "./App";
+import { TRANSLATION_NAMESPACES } from "./app.config";
+import { RenderChallenge } from "./interface";
+import { EventServiceDefault } from "./services/eventService";
+import { MetricsServiceDefault } from "./services/metricsService";
+import "../../../../css/challenge/biometric/tailwind.css";
+import { mountChallenge, unmountChallenge } from "../challengeMount";
 
 // Global instance since we do not need biometric parameters for instantiation.
 const requestServiceDefault = new RequestServiceDefault();
@@ -13,7 +14,7 @@ const requestServiceDefault = new RequestServiceDefault();
 // Export some additional enums that are declared in the shared interface (they
 // are also defined in the shared interface, but we need to expose them in the
 // object hierarchy for the challenge component).
-export { BiometricType, ErrorCode } from './interface';
+export { BiometricType, ErrorCode } from "./interface";
 
 /**
  * Renders the Biometric Challenge UI for a given set of parameters.
@@ -28,24 +29,25 @@ export const renderChallenge: RenderChallenge = ({
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
-  onModalChallengeAbandoned
+  onModalChallengeAbandoned,
 }) => {
   const container = document.getElementById(containerId);
   if (container !== null) {
     // Remove any existing instances of the app.
-    unmountComponentAtNode(container);
+    unmountChallenge(container);
 
     // Instantiate services externally to the app, which will offer future
     // flexibility (e.g. for mocking).
     const eventService = new EventServiceDefault(challengeId);
     const metricsService = new MetricsServiceDefault(
       biometricType,
-      appType || '',
-      requestServiceDefault
+      appType || "",
+      requestServiceDefault,
     );
 
     // Render the app on the selected element.
-    render(
+    mountChallenge(
+      container,
       <App
         challengeId={challengeId}
         biometricType={biometricType}
@@ -58,7 +60,7 @@ export const renderChallenge: RenderChallenge = ({
         onChallengeInvalidated={onChallengeInvalidated}
         onModalChallengeAbandoned={onModalChallengeAbandoned}
       />,
-      container
+      TRANSLATION_NAMESPACES,
     );
 
     eventService.sendChallengeInitializedEvent();

@@ -1,9 +1,10 @@
-import { withTranslations, WithTranslationsProps } from "@rbx/core-scripts/react";
+import type { TranslateFunction } from "@rbx/core-scripts/react";
 import "@rbx/core-scripts/global";
 import React, { useCallback, useEffect, useState, useRef } from "react";
-import { SearchLandingService } from "@rbx/legacy-webapp-types/Roblox";
+import { fireEvent } from "@rbx/www-common/event-tracker";
+import { useTranslations } from "@rbx/www-common/i18n";
 import bedev2Services from "../common/services/bedev2Services";
-import { translationConfig } from "./app.config";
+import getDeviceFeatures from "../common/utils/deviceFeaturesUtils";
 import { mapExploreApiSortsResponse } from "../omniFeed/utils/gameSortUtils";
 import { TExploreApiSorts, TTreatmentType } from "../common/types/bedev2Types";
 import {
@@ -12,16 +13,27 @@ import {
   ShowSearchLandingEventParams,
 } from "./service/modalConstants";
 import SearchLandingPageSessionContext from "./SearchLandingPageSessionContext";
+import SearchLandingService from "./service/searchLandingService";
 import { searchLandingPage } from "../common/constants/configConstants";
-import OmniFeedItem from "../omniFeed/OmniFeedItem";
-import { PageContext } from "../common/types/pageContext";
+import SearchLandingFeedItem from "./SearchLandingFeedItem";
 import useFriendsPresence from "../common/hooks/useFriendsPresence";
+import { LoadingGameTile } from "../common/components/LoadingGameTile";
 
-function SearchLandingPageOmniFeed({ translate }: WithTranslationsProps): JSX.Element | null {
+function SearchLandingPageOmniFeed(): JSX.Element | null {
+  const t = useTranslations("Feature.Recommendations");
+  const translate = useCallback<TranslateFunction>(
+    (key, params) =>
+      t.has(key)
+        ? // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- legacy params are untyped
+          t.dynamic(key, params as Record<string, string | number | Date> | undefined)
+        : "",
+    [t],
+  );
   const [showSearchLanding, setShowSearchLanding] = useState<boolean>(false);
   const [sessionInfo, setSessionInfo] = useState<string>();
   const [recommendations, setRecommendations] = useState<TExploreApiSorts | undefined>(undefined);
   const [prevHasRecommendations, setPrevHasRecommendations] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const shouldNotifyHasContentRef = useRef(false);
 
   const friendsPresenceData = useFriendsPresence();
@@ -62,24 +74,21 @@ function SearchLandingPageOmniFeed({ translate }: WithTranslationsProps): JSX.El
 
   const fetchLandingRecommendations = useCallback(() => {
     if (!sessionInfo) {
-      window.EventTracker?.fireEvent(searchLandingPage.searchLandingPageMissingSessionInfoError);
+      fireEvent(searchLandingPage.searchLandingPageMissingSessionInfoError);
       return;
     }
+    setIsLoading(true);
     bedev2Services
-      .getSearchLandingRecommendations(sessionInfo)
+      .getSearchLandingRecommendations(sessionInfo, getDeviceFeatures())
       .then(data => {
-        window.EventTracker?.fireEvent(
-          searchLandingPage.searchLandingPageFetchRecommendationsSuccess,
-        );
+        fireEvent(searchLandingPage.searchLandingPageFetchRecommendationsSuccess);
         const recs = mapExploreApiSortsResponse(data);
         recs.sorts.forEach(sort => {
           if (
             sort.treatmentType !== TTreatmentType.Carousel &&
             sort.treatmentType !== TTreatmentType.SearchPillCarousel
           ) {
-            window.EventTracker?.fireEvent(
-              searchLandingPage.searchLandingPageUnexpectedTreatmentTypeError,
-            );
+            fireEvent(searchLandingPage.searchLandingPageUnexpectedTreatmentTypeError);
           }
         });
         setRecommendations(recs);
@@ -100,10 +109,11 @@ function SearchLandingPageOmniFeed({ translate }: WithTranslationsProps): JSX.El
         });
       })
       .catch(() => {
-        window.EventTracker?.fireEvent(
-          searchLandingPage.searchLandingPageFetchRecommendationsError,
-        );
+        fireEvent(searchLandingPage.searchLandingPageFetchRecommendationsError);
         setRecommendations(undefined);
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
   }, [sessionInfo]);
 
@@ -119,8 +129,31 @@ function SearchLandingPageOmniFeed({ translate }: WithTranslationsProps): JSX.El
     }
   }, [prevHasRecommendations]);
 
-  // If the SLP is disabled or the recommendations are empty, don't render the SLP
-  if (!showSearchLanding || !prevHasRecommendations || !recommendations) return null;
+  // If the SLP is disabled, don't render the SLP or loading state
+  if (!showSearchLanding) return null;
+
+  if (isLoading && !recommendations) {
+    return (
+      <div
+        data-testid="SearchLandingPageLoadingTestId"
+        className="search-landing-container"
+        role="presentation"
+        onMouseDown={e => {
+          e.preventDefault();
+        }}
+      >
+        <div className="search-landing-loading-title shimmer" />
+        <div className="search-landing-loading-carousel">
+          {Array.from({ length: searchLandingPage.numberOfTilesPerCarousel }, (_, id) => (
+            <LoadingGameTile key={id} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // If the recommendations are empty, don't render the SLP
+  if (!prevHasRecommendations || !recommendations) return null;
 
   return (
     <SearchLandingPageSessionContext.Provider value={sessionInfo}>
@@ -135,18 +168,13 @@ function SearchLandingPageOmniFeed({ translate }: WithTranslationsProps): JSX.El
         }}
       >
         {recommendations.sorts.map((sort, positionId) => (
-          <OmniFeedItem
+          <SearchLandingFeedItem
             // eslint-disable-next-line react/no-array-index-key
             key={positionId}
             translate={translate}
             sort={sort}
             positionId={positionId}
-            // TODO CLIGROW-2277 write hook to get the starting row
-            startingRow={undefined}
             friendsPresenceData={friendsPresenceData}
-            currentPage={PageContext.SearchLandingPage}
-            itemsPerRow={searchLandingPage.numberOfTilesPerCarousel}
-            isCarouselHorizontalScrollEnabled
           />
         ))}
       </section>
@@ -154,4 +182,4 @@ function SearchLandingPageOmniFeed({ translate }: WithTranslationsProps): JSX.El
   );
 }
 
-export default withTranslations(SearchLandingPageOmniFeed, translationConfig);
+export default SearchLandingPageOmniFeed;

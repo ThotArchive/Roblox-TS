@@ -1,6 +1,6 @@
-import React from 'react';
-import { AnswerChoice } from '../constants/types';
-import useSecurityQuestionsContext from '../hooks/useSecurityQuestionsContext';
+import React from "react";
+import { AnswerChoice } from "../constants/types";
+import useSecurityQuestionsContext from "../hooks/useSecurityQuestionsContext";
 
 type Props = {
   setSelected: (selected: boolean) => void;
@@ -12,9 +12,9 @@ type Props = {
  */
 const AnswerChoiceView: React.FC<Props> = ({ setSelected, caption, imageUrl, selected }: Props) => {
   const {
-    state: { resources }
+    state: { resources },
   } = useSecurityQuestionsContext();
-  const classNameForImage = `answer-choice-image${selected ? ' answer-choice-selected' : ''}`;
+  const classNameForImage = `answer-choice-image${selected ? " answer-choice-selected" : ""}`;
   const captionComputed = caption || resources.Description.UnknownChoice;
 
   // Handlers:
@@ -24,27 +24,28 @@ const AnswerChoiceView: React.FC<Props> = ({ setSelected, caption, imageUrl, sel
     event.currentTarget.blur();
   };
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Enter') {
+    if (event.key === "Enter") {
       toggleSelected();
     }
   };
 
   return (
-    <div className='answer-choice'>
+    <div className="answer-choice">
       <div
         className={classNameForImage}
-        role='checkbox'
+        role="checkbox"
         aria-checked={selected}
         onClick={handleOnClick}
         onKeyDown={handleKeyDown}
-        tabIndex={0}>
+        tabIndex={0}
+      >
         {imageUrl !== null ? (
           <img src={imageUrl} alt={captionComputed} />
         ) : (
-          <div className='answer-choice-img-placeholder'>{captionComputed}</div>
+          <div className="answer-choice-img-placeholder">{captionComputed}</div>
         )}
       </div>
-      <div className='answer-choice-caption xsmall'>{captionComputed}</div>
+      <div className="answer-choice-caption text-caption-small">{captionComputed}</div>
     </div>
   );
 };

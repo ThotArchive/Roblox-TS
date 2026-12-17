@@ -1,18 +1,16 @@
-import { cryptoUtil } from 'core-roblox-utilities';
-import { httpService } from 'core-utilities';
+import { generateSecureAuthIntent as generateSecureAuthIntentV2 } from "@rbx/core-scripts/auth/saiV2";
+import transport from "../requestTransport";
 import {
   ChallengeIdAndActionType,
-  UserId
-} from '../../../react/challenge/twoStepVerification/constants/parameters';
-import { Result } from '../../result';
-import { toResult } from '../common';
-import * as TwoStepVerification from '../types/twoStepVerification';
-import { MediaType } from '../../../react/challenge/twoStepVerification/interface';
-
-const { generateSecureAuthIntentV2 } = cryptoUtil;
+  UserId,
+} from "../../../react/challenge/twoStepVerification/constants/parameters";
+import { Result } from "../../result";
+import { toResult } from "../common";
+import * as TwoStepVerification from "../types/twoStepVerification";
+import { MediaType } from "../../../react/challenge/twoStepVerification/interface";
 
 export const getMetadata = (
-  context?: UserId & ChallengeIdAndActionType & { mediaType: MediaType }
+  context?: UserId & ChallengeIdAndActionType & { mediaType: MediaType },
 ): Promise<
   Result<
     TwoStepVerification.GetMetadataReturnType,
@@ -20,13 +18,13 @@ export const getMetadata = (
   >
 > =>
   toResult(
-    httpService.get(TwoStepVerification.GET_METADATA_CONFIG, context || {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.get(TwoStepVerification.GET_METADATA_CONFIG, context || {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const getUserConfiguration = (
   userId: string,
-  challengeParameters?: ChallengeIdAndActionType
+  challengeParameters?: ChallengeIdAndActionType,
 ): Promise<
   Result<
     TwoStepVerification.GetUserConfigurationReturnType,
@@ -34,15 +32,15 @@ export const getUserConfiguration = (
   >
 > =>
   toResult(
-    httpService.get(
+    transport.get(
       TwoStepVerification.GET_USER_CONFIGURATION_CONFIG(userId),
-      challengeParameters || {}
+      challengeParameters || {},
     ),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const enableEmailTwoStepVerification = async (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.EnableEmailTwoStepVerificationReturnType,
@@ -50,16 +48,16 @@ export const enableEmailTwoStepVerification = async (
   >
 > => {
   return toResult(
-    httpService.post(TwoStepVerification.ENABLE_EMAIL_TWO_STEP_VERIFICATION_CONFIG(userId), {
-      secureAuthenticationIntent: await generateSecureAuthIntentV2()
+    transport.post(TwoStepVerification.ENABLE_EMAIL_TWO_STEP_VERIFICATION_CONFIG(userId), {
+      secureAuthenticationIntent: await generateSecureAuthIntentV2(),
     }),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 };
 
 export const sendEmailCode = (
   userId: string,
-  challengeParameters: ChallengeIdAndActionType
+  challengeParameters: ChallengeIdAndActionType,
 ): Promise<
   Result<
     TwoStepVerification.SendEmailCodeReturnType,
@@ -67,13 +65,13 @@ export const sendEmailCode = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.SEND_EMAIL_CODE_CONFIG(userId), challengeParameters),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.SEND_EMAIL_CODE_CONFIG(userId), challengeParameters),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const verifyEmailCode = (
   userId: string,
-  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code
+  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code,
 ): Promise<
   Result<
     TwoStepVerification.VerifyEmailCodeReturnType,
@@ -81,12 +79,12 @@ export const verifyEmailCode = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.VERIFY_EMAIL_CODE_CONFIG(userId), verificationParameters),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.VERIFY_EMAIL_CODE_CONFIG(userId), verificationParameters),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const disableEmailTwoStepVerification = (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.DisableEmailTwoStepVerificationReturnType,
@@ -94,12 +92,12 @@ export const disableEmailTwoStepVerification = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.DISABLE_EMAIL_TWO_STEP_VERIFICATION_CONFIG(userId), {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.DISABLE_EMAIL_TWO_STEP_VERIFICATION_CONFIG(userId), {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const enableAuthenticator = (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.EnableAuthenticatorReturnType,
@@ -107,14 +105,14 @@ export const enableAuthenticator = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.ENABLE_AUTHENTICATOR_CONFIG(userId), {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.ENABLE_AUTHENTICATOR_CONFIG(userId), {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const enableVerifyAuthenticator = async (
   userId: string,
   setupToken: string,
-  code: string
+  code: string,
 ): Promise<
   Result<
     TwoStepVerification.EnableVerifyAuthenticatorReturnType,
@@ -122,18 +120,18 @@ export const enableVerifyAuthenticator = async (
   >
 > => {
   return toResult(
-    httpService.post(TwoStepVerification.ENABLE_VERIFY_AUTHENTICATOR_CONFIG(userId), {
+    transport.post(TwoStepVerification.ENABLE_VERIFY_AUTHENTICATOR_CONFIG(userId), {
       setupToken,
       code,
-      secureAuthenticationIntent: await generateSecureAuthIntentV2()
+      secureAuthenticationIntent: await generateSecureAuthIntentV2(),
     }),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 };
 
 export const verifyAuthenticatorCode = (
   userId: string,
-  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code
+  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code,
 ): Promise<
   Result<
     TwoStepVerification.VerifyAuthenticatorCodeReturnType,
@@ -141,15 +139,15 @@ export const verifyAuthenticatorCode = (
   >
 > =>
   toResult(
-    httpService.post(
+    transport.post(
       TwoStepVerification.VERIFY_AUTHENTICATOR_CODE_CONFIG(userId),
-      verificationParameters
+      verificationParameters,
     ),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const disableAuthenticator = (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.DisableAuthenticatorReturnType,
@@ -157,13 +155,13 @@ export const disableAuthenticator = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.DISABLE_AUTHENTICATOR_CONFIG(userId), {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.DISABLE_AUTHENTICATOR_CONFIG(userId), {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const verifyRecoveryCode = (
   userId: string,
-  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code
+  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code,
 ): Promise<
   Result<
     TwoStepVerification.VerifyRecoveryCodeReturnType,
@@ -171,15 +169,12 @@ export const verifyRecoveryCode = (
   >
 > =>
   toResult(
-    httpService.post(
-      TwoStepVerification.VERIFY_RECOVERY_CODE_CONFIG(userId),
-      verificationParameters
-    ),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.VERIFY_RECOVERY_CODE_CONFIG(userId), verificationParameters),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const getRecoveryCodesStatus = (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.GetRecoveryCodesStatusReturnType,
@@ -187,12 +182,12 @@ export const getRecoveryCodesStatus = (
   >
 > =>
   toResult(
-    httpService.get(TwoStepVerification.GET_RECOVERY_CODES_STATUS_CONFIG(userId)),
-    TwoStepVerification.TwoStepVerificationError
+    transport.get(TwoStepVerification.GET_RECOVERY_CODES_STATUS_CONFIG(userId)),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const clearRecoveryCodes = (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.ClearRecoveryCodesReturnType,
@@ -200,12 +195,12 @@ export const clearRecoveryCodes = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.CLEAR_RECOVERY_CODES_CONFIG(userId), {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.CLEAR_RECOVERY_CODES_CONFIG(userId), {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const generateRecoveryCodes = (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.GenerateRecoveryCodesReturnType,
@@ -213,16 +208,16 @@ export const generateRecoveryCodes = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.GENERATE_RECOVERY_CODES_CONFIG(userId), {
+    transport.post(TwoStepVerification.GENERATE_RECOVERY_CODES_CONFIG(userId), {
       // TODO: Remove the 'password' default; this is a temporary workaround for an
       // incomplete flagging job.
-      password: 'password'
+      password: "password",
     }),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const enableSmsTwoStepVerification = async (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.EnableSmsTwoStepVerificationReturnType,
@@ -230,16 +225,16 @@ export const enableSmsTwoStepVerification = async (
   >
 > => {
   return toResult(
-    httpService.post(TwoStepVerification.ENABLE_SMS_TWO_STEP_VERIFICATION_CONFIG(userId), {
-      secureAuthenticationIntent: await generateSecureAuthIntentV2()
+    transport.post(TwoStepVerification.ENABLE_SMS_TWO_STEP_VERIFICATION_CONFIG(userId), {
+      secureAuthenticationIntent: await generateSecureAuthIntentV2(),
     }),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 };
 
 export const sendSmsCode = (
   userId: string,
-  challengeParameters: ChallengeIdAndActionType
+  challengeParameters: ChallengeIdAndActionType,
 ): Promise<
   Result<
     TwoStepVerification.SendSmsCodeReturnType,
@@ -247,13 +242,13 @@ export const sendSmsCode = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.SEND_SMS_CODE_CONFIG(userId), challengeParameters),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.SEND_SMS_CODE_CONFIG(userId), challengeParameters),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const verifySmsCode = (
   userId: string,
-  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code
+  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code,
 ): Promise<
   Result<
     TwoStepVerification.VerifySmsCodeReturnType,
@@ -261,12 +256,12 @@ export const verifySmsCode = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.VERIFY_SMS_CODE_CONFIG(userId), verificationParameters),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.VERIFY_SMS_CODE_CONFIG(userId), verificationParameters),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const disableSmsTwoStepVerification = (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.DisableSmsTwoStepVerificationReturnType,
@@ -274,12 +269,12 @@ export const disableSmsTwoStepVerification = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.DISABLE_SMS_TWO_STEP_VERIFICATION_CONFIG(userId), {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.DISABLE_SMS_TWO_STEP_VERIFICATION_CONFIG(userId), {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const enableSecurityKey = (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.EnableSecurityKeyReturnType,
@@ -287,19 +282,19 @@ export const enableSecurityKey = (
   >
 > => {
   const additionalProcessingFunction = (
-    enableSecurityKeyResult: TwoStepVerification.EnableSecurityKeyReturnType
+    enableSecurityKeyResult: TwoStepVerification.EnableSecurityKeyReturnType,
   ) => {
     return {
       creationOptions: JSON.parse(
-        enableSecurityKeyResult.creationOptions as string
+        enableSecurityKeyResult.creationOptions as string,
       ) as CredentialCreationOptions,
-      sessionId: enableSecurityKeyResult.sessionId
+      sessionId: enableSecurityKeyResult.sessionId,
     };
   };
   return toResult(
-    httpService.post(TwoStepVerification.ENABLE_SECURITY_KEY_CONFIG(userId), {}),
+    transport.post(TwoStepVerification.ENABLE_SECURITY_KEY_CONFIG(userId), {}),
     TwoStepVerification.TwoStepVerificationError,
-    additionalProcessingFunction
+    additionalProcessingFunction,
   );
 };
 
@@ -307,7 +302,7 @@ export const enableVerifySecurityKey = async (
   userId: string,
   sessionId: string,
   credentialNickname: string,
-  attestationResponse: unknown
+  attestationResponse: unknown,
 ): Promise<
   Result<
     TwoStepVerification.EnableVerifySecurityKeyReturnType,
@@ -315,19 +310,19 @@ export const enableVerifySecurityKey = async (
   >
 > => {
   return toResult(
-    httpService.post(TwoStepVerification.ENABLE_VERIFY_SECURITY_KEY_CONFIG(userId), {
+    transport.post(TwoStepVerification.ENABLE_VERIFY_SECURITY_KEY_CONFIG(userId), {
       sessionId,
       credentialNickname,
       attestationResponse,
-      secureAuthenticationIntent: await generateSecureAuthIntentV2()
+      secureAuthenticationIntent: await generateSecureAuthIntentV2(),
     }),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 };
 
 export const getSecurityKeyOptions = (
   userId: string,
-  challengeParameters: ChallengeIdAndActionType
+  challengeParameters: ChallengeIdAndActionType,
 ): Promise<
   Result<
     TwoStepVerification.GetSecurityKeyOptionsReturnType,
@@ -335,17 +330,17 @@ export const getSecurityKeyOptions = (
   >
 > =>
   toResult(
-    httpService.post(
+    transport.post(
       TwoStepVerification.GET_SECURITY_KEY_OPTIONS_CONFIG(userId),
-      challengeParameters
+      challengeParameters,
     ),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 // For security keys, the TwoStepVerification.Code is the JSON-encoded assertion response from the authenticator.
 export const verifySecurityKeyCredential = (
   userId: string,
-  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code
+  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code,
 ): Promise<
   Result<
     TwoStepVerification.VerifySecurityKeyCredentialReturnType,
@@ -353,16 +348,16 @@ export const verifySecurityKeyCredential = (
   >
 > =>
   toResult(
-    httpService.post(
+    transport.post(
       TwoStepVerification.VERIFY_SECURITY_KEY_CREDENTIAL_CONFIG(userId),
-      verificationParameters
+      verificationParameters,
     ),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const deleteSecurityKey = (
   userId: string,
-  credentialNicknames: string[]
+  credentialIDs: string[],
 ): Promise<
   Result<
     TwoStepVerification.DeleteSecurityKeyReturnType,
@@ -370,14 +365,32 @@ export const deleteSecurityKey = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.DELETE_SECURITY_KEY_CONFIG(userId), {
-      credentialNicknames
+    transport.post(TwoStepVerification.DELETE_SECURITY_KEY_CONFIG(userId), {
+      credentialIDs,
     }),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
+  );
+
+export const renameSecurityKey = (
+  userId: string,
+  credentialID: string,
+  newNickname: string,
+): Promise<
+  Result<
+    TwoStepVerification.RenameSecurityKeyReturnType,
+    TwoStepVerification.TwoStepVerificationError | null
+  >
+> =>
+  toResult(
+    transport.post(TwoStepVerification.RENAME_SECURITY_KEY_CONFIG(userId), {
+      credentialID,
+      newNickname,
+    }),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const listSecurityKey = (
-  userId: string
+  userId: string,
 ): Promise<
   Result<
     TwoStepVerification.ListSecurityKeyReturnType,
@@ -385,13 +398,13 @@ export const listSecurityKey = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.LIST_SECURITY_KEY_CONFIG(userId), {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.LIST_SECURITY_KEY_CONFIG(userId), {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const getPasskeyOptions = (
   userId: string,
-  challengeParameters: ChallengeIdAndActionType
+  challengeParameters: ChallengeIdAndActionType,
 ): Promise<
   Result<
     TwoStepVerification.GetPasskeyOptionsReturnType,
@@ -399,14 +412,14 @@ export const getPasskeyOptions = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.GET_PASSKEY_OPTIONS_CONFIG(userId), challengeParameters),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.GET_PASSKEY_OPTIONS_CONFIG(userId), challengeParameters),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 // For security keys, the TwoStepVerification.Code is the JSON-encoded assertion response from the authenticator.
 export const verifyPasskeyCredential = (
   userId: string,
-  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code
+  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code,
 ): Promise<
   Result<
     TwoStepVerification.VerifyPasskeyCredentialReturnType,
@@ -414,100 +427,100 @@ export const verifyPasskeyCredential = (
   >
 > =>
   toResult(
-    httpService.post(
+    transport.post(
       TwoStepVerification.VERIFY_PASSKEY_CREDENTIAL_CONFIG(userId),
-      verificationParameters
+      verificationParameters,
     ),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const getSpendFrictionStatus = (): Promise<
   Result<boolean, TwoStepVerification.TwoStepVerificationError | null>
 > =>
   toResult(
-    httpService.get(TwoStepVerification.GET_SPEND_FRICTION_STATUS_CONFIG, {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.get(TwoStepVerification.GET_SPEND_FRICTION_STATUS_CONFIG, {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const getTradeFrictionStatus = (): Promise<
   Result<boolean, TwoStepVerification.TwoStepVerificationError | null>
 > =>
   toResult(
-    httpService.get(TwoStepVerification.GET_TRADE_FRICTION_STATUS_CONFIG, {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.get(TwoStepVerification.GET_TRADE_FRICTION_STATUS_CONFIG, {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const getResaleFrictionStatus = (): Promise<
   Result<boolean, TwoStepVerification.TwoStepVerificationError | null>
 > =>
   toResult(
-    httpService.get(TwoStepVerification.GET_RESALE_FRICTION_STATUS_CONFIG, {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.get(TwoStepVerification.GET_RESALE_FRICTION_STATUS_CONFIG, {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const generateSpendFrictionChallenge = (): Promise<
   Result<string, TwoStepVerification.TwoStepVerificationError | null>
 > =>
   toResult(
-    httpService.post(TwoStepVerification.GENERATE_SPEND_FRICTION_CHALLENGE_CONFIG, {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.GENERATE_SPEND_FRICTION_CHALLENGE_CONFIG, {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const generateTradeFrictionChallenge = (): Promise<
   Result<string, TwoStepVerification.TwoStepVerificationError | null>
 > =>
   toResult(
-    httpService.post(TwoStepVerification.GENERATE_TRADE_FRICTION_CHALLENGE_CONFIG, {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.GENERATE_TRADE_FRICTION_CHALLENGE_CONFIG, {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const generateResaleFrictionChallenge = (): Promise<
   Result<string, TwoStepVerification.TwoStepVerificationError | null>
 > =>
   toResult(
-    httpService.post(TwoStepVerification.GENERATE_RESALE_FRICTION_CHALLENGE_CONFIG, {}),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.GENERATE_RESALE_FRICTION_CHALLENGE_CONFIG, {}),
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const redeemSpendFrictionChallenge = (
   challengeToken: string,
-  verificationToken: string
+  verificationToken: string,
 ): Promise<Result<boolean, TwoStepVerification.TwoStepVerificationError | null>> =>
   toResult(
-    httpService.post(TwoStepVerification.REDEEM_SPEND_FRICTION_CHALLENGE_CONFIG, {
+    transport.post(TwoStepVerification.REDEEM_SPEND_FRICTION_CHALLENGE_CONFIG, {
       challengeToken,
-      verificationToken
+      verificationToken,
     }),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const redeemTradeFrictionChallenge = (
   challengeToken: string,
-  verificationToken: string
+  verificationToken: string,
 ): Promise<Result<boolean, TwoStepVerification.TwoStepVerificationError | null>> =>
   toResult(
-    httpService.post(TwoStepVerification.REDEEM_TRADE_FRICTION_CHALLENGE_CONFIG, {
+    transport.post(TwoStepVerification.REDEEM_TRADE_FRICTION_CHALLENGE_CONFIG, {
       challengeToken,
-      verificationToken
+      verificationToken,
     }),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const redeemResaleFrictionChallenge = (
   challengeToken: string,
-  verificationToken: string
+  verificationToken: string,
 ): Promise<Result<boolean, TwoStepVerification.TwoStepVerificationError | null>> =>
   toResult(
-    httpService.post(TwoStepVerification.REDEEM_RESALE_FRICTION_CHALLENGE_CONFIG, {
+    transport.post(TwoStepVerification.REDEEM_RESALE_FRICTION_CHALLENGE_CONFIG, {
       challengeToken,
-      verificationToken
+      verificationToken,
     }),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const retryCrossDevice = (
   userId: string,
-  challengeParameters: ChallengeIdAndActionType
+  challengeParameters: ChallengeIdAndActionType,
 ): Promise<
   Result<
     TwoStepVerification.RetryCrossDeviceReturnType,
@@ -515,16 +528,16 @@ export const retryCrossDevice = (
   >
 > =>
   toResult(
-    httpService.post(
+    transport.post(
       TwoStepVerification.RETRY_CROSS_DEVICE_PROMPT_CONFIG(userId),
-      challengeParameters
+      challengeParameters,
     ),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const verifyCrossDevice = (
   userId: string,
-  challengeParameters: ChallengeIdAndActionType
+  challengeParameters: ChallengeIdAndActionType,
 ): Promise<
   Result<
     TwoStepVerification.VerifyCrossDeviceReturnType,
@@ -532,16 +545,16 @@ export const verifyCrossDevice = (
   >
 > =>
   toResult(
-    httpService.post(
+    transport.post(
       TwoStepVerification.VERIFY_CROSS_DEVICE_PROMPT_CONFIG(userId),
-      challengeParameters
+      challengeParameters,
     ),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const retractCrossDevice = (
   userId: string,
-  challengeParameters: ChallengeIdAndActionType
+  challengeParameters: ChallengeIdAndActionType,
 ): Promise<
   Result<
     TwoStepVerification.RetractCrossDeviceReturnType,
@@ -549,16 +562,16 @@ export const retractCrossDevice = (
   >
 > =>
   toResult(
-    httpService.post(
+    transport.post(
       TwoStepVerification.RETRACT_CROSS_DEVICE_PROMPT_CONFIG(userId),
-      challengeParameters
+      challengeParameters,
     ),
-    TwoStepVerification.TwoStepVerificationError
+    TwoStepVerification.TwoStepVerificationError,
   );
 
 export const verifyPasswordCode = (
   userId: string,
-  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code
+  verificationParameters: ChallengeIdAndActionType & TwoStepVerification.Code,
 ): Promise<
   Result<
     TwoStepVerification.VerifyPasswordReturnType,
@@ -566,6 +579,6 @@ export const verifyPasswordCode = (
   >
 > =>
   toResult(
-    httpService.post(TwoStepVerification.VERIFY_PASSWORD_CONFIG(userId), verificationParameters),
-    TwoStepVerification.TwoStepVerificationError
+    transport.post(TwoStepVerification.VERIFY_PASSWORD_CONFIG(userId), verificationParameters),
+    TwoStepVerification.TwoStepVerificationError,
   );

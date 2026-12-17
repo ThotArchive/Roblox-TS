@@ -1,3 +1,4 @@
+import classNames from "classnames";
 import React, { useRef, useCallback, useEffect } from "react";
 import { WithTranslationsProps } from "@rbx/core-scripts/react";
 import {
@@ -39,6 +40,7 @@ import GamesInfoTooltip from "../../common/components/GamesInfoTooltip";
 import { CommonGameSorts } from "../../common/constants/translationConstants";
 import { homePage } from "../../common/constants/configConstants";
 import HomeSortHeader from "../../common/components/HomeSortHeader";
+import { PersonalizedRecommendationsMenu } from "../../personalizedRecommendations/PersonalizedRecommendationsMenu";
 
 type THomePageGridDiscoveryApiProps = {
   gameData: TGameData[];
@@ -63,6 +65,7 @@ type THomePageGridDiscoveryApiProps = {
   translate: WithTranslationsProps["translate"];
   enableSponsoredFeedback?: boolean;
   sponsoredUserCohort?: string;
+  enableReportExperience?: boolean;
   enableReportAd?: boolean;
   sponsoredFooterAdLabelText?: string;
   sponsoredFooterAdLabelFirst?: boolean;
@@ -92,6 +95,7 @@ export const HomePageGrid = ({
   setHiddenUniverses,
   enableSponsoredFeedback,
   sponsoredUserCohort,
+  enableReportExperience,
   enableReportAd,
   sponsoredFooterAdLabelText,
   sponsoredFooterAdLabelFirst,
@@ -197,6 +201,15 @@ export const HomePageGrid = ({
     }
   }, [itemsPerRow]);
 
+  const personalizedRecommendationsSurfaceKey =
+    sort.topicLayoutData?.personalizedRecommendationsSurfaceKey;
+  const trailingComponent =
+    sort.topic?.trim() &&
+    typeof personalizedRecommendationsSurfaceKey === "string" &&
+    personalizedRecommendationsSurfaceKey.trim() ? (
+      <PersonalizedRecommendationsMenu surfaceKey={personalizedRecommendationsSurfaceKey} />
+    ) : undefined;
+
   return (
     <div data-testid="home-page-game-grid">
       {isNewSortHeaderEnabled ? (
@@ -216,10 +229,11 @@ export const HomePageGrid = ({
               : undefined
           }
           hideSeeAll
+          trailingComponent={trailingComponent}
         />
       ) : (
-        <div className="container-header">
-          <h2>
+        <div className={classNames("container-header", { "flex items-center": trailingComponent })}>
+          <h2 className={trailingComponent ? "grow" : undefined}>
             {sort.topic}
             {sort.topicId === homePage.adSortHomePageId && (
               <GamesInfoTooltip
@@ -231,6 +245,7 @@ export const HomePageGrid = ({
               />
             )}
           </h2>
+          {trailingComponent}
         </div>
       )}
 
@@ -258,6 +273,7 @@ export const HomePageGrid = ({
         page={PageContext.HomePage}
         enableSponsoredFeedback={enableSponsoredFeedback}
         sponsoredUserCohort={sponsoredUserCohort}
+        enableReportExperience={enableReportExperience}
         enableReportAd={enableReportAd}
         sponsoredFooterAdLabelText={sponsoredFooterAdLabelText}
         sponsoredFooterAdLabelFirst={sponsoredFooterAdLabelFirst}

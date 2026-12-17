@@ -1,21 +1,22 @@
 import React, {
   createContext,
-  ReactChild,
   ReactElement,
+  ReactNode,
   useEffect,
   useReducer,
-  useState
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { RequestService } from '../../../common/request';
-import { PromptAssignment, PromptType } from '../../../common/request/types/promptAssignments';
-import { getPersonalizedResources } from '../constants/resources';
-import { EventService } from '../services/eventService';
-import { AccountSecurityPromptAction } from './action';
-import ModalState from './modalState';
-import { AccountSecurityPromptState } from './state';
-import { runModalStateChangeEffect } from './stateEffects';
-import accountSecurityPromptStateReducer from './stateReducer';
+  useState,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { PromptRequestService } from "../requestService";
+import { PromptAssignment, PromptType } from "../../../common/request/types/promptAssignments";
+import { FEATURE_NAMESPACE } from "../app.config";
+import { getPersonalizedResources } from "../constants/resources";
+import { EventService } from "../services/eventService";
+import { AccountSecurityPromptAction } from "./action";
+import ModalState from "./modalState";
+import { AccountSecurityPromptState } from "./state";
+import { runModalStateChangeEffect } from "./stateEffects";
+import accountSecurityPromptStateReducer from "./stateReducer";
 
 export type AccountSecurityPromptContext = {
   state: AccountSecurityPromptState;
@@ -34,7 +35,7 @@ export const AccountSecurityPromptContext = createContext<AccountSecurityPromptC
   // the time that `useContext` is called. To avoid runtime errors as a result
   // of forgetting to wrap a subtree with a provider, we use `null` as the
   // default value and test for it whenever global state is accessed.
-  null
+  null,
 );
 
 type Props = {
@@ -42,9 +43,8 @@ type Props = {
   username: string;
   isUserUnder13: boolean;
   eventService: EventService;
-  requestService: RequestService;
-  translate: TranslateFunction;
-  children: ReactChild;
+  requestService: PromptRequestService;
+  children: ReactNode;
 };
 
 /**
@@ -58,9 +58,9 @@ export const AccountSecurityPromptContextProvider = ({
   isUserUnder13,
   eventService,
   requestService,
-  translate,
-  children
+  children,
 }: Props): ReactElement => {
+  const translate = useTranslations(FEATURE_NAMESPACE);
   let modalState = ModalState.NONE;
   // If the broader authenticator upsell has showBanner as false, go directly to the modal.
   const shouldGoDirectlyToAuthenticatorUpsell =
@@ -103,7 +103,7 @@ export const AccountSecurityPromptContextProvider = ({
     isFlowComplete: false,
     modalState,
     lastModalState: null,
-    emailAddress: ''
+    emailAddress: "",
   }));
 
   // Components will access and mutate state via these variables:
@@ -116,11 +116,16 @@ export const AccountSecurityPromptContextProvider = ({
    * have side-effects with respect to the app state.
    */
 
-  useEffect(() => runModalStateChangeEffect(eventService, state.modalState, state.lastModalState), [
-    eventService,
-    state.modalState,
-    state.lastModalState
-  ]);
+  useEffect(
+    () =>
+      runModalStateChangeEffect(
+        eventService,
+        promptAssignment.promptType,
+        state.modalState,
+        state.lastModalState,
+      ),
+    [eventService, promptAssignment.promptType, state.modalState, state.lastModalState],
+  );
 
   return (
     <AccountSecurityPromptContext.Provider value={{ state, dispatch }}>

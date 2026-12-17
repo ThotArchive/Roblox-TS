@@ -1,19 +1,12 @@
-import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
-import '../../../../css/challenge/securityQuestions/securityQuestions.scss';
-import '../../../../css/common/modalModern.scss';
-import '../../../../css/common/spinner.scss';
-import { RequestServiceDefault } from '../../../common/request';
-import App from './App';
-import {
-  COMMON_UI_MESSAGES_LANGUAGE_RESOURCES,
-  LOG_PREFIX,
-  SECURITY_QUESTIONS_LANGUAGE_RESOURCES,
-  TRANSLATION_CONFIG
-} from './app.config';
-import { RenderChallenge } from './interface';
-import { EventServiceDefault } from './services/eventService';
-import { MetricsServiceDefault } from './services/metricsService';
+import React from "react";
+import "../../../../css/challenge/securityQuestions/securityQuestions.css";
+import { RequestServiceDefault } from "../../../common/request";
+import App from "./App";
+import { TRANSLATION_NAMESPACES } from "./app.config";
+import { RenderChallenge } from "./interface";
+import { EventServiceDefault } from "./services/eventService";
+import { MetricsServiceDefault } from "./services/metricsService";
+import { mountChallenge, unmountChallenge } from "../challengeMount";
 
 // Global instance since we do not need Security Questions parameters for
 // instantiation.
@@ -22,7 +15,7 @@ const requestServiceDefault = new RequestServiceDefault();
 // Export some additional enums that are declared in the shared interface (they
 // are also defined in the shared interface, but we need to expose them in the
 // object hierarchy for the challenge component).
-export { ErrorCode } from './interface';
+export { ErrorCode } from "./interface";
 
 /**
  * Renders the Security Questions Challenge UI for a given set of parameters.
@@ -36,7 +29,7 @@ export const renderChallenge: RenderChallenge = ({
   renderInline,
   onChallengeCompleted,
   onChallengeInvalidated,
-  onModalChallengeAbandoned
+  onModalChallengeAbandoned,
 }) => {
   // Explicitly coerce user ID to string. Unlike some of the other challenge
   // services, the Security Questions API will reject requests that try to pass
@@ -48,7 +41,7 @@ export const renderChallenge: RenderChallenge = ({
   const container = document.getElementById(containerId);
   if (container !== null) {
     // Remove any existing instances of the app.
-    unmountComponentAtNode(container);
+    unmountChallenge(container);
 
     // Instantiate services externally to the app, which will offer future
     // flexibility (e.g. for mocking).
@@ -56,7 +49,8 @@ export const renderChallenge: RenderChallenge = ({
     const metricsService = new MetricsServiceDefault({ appType, requestServiceDefault });
 
     // Render the app on the selected element.
-    render(
+    mountChallenge(
+      container,
       <App
         userId={userId}
         sessionId={sessionId}
@@ -68,7 +62,7 @@ export const renderChallenge: RenderChallenge = ({
         onChallengeInvalidated={onChallengeInvalidated}
         onModalChallengeAbandoned={onModalChallengeAbandoned}
       />,
-      container
+      TRANSLATION_NAMESPACES,
     );
     metricsService.fireInitializedEvent();
     return true;

@@ -1,41 +1,29 @@
-import { TranslationConfig } from 'react-utilities';
-
-export const FEATURE_NAME = 'ProofOfWork' as const;
-export const LOG_PREFIX = 'Proof-of-Work:' as const;
+export const FEATURE_NAME = "ProofOfWork" as const;
+export const LOG_PREFIX = "Proof-of-Work:" as const;
 
 /**
- * Translations required by this web app (remember to also edit
- * `bundle.config.js` if changing this configuration).
+ * Translation namespaces used by this web app. Keep in sync with the challenge
+ * SCC's `component.json` (.NET) and `www-nextjs/src/i18n/config.ts` (Next.js).
  */
-export const TRANSLATION_CONFIG: TranslationConfig = {
-  common: ['CommonUI.Messages'],
-  feature: 'Feature.ProofOfWorkChallenge'
-};
-
-/**
- * Language resource keys for proof of work that are requested
- * dynamically.
- */
-export const PROOF_OF_WORK_LANGUAGE_RESOURCES = [
-  'Description.VerificationError',
-  'Description.VerificationSuccess',
-  'Description.VerifyingYouAreNotBot'
+export const TRANSLATION_NAMESPACES = [
+  "Feature.ProofOfWorkChallenge",
+  "CommonUI.Controls",
 ] as const;
 
 /**
  * Constants for event stream events.
  */
 export const EVENT_CONSTANTS = {
-  eventName: 'accountSecurityChallengeProofOfWorkEvent',
+  eventName: "accountSecurityChallengeProofOfWorkEvent",
   context: {
-    challengeInitialized: 'challengeInitialized',
-    puzzleInitialized: 'puzzleInitialized',
-    puzzleCompleted: 'puzzleCompleted',
-    challengeCompleted: 'challengeCompleted',
-    challengeInvalidated: 'challengeInvalidated',
-    challengeAbandoned: 'challengeAbandoned',
-    challengeTimeout: 'challengeTimeout'
-  }
+    challengeInitialized: "challengeInitialized",
+    puzzleInitialized: "puzzleInitialized",
+    puzzleCompleted: "puzzleCompleted",
+    challengeCompleted: "challengeCompleted",
+    challengeInvalidated: "challengeInvalidated",
+    challengeAbandoned: "challengeAbandoned",
+    challengeTimeout: "challengeTimeout",
+  },
 } as const;
 
 /**
@@ -43,16 +31,16 @@ export const EVENT_CONSTANTS = {
  */
 export const METRICS_CONSTANTS = {
   event: {
-    challengeInitialized: 'ChallengeInitialized',
-    puzzleInitialized: 'PuzzleInitialized',
-    puzzleCompleted: 'PuzzleCompleted',
-    challengeCompleted: 'ChallengeCompleted',
-    challengeInvalidated: 'ChallengeInvalidated',
-    challengeAbandoned: 'ChallengeAbandoned',
-    challengeTimeout: 'ChallengeTimeout'
+    challengeInitialized: "ChallengeInitialized",
+    puzzleInitialized: "PuzzleInitialized",
+    puzzleCompleted: "PuzzleCompleted",
+    challengeCompleted: "ChallengeCompleted",
+    challengeInvalidated: "ChallengeInvalidated",
+    challengeAbandoned: "ChallengeAbandoned",
+    challengeTimeout: "ChallengeTimeout",
   },
   sequence: {
-    puzzleWorkingTime: 'PuzzleWorkingTime',
-    challengeSolveTime: 'ChallengeSolveTime'
-  }
+    puzzleWorkingTime: "PuzzleWorkingTime",
+    challengeSolveTime: "ChallengeSolveTime",
+  },
 } as const;

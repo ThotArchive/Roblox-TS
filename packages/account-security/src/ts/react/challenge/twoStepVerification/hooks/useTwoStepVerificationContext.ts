@@ -1,5 +1,5 @@
-import { useContext } from 'react';
-import { TwoStepVerificationContext } from '../store/contextProvider';
+import { useContext } from "react";
+import { TwoStepVerificationContext } from "../store/contextProvider";
 
 /**
  * A wrapper around `useContext` for the prompt state, which throws if the
@@ -12,7 +12,7 @@ import { TwoStepVerificationContext } from '../store/contextProvider';
 const useTwoStepVerificationContext: () => TwoStepVerificationContext = () => {
   const context = useContext(TwoStepVerificationContext);
   if (context === null) {
-    throw new Error('TwoStepVerificationContext was not provided in the current scope');
+    throw new Error("TwoStepVerificationContext was not provided in the current scope");
   }
 
   return context;

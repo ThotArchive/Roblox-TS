@@ -28,6 +28,8 @@ export const isPremiumUser = (): boolean => userDataset()?.ispremiumuser === "tr
 
 export const isBlackbirdUser = (): boolean => userDataset()?.membership === "blackbird";
 
+export const hasVerifiedBadge = (): boolean => userDataset()?.hasverifiedbadge === "true";
+
 export type AuthenticatedUser = {
   isAuthenticated: true;
   id: number | null;
@@ -36,6 +38,7 @@ export type AuthenticatedUser = {
   created: string | null;
   isUnder13: boolean;
   isPremiumUser: boolean;
+  hasVerifiedBadge: boolean;
 };
 
 export const authenticatedUser = (): AuthenticatedUser | null => {
@@ -52,5 +55,6 @@ export const authenticatedUser = (): AuthenticatedUser | null => {
     created: dataset.created ?? null,
     isUnder13: dataset.isunder13 === "true",
     isPremiumUser: dataset.ispremiumuser === "true",
+    hasVerifiedBadge: dataset.hasverifiedbadge === "true",
   };
 };

@@ -11,7 +11,7 @@
  * The context in which biometric challenge is being called.
  */
 export enum BiometricType {
-  PersonaLivenessCheck = 'PersonaLivenessCheck'
+  PersonaLivenessCheck = "PersonaLivenessCheck",
 }
 
 /**
@@ -23,7 +23,7 @@ export enum ErrorCode {
   NOT_ENROLLED = 2,
   VERIFICATION_FAILED = 3,
   USER_CANCELLED = 4,
-  TIMEOUT = 5
+  TIMEOUT = 5,
 }
 
 /*
@@ -32,15 +32,31 @@ export enum ErrorCode {
 
 export type OnChallengeDisplayedData = {
   displayed: true;
+  reason?: string;
+  inquiryId?: string;
 };
 
 export type OnChallengeCompletedData = {
   biometricType: string;
+  inquiryId?: string;
+  reason?: string;
 };
 
 export type OnChallengeInvalidatedData = {
   errorCode: ErrorCode;
   errorMessage: string;
+  reason?: string;
+  inquiryId?: string;
+};
+
+/**
+ * Internal payload attached to `SET_CHALLENGE_ABANDONED`. Surfaces only on
+ * telemetry events; the public `onModalChallengeAbandoned` callback signature
+ * is unchanged.
+ */
+export type OnChallengeAbandonedData = {
+  reason?: string;
+  inquiryId?: string;
 };
 
 export type OnChallengeDisplayedCallback = (data: OnChallengeDisplayedData) => unknown;

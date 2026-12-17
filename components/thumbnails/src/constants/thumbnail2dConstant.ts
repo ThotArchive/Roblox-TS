@@ -177,6 +177,8 @@ export interface ThumbnailQueueItem {
   isCircular?: boolean;
   version?: number;
   headShape?: string;
+  includeBackground?: boolean;
+  includeProfileFrame?: boolean;
 }
 
 export interface CustomThumbnailQueueItem {

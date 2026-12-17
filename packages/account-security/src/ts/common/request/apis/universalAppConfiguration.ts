@@ -1,6 +1,6 @@
-import { Guac } from 'Roblox';
-import { Result } from '../../result';
-import * as UniversalAppConfiguration from '../types/universalAppConfiguration';
+import { callBehaviour } from "@rbx/core-scripts/guac";
+import { Result } from "../../result";
+import * as UniversalAppConfiguration from "../types/universalAppConfiguration";
 
 export const getSettingsUiPolicy = async (): Promise<
   Result<
@@ -9,16 +9,17 @@ export const getSettingsUiPolicy = async (): Promise<
   >
 > => {
   try {
-    const data = await Guac.callBehaviour<UniversalAppConfiguration.GetSettingsUIPolicyReturnType>(
-      'account-settings-ui'
-    );
+    const data =
+      await callBehaviour<UniversalAppConfiguration.GetSettingsUIPolicyReturnType>(
+        "account-settings-ui",
+      );
     return { isError: false, value: data };
   } catch (error) {
     return {
       isError: true,
       error: UniversalAppConfiguration.GetSettingsUIPolicyError.INTERNAL_ERROR,
       errorRaw: error,
-      errorStatusCode: null
+      errorStatusCode: null,
     };
   }
 };

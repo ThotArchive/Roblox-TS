@@ -1,14 +1,14 @@
-export const FEATURE_NAME = 'GenericChallenge' as const;
-export const LOG_PREFIX = 'Generic Challenge:' as const;
+export const FEATURE_NAME = "GenericChallenge" as const;
+export const LOG_PREFIX = "Generic Challenge:" as const;
 
 /**
  * Constants for event stream events.
  */
 export const EVENT_CONSTANTS = {
-  eventName: 'challengeClientAnalysisEventV1',
+  eventName: "challengeClientAnalysisEventV1",
   context: {
-    onCompleted: 'onCompleted'
-  }
+    onCompleted: "onCompleted",
+  },
 };
 
 /**
@@ -16,10 +16,10 @@ export const EVENT_CONSTANTS = {
  */
 export const METRIC_CONSTANTS = {
   event: {
-    success: 'Success',
-    parseFailure: 'ParseFailure',
-    renderFailure: 'RenderFailure',
-    continueFailure: 'ContinueFailure'
+    success: "Success",
+    parseFailure: "ParseFailure",
+    renderFailure: "RenderFailure",
+    continueFailure: "ContinueFailure",
   },
-  unknown: 'unknown'
+  unknown: "unknown",
 } as const;

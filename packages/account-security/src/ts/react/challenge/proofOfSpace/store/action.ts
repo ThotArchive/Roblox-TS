@@ -1,4 +1,4 @@
-import { OnChallengeCompletedData, OnChallengeInvalidatedData } from '../interface';
+import { OnChallengeCompletedData, OnChallengeInvalidatedData } from "../interface";
 
 export enum ProofOfSpaceActionType {
   SET_CHALLENGE_COMPLETED,
@@ -6,7 +6,7 @@ export enum ProofOfSpaceActionType {
   SET_CHALLENGE_ABANDONED,
   SET_CHALLENGE_TIMEOUT,
   HIDE_MODAL_CHALLENGE,
-  SHOW_MODAL_CHALLENGE
+  SHOW_MODAL_CHALLENGE,
 }
 
 export type ProofOfSpaceAction =

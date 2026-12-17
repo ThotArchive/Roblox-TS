@@ -1,7 +1,7 @@
-import { EnvironmentUrls } from 'Roblox';
-import { UrlConfig } from 'core-utilities';
+import EnvironmentUrls from "@rbx/environment-urls";
+import type { RequestConfig } from "../requestConfig";
 
-const URL_NOT_FOUND = 'URL_NOT_FOUND';
+const URL_NOT_FOUND = "URL_NOT_FOUND";
 const apiGatewayUrl = EnvironmentUrls.apiGatewayUrl ?? URL_NOT_FOUND;
 
 const accountSecurityServiceUrl = `${apiGatewayUrl}/account-security-service`;
@@ -10,35 +10,40 @@ export enum MetricsError {
   UNKNOWN = 1,
   REQUEST_TYPE_WAS_INVALID = 2,
   INVAID_METRIC_NAME = 3,
-  INVALID_METRIC_LABELS = 4
+  INVALID_METRIC_LABELS = 4,
 }
 
 export enum MetricName {
-  Event2sv = 'event_2sv',
-  SolveTime2sv = 'solve_time_2sv',
-  EventCaptcha = 'event_captcha',
-  SolveTimeCaptcha = 'solve_time_captcha',
-  EventPat = 'event_pat',
-  SolveTimePat = 'solve_time_pat',
-  EventPos = 'event_pos',
-  PuzzleComputeTimePos = 'puzzle_compute_time_pos',
-  SolveTimePos = 'solve_time_pos',
-  EventPow = 'event_pow',
-  PuzzleComputeTimePow = 'puzzle_compute_time_pow',
-  SolveTimePow = 'solve_time_pow',
-  EventRostile = 'event_rostile',
-  SolveTimeRostile = 'solve_time_rostile',
-  EventSecurityQuestion = 'event_security_question',
-  EventGeneric = 'event_generic',
-  EventDeviceIntegrity = 'event_device_integrity',
-  SolveTimeDeviceIntegrity = 'solve_time_device_integrity',
-  EventPhoneVerification = 'event_phone_verification',
-  SolveTimePhoneVerification = 'solve_time_phone_verification',
-  EventEmailVerification = 'event_email_verification',
-  SolveTimeEmailVerification = 'solve_time_email_verification',
-  EventPersonaLiveness = 'event_persona_liveness',
-  SolveTimePersonaLiveness = 'solve_time_persona_liveness',
-  EventGenericHybrid = 'event_generic_hybrid'
+  Event2sv = "event_2sv",
+  SolveTime2sv = "solve_time_2sv",
+  EventCaptcha = "event_captcha",
+  SolveTimeCaptcha = "solve_time_captcha",
+  EventPat = "event_pat",
+  SolveTimePat = "solve_time_pat",
+  EventPos = "event_pos",
+  PuzzleComputeTimePos = "puzzle_compute_time_pos",
+  SolveTimePos = "solve_time_pos",
+  EventPow = "event_pow",
+  PuzzleComputeTimePow = "puzzle_compute_time_pow",
+  SolveTimePow = "solve_time_pow",
+  EventRostile = "event_rostile",
+  SolveTimeRostile = "solve_time_rostile",
+  EventSecurityQuestion = "event_security_question",
+  EventGeneric = "event_generic",
+  EventDeviceIntegrity = "event_device_integrity",
+  SolveTimeDeviceIntegrity = "solve_time_device_integrity",
+  EventPhoneVerification = "event_phone_verification",
+  SolveTimePhoneVerification = "solve_time_phone_verification",
+  EventEmailVerification = "event_email_verification",
+  SolveTimeEmailVerification = "solve_time_email_verification",
+  EventPersonaLiveness = "event_persona_liveness",
+  SolveTimePersonaLiveness = "solve_time_persona_liveness",
+  EventGenericHybrid = "event_generic_hybrid",
+  EventCaptchaV2 = "event_captcha_v2",
+  SolveTimeCaptchaV2 = "solve_time_captcha_v2",
+  SensorFinishTimeCaptchaV2 = "sensor_finish_time_captcha_v2",
+  EventTurnstile = "event_turnstile",
+  SolveTimeTurnstile = "solve_time_turnstile",
 }
 
 export type Metric =
@@ -332,6 +337,8 @@ export type Metric =
       labelValues: {
         // eslint-disable-next-line camelcase
         event_type: string;
+        reason: string;
+        application_type: string;
       };
     }
   | {
@@ -340,6 +347,8 @@ export type Metric =
       labelValues: {
         // eslint-disable-next-line camelcase
         event_type: string;
+        reason: string;
+        application_type: string;
       };
     }
   | {
@@ -351,13 +360,80 @@ export type Metric =
         // eslint-disable-next-line camelcase
         hybrid_target: string;
       };
+    }
+  | {
+      name: MetricName.EventCaptchaV2;
+      value: number;
+      labelValues: {
+        // eslint-disable-next-line camelcase
+        event_type: string;
+        // `application_type` is the app type of the client
+        // such as iOS, Android, etc.
+        // eslint-disable-next-line camelcase
+        application_type: string;
+        // `action_type` is  the canonical action that trigered the challenge.
+        // eslint-disable-next-line camelcase
+        action_type: string;
+      };
+    }
+  | {
+      name: MetricName.SolveTimeCaptchaV2;
+      value: number;
+      labelValues: {
+        // eslint-disable-next-line camelcase
+        event_type: string;
+        // `application_type` is the app type of the client
+        // such as iOS, Android, etc.
+        // eslint-disable-next-line camelcase
+        application_type: string;
+        // `action_type` is  the canonical action that trigered the challenge.
+        // eslint-disable-next-line camelcase
+        action_type: string;
+      };
+    }
+  | {
+      name: MetricName.SensorFinishTimeCaptchaV2;
+      value: number;
+      labelValues: {
+        // `application_type` is the app type of the client
+        // such as iOS, Android, etc.
+        // eslint-disable-next-line camelcase
+        application_type: string;
+        // `action_type` is  the canonical action that trigered the challenge.
+        // eslint-disable-next-line camelcase
+        action_type: string;
+      };
+    }
+  | {
+      name: MetricName.EventTurnstile;
+      value: number;
+      labelValues: {
+        // eslint-disable-next-line camelcase
+        event_type: string;
+        // `application_type` is the app type of the client
+        // such as iOS, Android, etc.
+        // eslint-disable-next-line camelcase
+        application_type: string;
+      };
+    }
+  | {
+      name: MetricName.SolveTimeTurnstile;
+      value: number;
+      labelValues: {
+        // eslint-disable-next-line camelcase
+        event_type: string;
+        // `application_type` is the app type of the client
+        // such as iOS, Android, etc.
+        // eslint-disable-next-line camelcase
+        application_type: string;
+      };
     };
 
 /**
  * Request Type: `POST`.
  */
-export const RECORD_METRICS_CONFIG: UrlConfig = {
+export const RECORD_METRICS_CONFIG: RequestConfig = {
   withCredentials: true,
   url: `${accountSecurityServiceUrl}/v1/metrics/record`,
-  timeout: 10000
+  timeout: 10000,
 };

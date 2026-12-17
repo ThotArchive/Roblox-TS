@@ -1,13 +1,23 @@
-import { localStorageService } from 'core-roblox-utilities';
-import { httpResponseCodes } from 'core-utilities';
-import React, { useCallback, useEffect, useState } from 'react';
-import { Modal } from 'react-style-guide';
-import InlineChallenge from '../../../common/inlineChallenge';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import { mapPrivateAccessTokenErrorToChallengeErrorCode } from '../constants/resources';
-import { AnswerState } from '../constants/types';
-import usePrivateAccessTokenContext from '../hooks/usePrivateAccessTokenContext';
-import { PrivateAccessTokenActionType } from '../store/action';
+import { getItem, setItem } from "@rbx/core-lib/local-storage";
+import React, { useCallback, useEffect, useState } from "react";
+import { DialogBody, ProgressCircle } from "@rbx/foundation-ui";
+import AccountSecurityDialog from "../../../common/accountSecurityDialog";
+import { HttpStatus } from "../../../../common/request/requestConfig";
+import InlineChallenge from "../../../common/inlineChallenge";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
+import { mapPrivateAccessTokenErrorToChallengeErrorCode } from "../constants/resources";
+import { AnswerState } from "../constants/types";
+import usePrivateAccessTokenContext from "../hooks/usePrivateAccessTokenContext";
+import { PrivateAccessTokenActionType } from "../store/action";
+
+// Challenge session identifier key.
+const CHALLENGE_ID_KEY = "ChallengeId";
+
+declare module "@rbx/core-lib/local-storage" {
+  interface LocalStorageRegistry {
+    ChallengeId: string;
+  }
+}
 
 /**
  * A container element for the Private-Access-Token challenge.
@@ -15,18 +25,13 @@ import { PrivateAccessTokenActionType } from '../store/action';
 const PrivateAccessToken: React.FC = () => {
   const {
     state: { renderInline, challengeId, resources, requestService, metricsService, eventService },
-    dispatch
+    dispatch,
   } = usePrivateAccessTokenContext();
 
   /*
    * Component State
    */
   const [answerState, setAnswerState] = useState<AnswerState>(AnswerState.INITIAL);
-
-  /*
-   * Challenge session identifier key.
-   */
-  const CHALLENGE_ID_KEY = 'ChallengeId';
 
   /*
    * Event Handlers
@@ -39,26 +44,24 @@ const PrivateAccessToken: React.FC = () => {
     // Check if the component with the same challenge id has tried to redeem PAT token previously,
     // if so then we opt to not duplicate the request,
     // if not then we will memoize it in the local storage.
-    const currentChallengeId = localStorageService.getLocalStorage(CHALLENGE_ID_KEY) as
-      | string
-      | undefined;
+    const currentChallengeId = getItem(CHALLENGE_ID_KEY);
     if (challengeId === currentChallengeId) {
       return;
     }
-    localStorageService.setLocalStorage(CHALLENGE_ID_KEY, challengeId);
+    setItem(CHALLENGE_ID_KEY, challengeId);
 
     const result = await requestService.privateAccessToken.getPatToken(challengeId);
 
     if (result.isError) {
       // CASE: getPATToken yields a 401 status indicating device/platform is not supporting PAT.
       // Pass empty redemption token for verification.
-      if (result.errorStatusCode === httpResponseCodes.unauthorized) {
+      if (result.errorStatusCode === HttpStatus.unauthorized) {
         setAnswerState(AnswerState.COMPLETED_SUCCESS);
         dispatch({
           type: PrivateAccessTokenActionType.SET_CHALLENGE_COMPLETED,
           onChallengeCompletedData: {
-            redemptionToken: ''
-          }
+            redemptionToken: "",
+          },
         });
         eventService.sendChallengeCompletedEvent(false);
         metricsService.fireChallengeCompletedEvent();
@@ -70,8 +73,8 @@ const PrivateAccessToken: React.FC = () => {
         type: PrivateAccessTokenActionType.SET_CHALLENGE_INVALIDATED,
         onChallengeInvalidatedData: {
           errorCode: mapPrivateAccessTokenErrorToChallengeErrorCode(result.error),
-          errorMessage: resources.Description.VerificationError
-        }
+          errorMessage: resources.Description.VerificationError,
+        },
       });
     } else {
       // CASE: getPATToken returns redemption token. Handles successful completion of challenge.
@@ -81,8 +84,8 @@ const PrivateAccessToken: React.FC = () => {
       dispatch({
         type: PrivateAccessTokenActionType.SET_CHALLENGE_COMPLETED,
         onChallengeCompletedData: {
-          redemptionToken: result.value.redemptionToken
-        }
+          redemptionToken: result.value.redemptionToken,
+        },
       });
     }
   }, [
@@ -92,7 +95,7 @@ const PrivateAccessToken: React.FC = () => {
     answerState,
     metricsService,
     eventService,
-    challengeId
+    challengeId,
   ]);
 
   /*
@@ -110,15 +113,30 @@ const PrivateAccessToken: React.FC = () => {
   return renderInline ? (
     <InlineChallenge titleText={resources.Description.VerifyingYouAreNotBot}>
       <InlineChallengeBody>
-        <span className='spinner spinner-default spinner-no-margin' />
+        <div className="flex justify-center">
+          <ProgressCircle
+            variant="Indeterminate"
+            size="Small"
+            ariaLabel={resources.Description.VerifyingYouAreNotBot}
+          />
+        </div>
       </InlineChallengeBody>
     </InlineChallenge>
   ) : (
-    <Modal className='modal-modern' backdrop='static'>
-      <Modal.Body>
-        <span className='spinner spinner-default spinner-no-margin' />
-      </Modal.Body>
-    </Modal>
+    // Known issue: this modal has never opened (the legacy `Modal` had no `show`); kept as-is.
+    <AccountSecurityDialog
+      open={false}
+      onClose={() => undefined}
+      hiddenTitle={resources.Description.VerifyingYouAreNotBot}
+    >
+      <DialogBody className="flex justify-center">
+        <ProgressCircle
+          variant="Indeterminate"
+          size="Small"
+          ariaLabel={resources.Description.VerifyingYouAreNotBot}
+        />
+      </DialogBody>
+    </AccountSecurityDialog>
   );
 };
 

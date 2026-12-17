@@ -1,19 +1,17 @@
-import { useEffect, useState } from "react";
 import { ValidHttpUrl } from "@rbx/core-scripts/util/url";
-import { Button, Loading } from "@rbx/core-ui/legacy/react-style-guide";
-import { TranslateFunction, withTranslations } from "@rbx/core-scripts/legacy/react-utilities";
-import { translations } from "../constants/translations";
 import { PlayabilityStatus } from "../constants/playabilityStatus";
-import playButtonService from "../services/playButtonService";
+import usePurchaseProductData from "../hooks/usePurchaseProductData";
+import { usePlayButtonTranslate } from "../hooks/usePlayButtonTranslate";
 import {
   TGetProductDetails,
-  TGetProductInfo,
   TPlayabilityStatusPurchaseRequired,
-  ValueOf,
   type TPlayButtonPageContext,
 } from "../types/playButtonTypes";
+import { buttonWidths, TButtonWidth } from "../constants/buttonWidths";
 import FiatPurchaseButton from "./FiatPurchaseButton";
 import RobuxPurchaseButton from "./RobuxPurchaseButton";
+import LoadingButton from "./LoadingButton";
+import "./playButton.css";
 
 enum PurchaseType {
   Robux = "Robux",
@@ -37,7 +35,7 @@ export type TPurchaseButtonContainerProps = {
   universeId: string;
   placeId: string;
   iconClassName?: string;
-  buttonWidth?: ValueOf<typeof Button.widths>;
+  buttonWidth?: TButtonWidth;
   buttonClassName?: string;
   refetchPlayabilityStatus: () => void;
   hideButtonText?: boolean;
@@ -48,50 +46,23 @@ export type TPurchaseButtonContainerProps = {
 };
 
 export const PurchaseButtonContainer = ({
-  translate,
   universeId,
   placeId,
-  iconClassName = "icon-robux-white",
-  buttonWidth = Button.widths.full,
-  buttonClassName = "btn-economy-robux-white-lg",
+  iconClassName = "icon icon-regular-robux size-400",
+  buttonWidth = buttonWidths.full,
+  buttonClassName = "game-play-button-purchase-lg",
   refetchPlayabilityStatus,
   hideButtonText = false,
   redirectPurchaseUrl,
   playabilityStatus,
   showDefaultPurchaseText = false,
   pageContext,
-}: TPurchaseButtonContainerProps & {
-  translate: TranslateFunction;
-}): React.JSX.Element => {
-  const [productInfo, setProductInfo] = useState<TGetProductInfo | undefined>(undefined);
-  const [productDetails, setProductDetails] = useState<TGetProductDetails | undefined>(undefined);
-  useEffect(() => {
-    const fetchProductInfo = async () => {
-      try {
-        const response = await playButtonService.getProductInfo([universeId]);
-        setProductInfo(response);
-      } catch (e) {
-        console.error(e);
-      }
-    };
+}: TPurchaseButtonContainerProps): React.JSX.Element => {
+  const translate = usePlayButtonTranslate();
+  const { productInfo, productDetails, isLoading } = usePurchaseProductData(universeId, placeId);
 
-    const fetchProductDetails = async () => {
-      try {
-        const response = await playButtonService.getProductDetails([placeId]);
-        setProductDetails(response);
-      } catch (e) {
-        console.error(e);
-      }
-    };
-
-    // eslint-disable-next-line no-void
-    void fetchProductInfo();
-    // eslint-disable-next-line no-void
-    void fetchProductDetails();
-  }, [placeId, universeId]);
-
-  if (productInfo === undefined || productDetails === undefined) {
-    return <Loading />;
+  if (isLoading) {
+    return <LoadingButton buttonClassName={buttonClassName} buttonWidth={buttonWidth} />;
   }
 
   return getPurchaseType(playabilityStatus, productDetails) === PurchaseType.Fiat ? (
@@ -124,7 +95,4 @@ export const PurchaseButtonContainer = ({
   );
 };
 
-export default withTranslations<TPurchaseButtonContainerProps>(
-  PurchaseButtonContainer,
-  translations,
-);
+export default PurchaseButtonContainer;

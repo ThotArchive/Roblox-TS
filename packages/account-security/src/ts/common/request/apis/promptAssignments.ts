@@ -1,8 +1,8 @@
-import { httpService } from 'core-utilities';
-import { Result } from '../../result';
-import { toResult } from '../common';
-import * as PromptAssignments from '../types/promptAssignments';
-import { DisplayType, PromptType } from '../types/promptAssignments';
+import transport from "../requestTransport";
+import { Result } from "../../result";
+import { toResult } from "../common";
+import * as PromptAssignments from "../types/promptAssignments";
+import { DisplayType, PromptType } from "../types/promptAssignments";
 
 export const getAllForCurrentUser = async (): Promise<
   Result<
@@ -14,10 +14,10 @@ export const getAllForCurrentUser = async (): Promise<
     PromptAssignments.GetAllForCurrentUserReturnType,
     PromptAssignments.PromptAssignmentsError | null
   > = await toResult(
-    httpService.get(PromptAssignments.GET_ALL_FOR_CURRENT_USER_CONFIG, {
-      shouldReturnMetadata: true
+    transport.get(PromptAssignments.GET_ALL_FOR_CURRENT_USER_CONFIG, {
+      shouldReturnMetadata: true,
     }),
-    PromptAssignments.PromptAssignmentsError
+    PromptAssignments.PromptAssignmentsError,
   );
   if (result.isError) {
     return result;
@@ -33,8 +33,8 @@ export const getAllForCurrentUser = async (): Promise<
         ? // For generic prompts, we don't necessarily need to know their prompt
           // types as long as we are given information on how to display them.
           Object.values(DisplayType).includes(value.metadata.displayType)
-        : Object.values(PromptType).includes(value.promptType)
-    )
+        : Object.values(PromptType).includes(value.promptType),
+    ),
   };
 
   return result;
@@ -42,7 +42,7 @@ export const getAllForCurrentUser = async (): Promise<
 
 export const updateForCurrentUser = (
   action: PromptAssignments.UpdateAction,
-  promptType: string
+  promptType: string,
 ): Promise<
   Result<
     PromptAssignments.UpdateForCurrentUserReturnType,
@@ -50,10 +50,10 @@ export const updateForCurrentUser = (
   >
 > => {
   return toResult(
-    httpService.post(PromptAssignments.UPDATE_FOR_CURRENT_USER_CONFIG, {
+    transport.post(PromptAssignments.UPDATE_FOR_CURRENT_USER_CONFIG, {
       action,
-      promptType
+      promptType,
     }),
-    PromptAssignments.PromptAssignmentsError
+    PromptAssignments.PromptAssignmentsError,
   );
 };

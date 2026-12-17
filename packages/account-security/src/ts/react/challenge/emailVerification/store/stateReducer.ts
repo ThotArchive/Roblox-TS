@@ -1,10 +1,10 @@
-import { mapChallengeErrorCodeToResource } from '../constants/resources';
-import { EmailVerificationAction, EmailVerificationActionType } from './action';
-import { EmailVerificationState } from './state';
+import { mapChallengeErrorCodeToResource } from "../constants/resources";
+import { EmailVerificationAction, EmailVerificationActionType } from "./action";
+import { EmailVerificationState } from "./state";
 
 const emailVerificationStateReducer = (
   oldState: EmailVerificationState,
-  action: EmailVerificationAction
+  action: EmailVerificationAction,
 ): EmailVerificationState => {
   const newState = { ...oldState };
   switch (action.type) {
@@ -15,7 +15,7 @@ const emailVerificationStateReducer = (
     case EmailVerificationActionType.SET_CHALLENGE_INVALIDATED:
       newState.onChallengeInvalidatedData = {
         errorCode: action.errorCode,
-        errorMessage: mapChallengeErrorCodeToResource(oldState.resources, action.errorCode)
+        errorMessage: mapChallengeErrorCodeToResource(oldState.resources, action.errorCode),
       };
       newState.isModalVisible = false;
       return newState;

@@ -1,20 +1,20 @@
-import React, { useState } from 'react';
-import { Modal } from 'react-style-guide';
-import * as TwoStepVerification from '../../../../common/request/types/twoStepVerification';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import { InlineChallengeFooter } from '../../../common/inlineChallengeFooter';
-import InputControl, { validateTrue } from '../../../common/inputControl';
-import { FooterButtonConfig, FragmentModalFooter } from '../../../common/modalFooter';
-import RememberDeviceCheckBox from '../components/rememberDeviceCheckBox';
-import SupportHelp from '../components/supportHelp';
-import { RECOVERY_CODE_LENGTH, REGEX_RECOVERY_CODE } from '../constants/patterns';
+import React, { useState } from "react";
+import { DialogBody } from "@rbx/foundation-ui";
+import * as TwoStepVerification from "../../../../common/request/types/twoStepVerification";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
+import AccountSecurityInput from "../../../common/accountSecurityInput";
+import { validateTrue } from "../../../common/inputValidation";
+import RememberDeviceCheckBox from "../components/rememberDeviceCheckBox";
+import VerificationFooter, { VerificationFooterButton } from "../components/verificationFooter";
+import SupportHelp from "../components/supportHelp";
+import { RECOVERY_CODE_LENGTH, REGEX_RECOVERY_CODE } from "../constants/patterns";
 import {
   mapTwoStepVerificationErrorToChallengeErrorCode,
-  mapTwoStepVerificationErrorToResource
-} from '../constants/resources';
-import { useActiveMediaType } from '../hooks/useActiveMediaType';
-import useTwoStepVerificationContext from '../hooks/useTwoStepVerificationContext';
-import { TwoStepVerificationActionType } from '../store/action';
+  mapTwoStepVerificationErrorToResource,
+} from "../constants/resources";
+import { useActiveMediaType } from "../hooks/useActiveMediaType";
+import useTwoStepVerificationContext from "../hooks/useTwoStepVerificationContext";
+import { TwoStepVerificationActionType } from "../store/action";
 
 type Props = {
   requestInFlight: boolean;
@@ -29,7 +29,7 @@ type Props = {
 const RecoveryCodeInput: React.FC<Props> = ({
   requestInFlight,
   setRequestInFlight,
-  children
+  children,
 }: Props) => {
   const {
     state: {
@@ -43,7 +43,7 @@ const RecoveryCodeInput: React.FC<Props> = ({
       metricsService,
       requestService,
     },
-    dispatch
+    dispatch,
   } = useTwoStepVerificationContext();
   const activeMediaType = useActiveMediaType();
 
@@ -51,7 +51,7 @@ const RecoveryCodeInput: React.FC<Props> = ({
    * Component State
    */
 
-  const [code, setCode] = useState<string>('');
+  const [code, setCode] = useState<string>("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [rememberDevice, setRememberDevice] = useState<boolean>(false);
@@ -71,7 +71,7 @@ const RecoveryCodeInput: React.FC<Props> = ({
     const result = await requestService.twoStepVerification.verifyRecoveryCode(userId, {
       challengeId,
       actionType,
-      code
+      code,
     });
     if (result.isError) {
       eventService.sendCodeVerificationFailedEvent(
@@ -79,7 +79,7 @@ const RecoveryCodeInput: React.FC<Props> = ({
         actionType,
         TwoStepVerification.TwoStepVerificationError[
           result.error || TwoStepVerification.TwoStepVerificationError.UNKNOWN
-        ]
+        ],
       );
       if (
         result.error === TwoStepVerification.TwoStepVerificationError.INVALID_USER_ID ||
@@ -87,7 +87,7 @@ const RecoveryCodeInput: React.FC<Props> = ({
       ) {
         dispatch({
           type: TwoStepVerificationActionType.SET_CHALLENGE_INVALIDATED,
-          errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(result.error)
+          errorCode: mapTwoStepVerificationErrorToChallengeErrorCode(result.error),
         });
         return;
       }
@@ -104,8 +104,8 @@ const RecoveryCodeInput: React.FC<Props> = ({
       type: TwoStepVerificationActionType.SET_CHALLENGE_COMPLETED,
       onChallengeCompletedData: {
         verificationToken: result.value.verificationToken,
-        rememberDevice
-      }
+        rememberDevice,
+      },
     });
   };
 
@@ -115,29 +115,23 @@ const RecoveryCodeInput: React.FC<Props> = ({
 
   const codeValid = codeError === null && code.length === RECOVERY_CODE_LENGTH;
 
-  const positiveButton: FooterButtonConfig = {
-    // Show a spinner as the button content when a request is in flight.
-    content: requestInFlight ? (
-      <span className='spinner spinner-xs spinner-no-margin' />
-    ) : (
-      resources.Action.Verify
-    ),
+  const positiveButton: VerificationFooterButton = {
     label: resources.Action.Verify,
     enabled: !requestInFlight && codeValid,
-    action: verifyCode
+    loading: requestInFlight,
+    action: verifyCode,
   };
 
-  const BodyElement = renderInline ? InlineChallengeBody : Modal.Body;
-  const FooterElement = renderInline ? InlineChallengeFooter : FragmentModalFooter;
+  const BodyElement = renderInline ? InlineChallengeBody : DialogBody;
   const lockIconClassName = renderInline
-    ? 'inline-challenge-protection-shield-icon'
-    : 'modal-protection-shield-icon';
+    ? "inline-challenge-protection-shield-icon"
+    : "modal-protection-shield-icon";
   const marginBottomClassName = renderInline
-    ? 'inline-challenge-margin-bottom'
-    : 'modal-margin-bottom';
+    ? "inline-challenge-margin-bottom"
+    : "modal-margin-bottom";
   const marginBottomXLargeClassName = renderInline
-    ? 'inline-challenge-margin-bottom-xlarge'
-    : 'modal-margin-bottom-xlarge';
+    ? "inline-challenge-margin-bottom-xlarge"
+    : "modal-margin-bottom-xlarge";
 
   /*
    * Component Markup
@@ -149,9 +143,9 @@ const RecoveryCodeInput: React.FC<Props> = ({
         <div className={lockIconClassName} />
         <p className={marginBottomXLargeClassName}>{resources.Label.EnterRecoveryCode}</p>
 
-        <InputControl
-          id='two-step-verification-code-input'
-          inputType='text'
+        <AccountSecurityInput
+          id="two-step-verification-code-input"
+          inputType="text"
           disabled={requestInFlight}
           value={code}
           setValue={setCode}
@@ -162,11 +156,10 @@ const RecoveryCodeInput: React.FC<Props> = ({
           handleSubmit={verifyCode}
           onChange={clearRequestError}
           // Optional parameters:
-          autoComplete='off'
+          autoComplete="off"
           placeholder={resources.Label.CodeInputPlaceholderText(RECOVERY_CODE_LENGTH)}
           maxLength={RECOVERY_CODE_LENGTH}
           validCharactersRegEx={REGEX_RECOVERY_CODE}
-          hideFeedback
           concealInput
           autoFocus
         />
@@ -179,13 +172,14 @@ const RecoveryCodeInput: React.FC<Props> = ({
             className={marginBottomXLargeClassName}
           />
         )}
-
-        {children}
       </BodyElement>
-      <FooterElement positiveButton={positiveButton} negativeButton={null}>
+      <VerificationFooter positiveButton={positiveButton}>
+        {children}
         <SupportHelp className={marginBottomClassName} />
-        <p className='text-footer'>{resources.Description.SecurityWarningShortBackupCodes}</p>
-      </FooterElement>
+        <p className="text-caption-small content-default">
+          {resources.Description.SecurityWarningShortBackupCodes}
+        </p>
+      </VerificationFooter>
     </React.Fragment>
   );
 };

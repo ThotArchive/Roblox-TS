@@ -1,11 +1,17 @@
-import React, { createContext, ReactChild, ReactElement, useMemo, useReducer, useState } from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { ForceActionRedirect } from '@rbx/generic-challenge-types';
-import { DelayParameters } from '../../twoStepVerification/delay';
-import { useMaybeConditionalDynamicBody } from '../app.config';
-import { ForceActionRedirectAction } from './action';
-import { ForceActionRedirectState } from './state';
-import forceActionStateReducer from './stateReducer';
+import React, {
+  createContext,
+  ReactNode,
+  ReactElement,
+  useMemo,
+  useReducer,
+  useState,
+} from "react";
+import { ForceActionRedirect } from "@rbx/generic-challenge-types";
+import { DelayParameters } from "../../twoStepVerification/delay";
+import { ForceActionRedirectConfig, useMaybeConditionalDynamicBody } from "../app.config";
+import { ForceActionRedirectAction } from "./action";
+import { ForceActionRedirectState } from "./state";
+import forceActionStateReducer from "./stateReducer";
 
 export type ForceActionRedirectContext = {
   state: ForceActionRedirectState;
@@ -24,18 +30,18 @@ export const ForceActionRedirectContext = createContext<ForceActionRedirectConte
   // the time that `useContext` is called. To avoid runtime errors as a result
   // of forgetting to wrap a subtree with a provider, we use `null` as the
   // default value and test for it whenever global state is accessed.
-  null
+  null,
 );
 
 type Props = {
-  forceActionRedirectChallengeConfig: ForceActionRedirect.ForceActionRedirectChallengeConfig;
+  forceActionRedirectChallengeConfig: ForceActionRedirectConfig;
   renderInline: boolean;
-  translate: TranslateFunction;
+  translate: ForceActionRedirect.ForceActionRedirectTranslateFunction;
   onModalChallengeAbandoned: ForceActionRedirect.OnModalChallengeAbandonedCallback | null;
   onChallengeAbandoned: ForceActionRedirect.OnChallengeAbandonedCallback | null;
   delayParameters?: DelayParameters;
   bodyTranslationKey?: string;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 /**
@@ -51,11 +57,11 @@ export const ForceActionRedirectContextProvider = ({
   onChallengeAbandoned,
   delayParameters,
   bodyTranslationKey,
-  children
+  children,
 }: Props): ReactElement => {
-  const definedKey = (bodyTranslationKey ?? 'Denied.Body');
-  const definedNonEmptyKey = definedKey === '' ? 
-    'Denied.Body' : definedKey;
+  const defaultBodyKey = forceActionRedirectChallengeConfig.defaultBodyKey ?? "Denied.Body";
+  const definedKey = bodyTranslationKey ?? defaultBodyKey;
+  const definedNonEmptyKey = definedKey === "" ? defaultBodyKey : definedKey;
   const dynamicBody = useMaybeConditionalDynamicBody(
     definedNonEmptyKey,
     translate,
@@ -65,12 +71,15 @@ export const ForceActionRedirectContextProvider = ({
   // Base resources are computed once; the Body field is overridden reactively
   // by the hook above when trusted session count resolves.
   const [baseResources] = useState(() =>
-    forceActionRedirectChallengeConfig.getTranslationResources(translate)
+    forceActionRedirectChallengeConfig.getTranslationResources(translate),
   );
-  const resources = useMemo(() => ({
-    ...baseResources,
-    Body: dynamicBody,
-  }), [baseResources, dynamicBody]);
+  const resources = useMemo(
+    () => ({
+      ...baseResources,
+      Body: dynamicBody,
+    }),
+    [baseResources, dynamicBody],
+  );
 
   const [initialState] = useState<ForceActionRedirectState>(() => ({
     // Immutable parameters:
@@ -84,7 +93,7 @@ export const ForceActionRedirectContextProvider = ({
     onChallengeAbandoned,
 
     // Mutable state:
-    isModalVisible: true
+    isModalVisible: true,
   }));
 
   // Components will access and mutate state via these variables:
@@ -92,10 +101,13 @@ export const ForceActionRedirectContextProvider = ({
 
   // Override resources.Body with the reactive hook result so it updates
   // when the trusted session count resolves.
-  const state = useMemo(() => ({
-    ...reducerState,
-    resources,
-  }), [reducerState, resources]);
+  const state = useMemo(
+    () => ({
+      ...reducerState,
+      resources,
+    }),
+    [reducerState, resources],
+  );
 
   return (
     <ForceActionRedirectContext.Provider value={{ state, dispatch }}>

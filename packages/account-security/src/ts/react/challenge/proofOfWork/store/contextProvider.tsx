@@ -1,25 +1,25 @@
 import React, {
   createContext,
-  ReactChild,
+  ReactNode,
   ReactElement,
   useEffect,
   useReducer,
-  useState
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { RequestService } from '../../../../common/request';
-import { getResources } from '../constants/resources';
+  useState,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { RequestService } from "../../../../common/request";
+import { getResources } from "../constants/resources";
 import {
   OnChallengeCompletedCallback,
   OnChallengeDisplayedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from '../interface';
-import { EventService } from '../services/eventService';
-import { MetricsService } from '../services/metricsService';
-import { ProofOfWorkAction, ProofOfWorkActionType } from './action';
-import { ProofOfWorkState } from './state';
-import proofOfWorkStateReducer from './stateReducer';
+  OnModalChallengeAbandonedCallback,
+} from "../interface";
+import { EventService } from "../services/eventService";
+import { MetricsService } from "../services/metricsService";
+import { ProofOfWorkAction, ProofOfWorkActionType } from "./action";
+import { ProofOfWorkState } from "./state";
+import proofOfWorkStateReducer from "./stateReducer";
 
 export type ProofOfWorkContext = {
   state: ProofOfWorkState;
@@ -34,12 +34,11 @@ type Props = {
   eventService: EventService;
   metricsService: MetricsService;
   requestService: RequestService;
-  translate: TranslateFunction;
   onChallengeDisplayed: OnChallengeDisplayedCallback;
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 /**
@@ -53,15 +52,15 @@ export const ProofOfWorkContextProvider = ({
   eventService,
   metricsService,
   requestService,
-  translate,
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
-  children
+  children,
 }: Props): ReactElement => {
   // We declare these variables as lazy-initialized state variables since they
   // do not need to be re-computed if this component re-renders.
+  const translate = useTranslations("Feature.ProofOfWorkChallenge");
   const [resources] = useState(() => getResources(translate));
   const [initialState] = useState<ProofOfWorkState>(() => ({
     // Immutable parameters:
@@ -79,7 +78,7 @@ export const ProofOfWorkContextProvider = ({
     onChallengeInvalidatedData: null,
     isModalVisible: false,
     isAbandoned: false,
-    isTimeout: false
+    isTimeout: false,
   }));
 
   // Components will access and mutate state via these variables:
@@ -108,7 +107,7 @@ export const ProofOfWorkContextProvider = ({
     state.onChallengeInvalidatedData,
     state.isAbandoned,
     state.isTimeout,
-    onChallengeCompleted
+    onChallengeCompleted,
   ]);
 
   // Invalidation effect:
@@ -134,7 +133,7 @@ export const ProofOfWorkContextProvider = ({
     state.onChallengeInvalidatedData,
     state.isAbandoned,
     state.isTimeout,
-    onChallengeInvalidated
+    onChallengeInvalidated,
   ]);
 
   // Abandoned effect:
@@ -155,8 +154,8 @@ export const ProofOfWorkContextProvider = ({
     if (onModalChallengeAbandoned !== null) {
       onModalChallengeAbandoned(() =>
         dispatch({
-          type: ProofOfWorkActionType.SHOW_MODAL_CHALLENGE
-        })
+          type: ProofOfWorkActionType.SHOW_MODAL_CHALLENGE,
+        }),
       );
     }
   }, [
@@ -166,7 +165,7 @@ export const ProofOfWorkContextProvider = ({
     state.onChallengeInvalidatedData,
     state.isAbandoned,
     onChallengeInvalidated,
-    onModalChallengeAbandoned
+    onModalChallengeAbandoned,
   ]);
 
   // Timeout effect:
@@ -185,7 +184,7 @@ export const ProofOfWorkContextProvider = ({
     metricsService.fireChallengeTimeoutEvent();
 
     // Completion with empty redemption to support failover.
-    onChallengeCompleted({ redemptionToken: '' });
+    onChallengeCompleted({ redemptionToken: "" });
   }, [
     eventService,
     metricsService,
@@ -193,7 +192,7 @@ export const ProofOfWorkContextProvider = ({
     state.onChallengeInvalidatedData,
     state.isAbandoned,
     state.isTimeout,
-    onChallengeCompleted
+    onChallengeCompleted,
   ]);
 
   /*

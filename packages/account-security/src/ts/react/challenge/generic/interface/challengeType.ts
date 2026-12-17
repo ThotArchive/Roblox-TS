@@ -7,20 +7,23 @@
  * The requested challenge to render.
  */
 enum ChallengeType {
-  CAPTCHA = 'captcha',
-  FORCE_AUTHENTICATOR = 'forceauthenticator',
-  FORCE_TWO_STEP_VERIFICATION = 'forcetwostepverification',
-  TWO_STEP_VERIFICATION = 'twostepverification',
-  SECURITY_QUESTIONS = 'securityquestions',
-  PROOF_OF_WORK = 'proofofwork',
-  ROSTILE = 'rostile',
-  PRIVATE_ACCESS_TOKEN = 'privateaccesstoken',
-  DEVICE_INTEGRITY = 'deviceintegrity',
-  PROOF_OF_SPACE = 'proofofspace',
-  PHONE_VERIFICATION = 'phoneverification',
-  EMAIL_VERIFICATION = 'emailverification',
-  BLOCK_SESSION = 'blocksession',
-  BIOMETRIC = 'biometric'
+  CAPTCHA = "captcha",
+  FORCE_AUTHENTICATOR = "forceauthenticator",
+  FORCE_TWO_STEP_VERIFICATION = "forcetwostepverification",
+  TWO_STEP_VERIFICATION = "twostepverification",
+  SECURITY_QUESTIONS = "securityquestions",
+  PROOF_OF_WORK = "proofofwork",
+  ROSTILE = "rostile",
+  PRIVATE_ACCESS_TOKEN = "privateaccesstoken",
+  DEVICE_INTEGRITY = "deviceintegrity",
+  PROOF_OF_SPACE = "proofofspace",
+  PHONE_VERIFICATION = "phoneverification",
+  EMAIL_VERIFICATION = "emailverification",
+  BLOCK_SESSION = "blocksession",
+  BIOMETRIC = "biometric",
+  CAPTCHA_V2 = "captchav2",
+  TURNSTILE = "turnstile",
+  FORCE_PASSWORDLESS_LOGIN = "forcepasswordlesslogin",
 }
 
 export default ChallengeType;

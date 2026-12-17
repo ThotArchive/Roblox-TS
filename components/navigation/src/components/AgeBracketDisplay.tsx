@@ -1,47 +1,52 @@
-import { authenticatedUser } from "@rbx/core-scripts/legacy/header-scripts";
-import {
-  authenticatedUser as authenticatedUserMeta,
-  isBlackbirdUser,
-} from "@rbx/core-scripts/meta/user";
-import { Link } from "@rbx/core-ui/legacy/react-style-guide";
-import { Thumbnail2d, ThumbnailTypes } from "@rbx/thumbnails";
-import {
-  BadgeSizes,
-  VerifiedBadgeIconContainer,
-  currentUserHasVerifiedBadge,
-} from "@rbx/roblox-badges";
-import { DisplayNameBadges, useIsPlusBadgeEnabled } from "@rbx/identity-badges";
-import links from "../constants/linkConstants";
-import useLiveUserNameForDisplay from "../hooks/useLiveUserNameForDisplay";
+import { isBlackbirdUser, type AuthenticatedUser } from "@rbx/core-scripts/meta/user";
+import { getAbsoluteUrl } from "@rbx/core-scripts/endpoints";
+import { useTranslations } from "@rbx/www-common/i18n";
 
-function AgeBracketDisplay() {
-  const metaUser = authenticatedUserMeta();
-  const nameForDisplay = useLiveUserNameForDisplay(metaUser);
+import VerifiedBadgeIcon from "@rbx/www-common/components/verified-badge";
+import DisplayNameBadges from "@rbx/identity-badges/DisplayNameBadges";
+import { PLUS_BADGE_ARIA_LABEL, PLUS_BADGE_ARIA_LABEL_KEY } from "@rbx/identity-badges/constants";
+import { useNavCapability } from "../util/navCapabilities";
+import { useNavUser } from "../util/navUser";
+import Link from "./NavLink";
 
-  const badgeToRender = currentUserHasVerifiedBadge() ? (
+const useDisplayName = (user: AuthenticatedUser) => user.displayName ?? "";
+const useVerifiedBadge = (user: AuthenticatedUser) => user.hasVerifiedBadge;
+const usePlusBadgeDisabled = () => false;
+
+function AgeBracketDisplayContent({ user }: { user: AuthenticatedUser }) {
+  const tBadges = useTranslations("Feature.ProfileBadges");
+  const tSubscription = useTranslations("Feature.RobloxSubscription");
+  const AvatarHeadshot = useNavCapability("AvatarHeadshot");
+  const nameForDisplay = (useNavCapability("useLiveUserNameForDisplay") ?? useDisplayName)(user);
+  const hasVerifiedBadge = (useNavCapability("useHasVerifiedBadge") ?? useVerifiedBadge)(user);
+  const isPlusBadgeEnabled = (useNavCapability("useIsPlusBadgeEnabled") ?? usePlusBadgeDisabled)();
+
+  const badgeToRender = hasVerifiedBadge ? (
     <section>
-      <VerifiedBadgeIconContainer
-        overrideImgClass="verified-badge-icon-header"
-        size={BadgeSizes.CAPTIONHEADER}
+      <VerifiedBadgeIcon
+        className="verified-badge-icon-header"
+        size="Small"
+        titleText={tBadges("Creator.VerifiedBadgeIconAccessibilityText")}
       />
     </section>
   ) : null;
 
-  const showPlusBadge = useIsPlusBadgeEnabled() && isBlackbirdUser();
+  const showPlusBadge = isPlusBadgeEnabled && isBlackbirdUser();
 
   return (
-    <div className="age-bracket-label text-header">
+    <li className="age-bracket-label text-header">
       <Link
         className="text-link dynamic-overflow-container"
-        url={links.scrollListItems.profile.url}
+        url={getAbsoluteUrl(`/users/${user.id}/profile`)}
       >
         <span className="avatar avatar-headshot-xs">
-          <Thumbnail2d
-            containerClass="avatar-card-image"
-            targetId={authenticatedUser.id ?? 0}
-            type={ThumbnailTypes.avatarHeadshot}
-            altName={authenticatedUser.name ?? undefined}
-          />
+          {AvatarHeadshot ? (
+            <AvatarHeadshot
+              containerClass="avatar-card-image flex"
+              userId={user.id ?? 0}
+              altName={user.name ?? undefined}
+            />
+          ) : null}
         </span>
         <span className="text-overflow age-bracket-label-username font-caption-header">
           {nameForDisplay}
@@ -49,12 +54,23 @@ function AgeBracketDisplay() {
         {badgeToRender}
         {showPlusBadge ? (
           <section className="age-bracket-label-plus-badge">
-            <DisplayNameBadges isRobloxPlus size="Small" />
+            <DisplayNameBadges
+              isRobloxPlus
+              size="Small"
+              plusBadgeAriaLabel={
+                tSubscription.has(PLUS_BADGE_ARIA_LABEL_KEY)
+                  ? tSubscription(PLUS_BADGE_ARIA_LABEL_KEY)
+                  : PLUS_BADGE_ARIA_LABEL
+              }
+            />
           </section>
         ) : null}
       </Link>
-    </div>
+    </li>
   );
 }
 
-export default AgeBracketDisplay;
+export default function AgeBracketDisplay() {
+  const user = useNavUser();
+  return user == null ? null : <AgeBracketDisplayContent user={user} />;
+}

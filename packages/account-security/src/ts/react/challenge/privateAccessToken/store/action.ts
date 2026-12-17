@@ -1,8 +1,8 @@
-import { OnChallengeCompletedData, OnChallengeInvalidatedData } from '../interface';
+import { OnChallengeCompletedData, OnChallengeInvalidatedData } from "../interface";
 
 export enum PrivateAccessTokenActionType {
   SET_CHALLENGE_COMPLETED,
-  SET_CHALLENGE_INVALIDATED
+  SET_CHALLENGE_INVALIDATED,
 }
 
 export type PrivateAccessTokenAction =

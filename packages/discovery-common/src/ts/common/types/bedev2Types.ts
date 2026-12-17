@@ -108,12 +108,14 @@ export type TTopicLayoutData = {
   enableExplicitFeedback?: "true" | "false";
   enableSponsoredFeedback?: "true" | "false";
   sponsoredUserCohort?: string;
+  enableReportExperience?: "true" | "false";
   enableReportAd?: "true" | "false";
   sponsoredFooterAdLabelText?: string;
   sponsoredFooterAdLabelFirst?: "true" | "false";
   sponsoredFooterIncludeRatingContent?: "true" | "false";
   ampUpsellFeatureName?: string;
   ampUpsellNamespace?: string;
+  personalizedRecommendationsSurfaceKey?: string;
 };
 
 type TSharedGameSort = {
@@ -370,6 +372,11 @@ export type TOmniSearchTextDataModel = {
   contentId: number; // 0 for text data model
   name: string; // content of the text
   defaultLayoutData: TTopicLayoutData;
+  // Present only on safety resource banners (e.g. suicide/self-harm or terrorism hotlines).
+  safetyResource?: {
+    moderationCategory: string; // 'ssh' | 'tve', extensible to future categories
+    textFilterRequestId: string; // Nonempty, unique Text Filter request ID
+  };
 };
 
 export type TOmniSearchContentGroup = {

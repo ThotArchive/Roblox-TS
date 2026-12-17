@@ -1,11 +1,17 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef, useContext } from "react";
 import ClassNames from "classnames";
 import PropTypes from "prop-types";
+import { resolveIncludeBackground } from "@rbx/www-common/components/thumbnail/headshotBackground";
 import { logMeasurement } from "../metrics";
 import * as thumbnailService from "../services/thumbnail2d";
 import { ThumbnailRequester } from "../util/thumbnailRequester";
 import { ThumbnailBatchHandler } from "../util/thumbnailHandler";
-import { ThumbnailStates } from "../constants/thumbnail2dConstant";
+import {
+  ThumbnailStates,
+  ThumbnailTypes,
+  ThumbnailAvatarHeadshotSize,
+} from "../constants/thumbnail2dConstant";
+import { ProfileFrameDefaultContext } from "../context/profileFrameDefaultContext";
 import Thumbnail from "../components/Thumbnail";
 
 const customThumbnailRequester = new ThumbnailRequester(
@@ -17,7 +23,7 @@ function Thumbnail2d({
   type,
   targetId,
   token,
-  size,
+  size: sizeProp,
   imgClassName,
   containerClass,
   format,
@@ -26,12 +32,46 @@ function Thumbnail2d({
   getThumbnail,
   version,
   headShape,
+  includeBackground,
+  includeProfileFrame: includeProfileFrameProp,
+  seedFromCache,
 }) {
   const [startTime] = useState(new Date().getTime());
-  const [thumbnailStatus, setImageStatus] = useState(null);
-  const [thumbnailUrl, setImageUrl] = useState(null);
+  // Callers that can't pass the prop (rendered off the window global) opt in via context;
+  // an explicit prop still wins.
+  const profileFrameDefault = useContext(ProfileFrameDefaultContext);
+  const includeProfileFrame = includeProfileFrameProp || profileFrameDefault;
+  // A framed headshot packs the avatar + ring into one square, so at small tiers (48x48 → ~30px) the
+  // avatar upscales badly. Context opt-in callers can't pick a size, so bump to the largest headshot
+  // tier; callers passing the prop explicitly keep their chosen size.
+  const size =
+    profileFrameDefault && !includeProfileFrameProp && type === ThumbnailTypes.avatarHeadshot
+      ? ThumbnailAvatarHeadshotSize.size150
+      : sizeProp;
+  const resolvedIncludeBackground = resolveIncludeBackground(type, includeBackground);
+  // When opted in, seed the first render from the resolved-URL cache so an already-loaded thumbnail
+  // (e.g. an avatar shown again after a chat screen change) shows immediately instead of flashing the
+  // loading shimmer on remount. Computed once on mount via the lazy initializer.
+  const [seededThumbnail] = useState(() =>
+    seedFromCache
+      ? thumbnailService.peekThumbnailImage(
+          type,
+          size,
+          format,
+          targetId,
+          token,
+          version,
+          headShape,
+          resolvedIncludeBackground,
+          includeProfileFrame,
+        )
+      : undefined,
+  );
+  const hasSeededRef = useRef(Boolean(seededThumbnail));
+  const [thumbnailStatus, setImageStatus] = useState(seededThumbnail?.state ?? null);
+  const [thumbnailUrl, setImageUrl] = useState(seededThumbnail?.imageUrl ?? null);
   const errorIconClass = ClassNames(thumbnailService.getCssClass(thumbnailStatus));
-  const [shimmerClass, setShimmerClass] = useState("shimmer");
+  const [shimmerClass, setShimmerClass] = useState(seededThumbnail ? "" : "shimmer");
   const [performanceData, setPerformanceData] = useState(null);
 
   const customHandler = useMemo(
@@ -90,9 +130,16 @@ function Thumbnail2d({
   }, [performanceData]);
 
   useEffect(() => {
-    setShimmerClass("shimmer");
-    setImageStatus(null);
-    setImageUrl(null);
+    // On a cache-seeded first mount, keep the seeded image instead of resetting to the shimmer; the
+    // request below still runs and (for a cache hit) resolves to the same URL. Later dep changes
+    // reset as usual.
+    if (hasSeededRef.current) {
+      hasSeededRef.current = false;
+    } else {
+      setShimmerClass("shimmer");
+      setImageStatus(null);
+      setImageUrl(null);
+    }
 
     let isUnmounted = false;
     let requestThumbnail = thumbnailService.getThumbnailImage(
@@ -103,6 +150,8 @@ function Thumbnail2d({
       token,
       version,
       headShape,
+      resolvedIncludeBackground,
+      includeProfileFrame,
     );
     if (getThumbnail) {
       requestThumbnail = customThumbnailRequester.processThumbnailBatchRequest(
@@ -138,7 +187,18 @@ function Thumbnail2d({
       isUnmounted = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type, targetId, token, size, imgClassName, getThumbnail, version, headShape]);
+  }, [
+    type,
+    targetId,
+    token,
+    size,
+    imgClassName,
+    getThumbnail,
+    version,
+    headShape,
+    resolvedIncludeBackground,
+    includeProfileFrame,
+  ]);
 
   return (
     <Thumbnail
@@ -166,6 +226,8 @@ Thumbnail2d.defaultProps = {
   },
   getThumbnail: null,
   version: "",
+  includeProfileFrame: false,
+  seedFromCache: false,
 };
 
 Thumbnail2d.propTypes = {
@@ -181,6 +243,9 @@ Thumbnail2d.propTypes = {
   getThumbnail: PropTypes.func,
   version: PropTypes.string,
   headShape: PropTypes.string,
+  includeBackground: PropTypes.bool,
+  includeProfileFrame: PropTypes.bool,
+  seedFromCache: PropTypes.bool,
 };
 
 export default Thumbnail2d;

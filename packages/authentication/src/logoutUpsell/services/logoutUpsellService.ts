@@ -1,17 +1,16 @@
-// @ts-expect-error - Legacy Roblox module types
-import { EmailVerificationService } from '@rbx/core-scripts/legacy/Roblox';
-import ExperimentationService from '@rbx/experimentation';
-import { PasskeyUpsellTranslations } from '../components/PasskeyUpsellContent';
+import { AddEmailTranslations } from "../components/AddEmailContent";
+import { VerifyEmailTranslations } from "../components/VerifyEmailContent";
+import { PasskeyUpsellTranslations } from "../components/PasskeyUpsellContent";
 import {
+  ClientAttributes,
   getLogoutPrompt,
   LogoutPrompt,
-  recordLogoutPromptImpression
-} from './logoutPromptApi';
-import {
-  LogoutUpsellClientError,
-  sendLogoutUpsellClientError
-} from './logoutUpsellEvents';
-import { showPasskeyUpsellModal } from './showPasskeyUpsellModal';
+  recordLogoutPromptImpression,
+} from "./logoutPromptApi";
+import type {
+  EmailLogoutUpsellOptions,
+  PasskeyLogoutUpsellOptions,
+} from "../components/LogoutUpsellFlow";
 
 /**
  * Single entry point for the logout upsell flow.
@@ -24,158 +23,147 @@ import { showPasskeyUpsellModal } from './showPasskeyUpsellModal';
  *      and that preserves today's logout behavior.
  *   2. When prompts service is enabled, ask the modals service for an eligible
  *      logout prompt and dispatch on `promptType`:
- *        - `LogoutEmailUpsellV1` → record an impression and open the legacy
- *          email upsell modal directly via `openLogoutEmailUpsellModal`. The
+ *        - `LogoutEmailUpsellV1` → record an impression and ask the host to
+ *          open its email upsell modal. The
  *          prompts service has already decided this user should see the
  *          modal, so we skip the legacy eligibility checks (metadata flag +
  *          email-status GET) and just render.
- *        - `LogoutPasskeyUpsellV1` / `LogoutPasskeyUpsellWithEmailV1` →
- *          record an impression, build a `PasskeyUpsellTranslations` from
- *          `prompt.translations` (with English fallbacks for any keys the
- *          server hasn't filled in yet), and mount the passkey upsell modal.
- *          The "with email" variant additionally surfaces an "Add email" CTA;
- *          its click handler is a no-op until the email flow lands in a
- *          follow-up PR.
- *        - Anything else (including no prompt) → log out directly. Renderers
- *          for new prompt types land in follow-up PRs that add branches to
- *          `dispatchPrompt`.
+ *        - `LogoutPasskeyUpsellV1` → record an impression, build a
+ *          `PasskeyUpsellTranslations` from `prompt.translations`, and mount
+ *          the passkey upsell modal. The presence of a `secondaryButton`
+ *          translation toggles the "Add email" CTA; when set, we also build
+ *          `AddEmailTranslations` and `VerifyEmailTranslations` maps (same
+ *          prompt translations, different keys) and the modal owns the
+ *          in-place page transitions: passkey → add email → verify email.
+ *        - Anything else (including no prompt) → log out directly. New prompt
+ *          types render by adding a branch to `dispatchPrompt`.
  */
 
-const LOGOUT_UPSELL_LAYER = 'Website.LogoutUpsell';
-
 // From modals-eligibility-service config
-const PROMPT_TYPE_LOGOUT_EMAIL_UPSELL_V1 = 'LogoutEmailUpsellV1';
-const PROMPT_TYPE_LOGOUT_PASSKEY_UPSELL_V1 = 'LogoutPasskeyUpsellV1';
-const PROMPT_TYPE_LOGOUT_PASSKEY_UPSELL_WITH_EMAIL_V1 = 'LogoutPasskeyUpsellWithEmailV1';
+const PROMPT_TYPE_LOGOUT_EMAIL_UPSELL_V1 = "LogoutEmailUpsellV1";
+const PROMPT_TYPE_LOGOUT_PASSKEY_UPSELL_V1 = "LogoutPasskeyUpsellV1";
+
+export type ShowEmailUpsellOptions = Omit<EmailLogoutUpsellOptions, "kind">;
+export type ShowPasskeyUpsellOptions = Omit<PasskeyLogoutUpsellOptions, "kind">;
 
 export type HandleLogoutUpsellOptions = {
   /** Called when the upsell flow is finished and the page should log out. */
   onLogout: () => void;
+  /**
+   * Opens the passkey upsell modal. Each host passes its own mount, e.g. the .NET nav passes
+   * `showPasskeyUpsellModal`, so this module doesn't import a host-specific mount.
+   */
+  showPasskeyUpsell: (options: ShowPasskeyUpsellOptions) => void;
+  /** Opens the email-only prompt selected by prompts service. */
+  showEmailUpsell: (options: ShowEmailUpsellOptions) => void;
+  /** Reads the host's IXP implementation. */
+  isPromptsServiceEnabled: () => Promise<boolean>;
+  /** Checks whether this host can complete WebAuthn registration. */
+  browserSupportsPasskey: () => Promise<boolean>;
+  /** Preserves the metadata/email-status gated fallback when prompts service is off. */
+  runLegacyEmailUpsell: (onLogout: () => void) => void | Promise<void>;
 };
 
-const isPromptsServiceEnabled = async (): Promise<boolean> => {
-  try {
-    const ixp = await ExperimentationService.getAllValuesForLayer(LOGOUT_UPSELL_LAYER);
-    return ixp?.IsPromptsServiceEnabled === true;
-  } catch {
-    return false;
-  }
-};
-
-// This includes the legacy email service & authAPI checks that get skipped if
-// prompts service is enabled
-const runLegacyEmailUpsell = (onLogout: () => void): void => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-floating-promises -- untyped legacy module
-  EmailVerificationService?.handleUserEmailUpsellAtLogout(onLogout).then(
-    (data: { emailAddress?: string } | null | undefined) => {
-      if (!data || data.emailAddress) {
-        onLogout();
-      }
-    }
-  );
-};
-
-// Skips email service & authAPI checks (done by prompts service)
-const openLegacyEmailUpsellModal = (onLogout: () => void): void => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access -- untyped legacy module
-  const openModal = EmailVerificationService?.openLogoutEmailUpsellModal as
-    | ((skipCallback: () => void) => Promise<void> | void)
-    | undefined;
-  if (typeof openModal !== 'function') {
-    // if new method is missing due to cached bundle, fall back to legacy path
-    sendLogoutUpsellClientError(LogoutUpsellClientError.LegacyModalEntrypointMissing);
-    runLegacyEmailUpsell(onLogout);
-    return;
-  }
-  const failOpen = () => {
-    sendLogoutUpsellClientError(LogoutUpsellClientError.LegacyModalOpenFailed);
-    onLogout();
-  };
-  try {
-    Promise.resolve(openModal(onLogout)).catch(failOpen);
-  } catch {
-    failOpen();
-  }
-};
-
-const PASSKEY_UPSELL_FALLBACKS = {
-  title: 'Stay signed in easily next time',
-  body: 'Add a passkey for faster, more secure sign in with Face ID, fingerprint, or your device PIN.',
-  bodyWithEmail:
-    'Add a passkey for faster, more secure sign in with Face ID, fingerprint, or your device PIN. Or add an email as a backup.',
-  addPasskeyLabel: 'Add passkey',
-  addEmailLabel: 'Add email',
-  signOutLabel: 'Sign out anyway',
-  closeLabel: 'Close'
-};
+// Capabilities advertised to the prompts service so its eligibility resolvers
+// don't select an upsell this client can't render. `capableUpsells` is
+// "PasskeyV1" when the client can register a passkey, and "" otherwise — the
+// prompts service reads the empty value as "passkey upsell unavailable here".
+const buildClientAttributes = async (
+  browserSupportsPasskey: () => Promise<boolean>,
+): Promise<ClientAttributes> => ({
+  capableUpsells: (await browserSupportsPasskey()) ? "PasskeyV1" : "",
+});
 
 const buildPasskeyTranslations = (
   promptTranslations: Record<string, string>,
-  { withEmail }: { withEmail: boolean }
+  { withEmail }: { withEmail: boolean },
 ): PasskeyUpsellTranslations => {
-  const pick = (key: string, fallback: string): string => promptTranslations[key] ?? fallback;
   const base: PasskeyUpsellTranslations = {
-    title: pick('title', PASSKEY_UPSELL_FALLBACKS.title),
-    body: pick(
-      'body',
-      withEmail ? PASSKEY_UPSELL_FALLBACKS.bodyWithEmail : PASSKEY_UPSELL_FALLBACKS.body
-    ),
-    addPasskeyLabel: pick('primaryButton', PASSKEY_UPSELL_FALLBACKS.addPasskeyLabel),
-    signOutLabel: pick('tertiaryButton', PASSKEY_UPSELL_FALLBACKS.signOutLabel),
-    closeLabel: pick('closeLabel', PASSKEY_UPSELL_FALLBACKS.closeLabel)
+    title: promptTranslations.title ?? "",
+    body: promptTranslations.body ?? "",
+    addPasskeyLabel: promptTranslations.primaryButton ?? "",
+    signOutLabel: promptTranslations.tertiaryButton ?? "",
+    closeLabel: promptTranslations.closeLabel ?? "",
   };
   if (withEmail) {
-    base.addEmailLabel = pick('secondaryButton', PASSKEY_UPSELL_FALLBACKS.addEmailLabel);
+    base.addEmailLabel = promptTranslations.secondaryButton ?? "";
   }
   return base;
 };
 
+const buildAddEmailTranslations = (
+  promptTranslations: Record<string, string>,
+): AddEmailTranslations => {
+  return {
+    title: promptTranslations.addEmailTitle ?? "",
+    body: promptTranslations.addEmailBody ?? "",
+    placeholder: promptTranslations.addEmailPlaceholder ?? "",
+    continueLabel: promptTranslations.addEmailPrimaryButton ?? "",
+  };
+};
+
+const buildVerifyEmailTranslations = (
+  promptTranslations: Record<string, string>,
+): VerifyEmailTranslations => {
+  return {
+    title: promptTranslations.verifyEmailTitle ?? "",
+    body: promptTranslations.verifyEmailBody ?? "",
+    resendLabel: promptTranslations.verifyEmailPrimaryButton ?? "",
+    continueLabel: promptTranslations.verifyEmailSecondaryButton ?? "",
+    changeEmailLabel: promptTranslations.verifyEmailTertiaryButton ?? "",
+  };
+};
+
 const dispatchPasskeyUpsell = (
   prompt: LogoutPrompt,
-  onLogout: () => void,
-  withEmail: boolean
+  { onLogout, showPasskeyUpsell }: HandleLogoutUpsellOptions,
 ): void => {
+  const withEmail = Boolean(prompt.translations.secondaryButton);
   recordLogoutPromptImpression(prompt.promptType);
-  showPasskeyUpsellModal({
+  showPasskeyUpsell({
     translations: buildPasskeyTranslations(prompt.translations, { withEmail }),
     showAddEmail: withEmail,
+    addEmailTranslations: withEmail ? buildAddEmailTranslations(prompt.translations) : undefined,
+    verifyEmailTranslations: withEmail
+      ? buildVerifyEmailTranslations(prompt.translations)
+      : undefined,
     onLogout,
-    // TODO: (AA-6920) wire the "Add email" CTA to the email-add flow. The
-    // button is rendered when the prompts service tells us to (variant =
-    // WithEmail), but the click is a no-op until the follow-up PR lands.
-    onAddEmail: withEmail ? () => undefined : undefined
   });
 };
 
-const dispatchPrompt = (prompt: LogoutPrompt, onLogout: () => void): void => {
+const dispatchPrompt = (prompt: LogoutPrompt, options: HandleLogoutUpsellOptions): void => {
   switch (prompt.promptType) {
     case PROMPT_TYPE_LOGOUT_EMAIL_UPSELL_V1:
       recordLogoutPromptImpression(prompt.promptType);
-      openLegacyEmailUpsellModal(onLogout);
+      options.showEmailUpsell({
+        closeLabel: prompt.translations.closeLabel ?? "",
+        addEmailTranslations: buildAddEmailTranslations(prompt.translations),
+        verifyEmailTranslations: buildVerifyEmailTranslations(prompt.translations),
+        onLogout: options.onLogout,
+      });
       return;
     case PROMPT_TYPE_LOGOUT_PASSKEY_UPSELL_V1:
-      dispatchPasskeyUpsell(prompt, onLogout, false);
-      return;
-    case PROMPT_TYPE_LOGOUT_PASSKEY_UPSELL_WITH_EMAIL_V1:
-      dispatchPasskeyUpsell(prompt, onLogout, true);
+      dispatchPasskeyUpsell(prompt, options);
       return;
     default:
-      onLogout();
+      options.onLogout();
   }
 };
 
-export const handleLogoutUpsell = async ({ onLogout }: HandleLogoutUpsellOptions): Promise<void> => {
+export const handleLogoutUpsell = async (options: HandleLogoutUpsellOptions): Promise<void> => {
+  const { browserSupportsPasskey, isPromptsServiceEnabled, onLogout, runLegacyEmailUpsell } =
+    options;
   const enabled = await isPromptsServiceEnabled();
   if (!enabled) {
-    runLegacyEmailUpsell(onLogout);
+    await runLegacyEmailUpsell(onLogout);
     return;
   }
 
-  const prompt = await getLogoutPrompt();
+  const prompt = await getLogoutPrompt(await buildClientAttributes(browserSupportsPasskey));
   if (!prompt) {
     onLogout();
     return;
   }
 
-  dispatchPrompt(prompt, onLogout);
+  dispatchPrompt(prompt, options);
 };

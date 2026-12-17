@@ -1,26 +1,26 @@
 import React, {
   createContext,
-  ReactChild,
+  ReactNode,
   ReactElement,
   useEffect,
   useReducer,
-  useState
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { RequestService } from '../../../../common/request';
-import { getResources } from '../constants/resources';
+  useState,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { RequestService } from "../../../../common/request";
+import { getResources } from "../constants/resources";
 import {
   Artifacts,
   OnChallengeCompletedCallback,
   OnChallengeDisplayedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from '../interface';
-import { EventService } from '../services/eventService';
-import { MetricsService } from '../services/metricsService';
-import { ProofOfSpaceAction, ProofOfSpaceActionType } from './action';
-import { ProofOfSpaceState } from './state';
-import proofOfSpaceStateReducer from './stateReducer';
+  OnModalChallengeAbandonedCallback,
+} from "../interface";
+import { EventService } from "../services/eventService";
+import { MetricsService } from "../services/metricsService";
+import { ProofOfSpaceAction, ProofOfSpaceActionType } from "./action";
+import { ProofOfSpaceState } from "./state";
+import proofOfSpaceStateReducer from "./stateReducer";
 
 export type ProofOfSpaceContext = {
   state: ProofOfSpaceState;
@@ -36,12 +36,11 @@ type Props = {
   eventService: EventService;
   metricsService: MetricsService;
   requestService: RequestService;
-  translate: TranslateFunction;
   onChallengeDisplayed: OnChallengeDisplayedCallback;
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 /**
@@ -56,15 +55,15 @@ export const ProofOfSpaceContextProvider = ({
   eventService,
   metricsService,
   requestService,
-  translate,
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
-  children
+  children,
 }: Props): ReactElement => {
   // We declare these variables as lazy-initialized state variables since they
   // do not need to be re-computed if this component re-renders.
+  const translate = useTranslations("Feature.ProofOfSpaceChallenge");
   const [resources] = useState(() => getResources(translate));
   const [initialState] = useState<ProofOfSpaceState>(() => ({
     // Immutable parameters:
@@ -83,7 +82,7 @@ export const ProofOfSpaceContextProvider = ({
     onChallengeInvalidatedData: null,
     isModalVisible: false,
     isAbandoned: false,
-    progressWhenTimedOut: null
+    progressWhenTimedOut: null,
   }));
 
   // Components will access and mutate state via these variables:
@@ -112,7 +111,7 @@ export const ProofOfSpaceContextProvider = ({
     state.onChallengeInvalidatedData,
     state.isAbandoned,
     state.progressWhenTimedOut,
-    onChallengeCompleted
+    onChallengeCompleted,
   ]);
 
   // Invalidation effect:
@@ -138,7 +137,7 @@ export const ProofOfSpaceContextProvider = ({
     state.onChallengeInvalidatedData,
     state.isAbandoned,
     state.progressWhenTimedOut,
-    onChallengeInvalidated
+    onChallengeInvalidated,
   ]);
 
   // Abandoned effect:
@@ -159,8 +158,8 @@ export const ProofOfSpaceContextProvider = ({
     if (onModalChallengeAbandoned !== null) {
       onModalChallengeAbandoned(() =>
         dispatch({
-          type: ProofOfSpaceActionType.SHOW_MODAL_CHALLENGE
-        })
+          type: ProofOfSpaceActionType.SHOW_MODAL_CHALLENGE,
+        }),
       );
     }
   }, [
@@ -170,7 +169,7 @@ export const ProofOfSpaceContextProvider = ({
     state.onChallengeInvalidatedData,
     state.isAbandoned,
     state.progressWhenTimedOut,
-    onModalChallengeAbandoned
+    onModalChallengeAbandoned,
   ]);
 
   // Timeout effect:
@@ -189,7 +188,7 @@ export const ProofOfSpaceContextProvider = ({
     metricsService.fireChallengeTimeoutEvent();
 
     // Completion with empty redemption to support failover.
-    onChallengeCompleted({ redemptionToken: '' });
+    onChallengeCompleted({ redemptionToken: "" });
   }, [
     eventService,
     metricsService,
@@ -197,7 +196,7 @@ export const ProofOfSpaceContextProvider = ({
     state.onChallengeInvalidatedData,
     state.isAbandoned,
     state.progressWhenTimedOut,
-    onChallengeCompleted
+    onChallengeCompleted,
   ]);
 
   /*

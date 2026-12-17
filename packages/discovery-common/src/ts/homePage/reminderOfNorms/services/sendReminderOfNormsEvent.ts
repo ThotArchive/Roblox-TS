@@ -1,29 +1,63 @@
 import { sendEventWithTarget, targetTypes } from "@rbx/core-scripts/event-stream";
-import { EventContext, EVENT_NAME, EVENT_PLATFORM } from "./eventConstants";
+import {
+  HomepageReminderNudgeType,
+  HomepageReminderData,
+  TextFilterEducationExperimentVariant,
+} from "../utils/types";
+import {
+  EducationExperimentAnalyticsVariants,
+  EVENT_CONTEXT,
+  EVENT_NAME,
+  EVENT_PLATFORM,
+  EventTypes,
+} from "./eventConstants";
 
-const sendReminderOfNormsEvent = (
-  interventionId: string,
-  interactionType: string,
-  reminderNumber: number,
-  userId: number,
-  timestamp: number,
-  timeToInteraction: number,
-  experimentVariant: string,
-): void => {
+export type HomepageReminderEvent = {
+  interactionType: EventTypes;
+  reminderData: HomepageReminderData;
+  userId: number | undefined;
+  timestamp: number;
+  timeToInteraction: number;
+  isKidsVariant: boolean;
+};
+
+/**
+ * Sends a home-page reminder interaction with the analytics metadata required for its nudge type.
+ */
+const sendReminderOfNormsEvent = (event: HomepageReminderEvent): void => {
+  const { reminderData } = event;
+
+  const isTextFilterEducation =
+    reminderData.nudgeType === HomepageReminderNudgeType.TEXT_FILTER_EDUCATION;
+
+  // We need to reformat the backend response to the one that matches the proto schema for just the TFE experiment.
+  const experimentVariant = isTextFilterEducation
+    ? reminderData.experimentVariant === TextFilterEducationExperimentVariant.CHANGE_OR_BLOCK
+      ? EducationExperimentAnalyticsVariants.CHANGE_OR_BLOCK
+      : EducationExperimentAnalyticsVariants.WARNING
+    : reminderData.experimentVariant;
+
+  const additionalProperties: Record<string, boolean | number | string | undefined> = {
+    user_id: event.userId,
+    source_intervention_id: reminderData.interventionId,
+    reminder_number: reminderData.reminderNumber,
+    timestamp_milliseconds: event.timestamp,
+    time_to_interact_seconds: event.timeToInteraction,
+    interaction: event.interactionType,
+    platform: EVENT_PLATFORM,
+    experiment_variant: experimentVariant,
+  };
+
+  if (isTextFilterEducation) {
+    additionalProperties.content_variant = reminderData.contentVariant;
+    additionalProperties.is_kids_variant = event.isKidsVariant;
+  }
+
   sendEventWithTarget(
     EVENT_NAME,
-    EventContext,
+    EVENT_CONTEXT,
     // additionalProperties
-    {
-      user_id: userId,
-      source_intervention_id: interventionId,
-      reminder_number: reminderNumber,
-      timestamp_milliseconds: timestamp,
-      time_to_interact_seconds: timeToInteraction,
-      interaction: interactionType,
-      platform: EVENT_PLATFORM,
-      experiment_variant: experimentVariant,
-    },
+    additionalProperties,
     targetTypes.WWW,
   );
 };

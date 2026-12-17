@@ -1,11 +1,12 @@
-import React from 'react';
+import React from "react";
+import { Button } from "@rbx/foundation-ui";
 
 export type InlineFooterButtonConfig = {
-  content: JSX.Element | string;
+  content: React.ReactElement | string;
   /** Used primarily for accessibility labeling. */
   label: string;
   enabled: boolean;
-  action: (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
+  action: (event: React.MouseEvent<HTMLButtonElement>) => void;
 };
 
 type Props = {
@@ -22,29 +23,33 @@ type Props = {
 export const InlineChallengeFooter: React.FC<Props> = ({
   positiveButton,
   negativeButton,
-  children
+  children,
 }: Props) => {
   return (
-    <div className='inline-challenge-footer'>
-      <div className='inline-challenge-footer-buttons'>
+    <div className="inline-challenge-footer">
+      <div className="inline-challenge-footer-buttons">
         {negativeButton !== null && (
-          <button
-            type='button'
-            className='btn-secondary-md inline-challenge-footer-button'
+          <Button
+            variant="Standard"
+            size="Small"
+            className="inline-challenge-footer-button !text-label-large"
             aria-label={negativeButton.label}
-            disabled={!negativeButton.enabled}
-            onClick={negativeButton.action}>
+            isDisabled={!negativeButton.enabled}
+            onClick={negativeButton.action}
+          >
             {negativeButton.content}
-          </button>
+          </Button>
         )}
-        <button
-          type='button'
-          className='btn-cta-md inline-challenge-footer-button'
+        <Button
+          variant="Emphasis"
+          size="Small"
+          className="inline-challenge-footer-button !text-label-large !bg-[var(--color-content-emphasis)] !content-[var(--color-surface-0)]"
           aria-label={positiveButton.label}
-          disabled={!positiveButton.enabled}
-          onClick={positiveButton.action}>
+          isDisabled={!positiveButton.enabled}
+          onClick={positiveButton.action}
+        >
           {positiveButton.content}
-        </button>
+        </Button>
       </div>
       {children}
     </div>

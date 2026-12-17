@@ -1,13 +1,13 @@
-import { AccountSecurityPromptAction, AccountSecurityPromptActionType } from './action';
-import ModalState from './modalState';
-import { AccountSecurityPromptState } from './state';
+import { AccountSecurityPromptAction, AccountSecurityPromptActionType } from "./action";
+import ModalState from "./modalState";
+import { AccountSecurityPromptState } from "./state";
 
 // NOTE: Do not put side-effects with respect to the app state inside this
 // reducer. Those should go in `stateEffects.ts`, and the effects should be
 // properly registered in `contextProvider.tsx`.
 const accountSecurityPromptStateReducer = (
   oldState: AccountSecurityPromptState,
-  action: AccountSecurityPromptAction
+  action: AccountSecurityPromptAction,
 ): AccountSecurityPromptState => {
   const newState = { ...oldState };
   switch (action.type) {

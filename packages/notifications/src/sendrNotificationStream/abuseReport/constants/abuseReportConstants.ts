@@ -3,18 +3,18 @@
  * Multiple copies of this file exists in the codebase, give that there currently is not a way to share code across WebApps.
  * If updating this file, please report all the copies in the codebase.
  */
-import { Guac } from 'Roblox';
+import { getNotificationStreamHost } from "../../../notificationStreamData/streamHost";
 
 const REPORTER_COMMENT_LIMIT = 1000;
 const ABUSE_REASONS = {
-  VIOLATION_TYPE_BULLYING_AND_HARASSMENT: 'VIOLATION_TYPE_BULLYING_AND_HARASSMENT',
-  VIOLATION_TYPE_CHEATING_AND_EXPLOITS: 'VIOLATION_TYPE_CHEATING_AND_EXPLOITS',
-  VIOLATION_TYPE_DATING_AND_ROMANTIC: 'VIOLATION_TYPE_DATING_AND_ROMANTIC',
-  VIOLATION_TYPE_DIRECTING_USERS_OFF_PLATFORM: 'VIOLATION_TYPE_DIRECTING_USERS_OFF_PLATFORM',
-  VIOLATION_TYPE_OTHER: 'VIOLATION_TYPE_OTHER',
-  VIOLATION_TYPE_ASKING_FOR_PII: 'VIOLATION_TYPE_ASKING_FOR_PII',
-  VIOLATION_TYPE_SCAMS: 'VIOLATION_TYPE_SCAMS',
-  VIOLATION_TYPE_PROFANITY: 'VIOLATION_TYPE_PROFANITY'
+  VIOLATION_TYPE_BULLYING_AND_HARASSMENT: "VIOLATION_TYPE_BULLYING_AND_HARASSMENT",
+  VIOLATION_TYPE_CHEATING_AND_EXPLOITS: "VIOLATION_TYPE_CHEATING_AND_EXPLOITS",
+  VIOLATION_TYPE_DATING_AND_ROMANTIC: "VIOLATION_TYPE_DATING_AND_ROMANTIC",
+  VIOLATION_TYPE_DIRECTING_USERS_OFF_PLATFORM: "VIOLATION_TYPE_DIRECTING_USERS_OFF_PLATFORM",
+  VIOLATION_TYPE_OTHER: "VIOLATION_TYPE_OTHER",
+  VIOLATION_TYPE_ASKING_FOR_PII: "VIOLATION_TYPE_ASKING_FOR_PII",
+  VIOLATION_TYPE_SCAMS: "VIOLATION_TYPE_SCAMS",
+  VIOLATION_TYPE_PROFANITY: "VIOLATION_TYPE_PROFANITY",
 };
 
 type GuacResponse = {
@@ -37,14 +37,14 @@ type GuacConfig = {
 export function getAbuseReportRevampUrl({
   targetId,
   submitterId,
-  abuseVector
+  abuseVector,
 }: {
   [key: string]: string;
 }): string {
   const params = new URLSearchParams({
     targetId: targetId!,
     submitterId: submitterId!,
-    abuseVector: abuseVector!
+    abuseVector: abuseVector!,
   });
   return `/report-abuse/?${params.toString()}`;
 }
@@ -58,20 +58,21 @@ export function getAbuseReportRevampUrl({
  */
 export async function loadGuacConfigNonThrowing(): Promise<GuacConfig> {
   try {
-    const data = await Guac.callBehaviour<GuacResponse>('abuse-reporting-revamp');
+    const data =
+      await getNotificationStreamHost().callGuacBehaviour<GuacResponse>("abuse-reporting-revamp");
 
     if (!data) {
       return {
-        EnableNotification: false
+        EnableNotification: false,
       };
     }
 
     return {
-      EnableNotification: Boolean(data.EnableNotification)
+      EnableNotification: Boolean(data.EnableNotification),
     };
   } catch (e) {
     return {
-      EnableNotification: false
+      EnableNotification: false,
     };
   }
 }

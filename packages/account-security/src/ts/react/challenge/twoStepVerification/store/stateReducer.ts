@@ -1,12 +1,12 @@
-import { mapChallengeErrorCodeToResource } from '../constants/resources';
-import { TwoStepVerificationAction, TwoStepVerificationActionType } from './action';
-import { TwoStepVerificationState } from './state';
+import { mapChallengeErrorCodeToResource } from "../constants/resources";
+import { TwoStepVerificationAction, TwoStepVerificationActionType } from "./action";
+import { TwoStepVerificationState } from "./state";
 
 // NOTE: Do not put side-effects with respect to the app state inside this
 // reducer. Those should go in `contextProvider.tsx` as `useEffect` blocks.
 const twoStepVerificationStateReducer = (
   oldState: TwoStepVerificationState,
-  action: TwoStepVerificationAction
+  action: TwoStepVerificationAction,
 ): TwoStepVerificationState => {
   const newState = { ...oldState };
   switch (action.type) {
@@ -27,7 +27,7 @@ const twoStepVerificationStateReducer = (
     case TwoStepVerificationActionType.SET_CHALLENGE_INVALIDATED:
       newState.onChallengeInvalidatedData = {
         errorCode: action.errorCode,
-        errorMessage: mapChallengeErrorCodeToResource(oldState.resources, action.errorCode)
+        errorMessage: mapChallengeErrorCodeToResource(oldState.resources, action.errorCode),
       };
       newState.isModalVisible = false;
       return newState;

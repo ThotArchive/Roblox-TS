@@ -1,46 +1,61 @@
-import React from 'react';
+import React from "react";
 import {
   Button,
   Dialog,
-  DialogActions,
+  DialogBody,
   DialogContent,
-  DialogContentText,
-  DialogTitle
-} from '@mui/material';
-import { WithTranslationsProps, withTranslations } from 'react-utilities';
-import translationConfig from '../translation.config';
+  DialogFooter,
+  DialogTitle,
+} from "@rbx/foundation-ui";
+import { useNotificationLocalization } from "../context/NotificationsLocalization";
+import { getNotificationStreamHost } from "../../notificationStreamData/streamHost";
 
 type DeeplinkFailModalProps = {
   show: boolean;
   closeCallback: () => void;
 };
 
-const DeeplinkFailModal = ({
-  translate,
-  show,
-  closeCallback
-}: DeeplinkFailModalProps & WithTranslationsProps): JSX.Element => {
+const DeeplinkFailModalContent = ({ show, closeCallback }: DeeplinkFailModalProps) => {
+  const translate = useNotificationLocalization();
   return (
     <Dialog
-      maxWidth='md'
-      onClose={closeCallback}
       open={show}
-      PaperProps={{ className: 'experience-join-failure-modal' }}>
-      <DialogTitle className='join-failure-modal-title border-bottom'>
-        {translate('Heading.JoinFailed')}
-      </DialogTitle>
-      <DialogContent className='join-failure-modal-content-root'>
-        <DialogContentText className='join-failure-modal-body text'>
-          {translate('Response.UnexpectedError')}
-        </DialogContentText>
+      onOpenChange={open => {
+        if (!open) {
+          closeCallback();
+        }
+      }}
+      type="Default"
+      size="Medium"
+      isModal
+      hasCloseAffordance={false}
+    >
+      <DialogContent>
+        <DialogBody className="flex flex-col gap-y-small">
+          <DialogTitle className="text-heading-medium margin-none">
+            {translate("Heading.JoinFailed")}
+          </DialogTitle>
+          <div className="text-body-medium content-default">
+            {translate("Response.UnexpectedError")}
+          </div>
+        </DialogBody>
+        <DialogFooter className="flex justify-center">
+          <Button variant="Standard" onClick={closeCallback}>
+            {translate("Action.Close")}
+          </Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions className='join-failure-modal-actions'>
-        <Button className='join-failure-modal-button' onClick={closeCallback} variant='outlined'>
-          {translate('Action.Close')}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 };
 
-export default withTranslations(DeeplinkFailModal, translationConfig);
+const DeeplinkFailModal = (props: DeeplinkFailModalProps) => {
+  const { TranslationBoundary } = getNotificationStreamHost();
+  return (
+    <TranslationBoundary>
+      <DeeplinkFailModalContent {...props} />
+    </TranslationBoundary>
+  );
+};
+
+export default DeeplinkFailModal;

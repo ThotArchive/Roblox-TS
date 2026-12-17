@@ -1,29 +1,33 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, ProgressBar } from 'react-style-guide';
-import { localStorageService } from 'core-roblox-utilities';
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { DialogBody, ProgressBar } from "@rbx/foundation-ui";
+import { getItem, setItem } from "@rbx/core-lib/local-storage";
 import {
   TimeLockPuzzleMessage,
   TimeLockPuzzleParameters,
-  TimeLockPuzzleSolver
-} from '../../../../common/algorithm/proofOfWork/timeLockPuzzleSolver';
-import InlineChallenge from '../../../common/inlineChallenge';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import { FragmentModalHeader, HeaderButtonType } from '../../../common/modalHeader';
-import { mapProofOfWorkErrorToChallengeErrorCode } from '../constants/resources';
-import { AnswerState } from '../constants/types';
-import useProofOfWorkContext from '../hooks/useProofOfWorkContext';
-import { ErrorCode } from '../interface';
-import { ProofOfWorkActionType } from '../store/action';
-import timeLockPuzzle from '../worker/timeLockPuzzle';
-import { SolverParameters, SolverType } from '../../../../common/algorithm/solverCommon';
+  TimeLockPuzzleSolver,
+} from "../../../../common/algorithm/proofOfWork/timeLockPuzzleSolver";
+import AccountSecurityDialog from "../../../common/accountSecurityDialog";
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../common/accountSecurityDialogHeader";
+import InlineChallenge from "../../../common/inlineChallenge";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
+import { mapProofOfWorkErrorToChallengeErrorCode } from "../constants/resources";
+import { AnswerState } from "../constants/types";
+import useProofOfWorkContext from "../hooks/useProofOfWorkContext";
+import { ErrorCode } from "../interface";
+import { ProofOfWorkActionType } from "../store/action";
+import timeLockPuzzle from "../worker/timeLockPuzzle";
+import { SolverParameters, SolverType } from "../../../../common/algorithm/solverCommon";
 import {
   PROGRESS_DISPLAY_PERCENTAGE_PRECISION,
   VISIBILITY_DELAY_MILLISECONDS,
   PROGRESS_CHECK_ENABLE,
   PROGRESS_CHECK_MINIMUM_PROGRESS,
   PROGRESS_CHECK_PERIOD_MILLISECONDS,
-  SESSION_ID_KEY
-} from '../constants/challengeConfig';
+  SESSION_ID_KEY,
+} from "../constants/challengeConfig";
 
 /**
  * Utility functions.
@@ -47,9 +51,9 @@ const ProofOfWork: React.FC = () => {
       metricsService,
       requestService,
       onChallengeDisplayed,
-      isModalVisible
+      isModalVisible,
     },
-    dispatch
+    dispatch,
   } = useProofOfWorkContext();
 
   /*
@@ -82,7 +86,7 @@ const ProofOfWork: React.FC = () => {
   const setVisibilityTimer = useCallback(() => {
     visibilityTimer.current = setTimeout(() => {
       dispatch({
-        type: ProofOfWorkActionType.SHOW_MODAL_CHALLENGE
+        type: ProofOfWorkActionType.SHOW_MODAL_CHALLENGE,
       });
       onChallengeDisplayed({ displayed: true });
     }, VISIBILITY_DELAY_MILLISECONDS);
@@ -111,12 +115,12 @@ const ProofOfWork: React.FC = () => {
 
   const closeModal = () =>
     dispatch({
-      type: ProofOfWorkActionType.HIDE_MODAL_CHALLENGE
+      type: ProofOfWorkActionType.HIDE_MODAL_CHALLENGE,
     });
 
   const terminateComputationAndCloseModal = () => {
     dispatch({
-      type: ProofOfWorkActionType.SET_CHALLENGE_ABANDONED
+      type: ProofOfWorkActionType.SET_CHALLENGE_ABANDONED,
     });
     resetChallengeState();
     closeModal();
@@ -124,7 +128,7 @@ const ProofOfWork: React.FC = () => {
 
   const timeoutComputationAndCloseModal = () => {
     dispatch({
-      type: ProofOfWorkActionType.SET_CHALLENGE_TIMEOUT
+      type: ProofOfWorkActionType.SET_CHALLENGE_TIMEOUT,
     });
     resetChallengeState();
     closeModal();
@@ -152,8 +156,8 @@ const ProofOfWork: React.FC = () => {
         onChallengeInvalidatedData: {
           errorCode: ErrorCode.UNKNOWN,
           // TODO: More-specific error handling.
-          errorMessage: resources.Description.VerificationError
-        }
+          errorMessage: resources.Description.VerificationError,
+        },
       });
       closeModal();
       return;
@@ -174,7 +178,7 @@ const ProofOfWork: React.FC = () => {
         (answer: string | null) => {
           setPuzzleSolution(answer);
           setAnswerState(AnswerState.COMPUTING_DONE);
-        }
+        },
       );
       setTimeout(checkProgress, PROGRESS_CHECK_PERIOD_MILLISECONDS);
       return;
@@ -184,7 +188,7 @@ const ProofOfWork: React.FC = () => {
     worker.current.onmessage = (event: MessageEvent<TimeLockPuzzleMessage>) => {
       // Some older browsers send Worker messages as strings.
       const message =
-        typeof event.data === 'object'
+        typeof event.data === "object"
           ? event.data
           : (JSON.parse(event.data) as TimeLockPuzzleMessage);
       setProgress(message.progress);
@@ -197,8 +201,8 @@ const ProofOfWork: React.FC = () => {
     worker.current.postMessage(
       JSON.stringify({
         solverType: SolverType.TIME_LOCK_PUZZLE,
-        solverParameters: parameters
-      } as SolverParameters<SolverType.TIME_LOCK_PUZZLE>)
+        solverParameters: parameters,
+      } as SolverParameters<SolverType.TIME_LOCK_PUZZLE>),
     );
     setTimeout(checkProgress, PROGRESS_CHECK_PERIOD_MILLISECONDS);
   };
@@ -216,8 +220,8 @@ const ProofOfWork: React.FC = () => {
         onChallengeInvalidatedData: {
           errorCode: mapProofOfWorkErrorToChallengeErrorCode(result.error),
           // TODO: More-specific error handling.
-          errorMessage: resources.Description.VerificationError
-        }
+          errorMessage: resources.Description.VerificationError,
+        },
       });
       return;
     }
@@ -229,8 +233,8 @@ const ProofOfWork: React.FC = () => {
       dispatch({
         type: ProofOfWorkActionType.SET_CHALLENGE_COMPLETED,
         onChallengeCompletedData: {
-          redemptionToken: result.value.redemptionToken
-        }
+          redemptionToken: result.value.redemptionToken,
+        },
       });
     } else {
       // CASE: Incorrect answer
@@ -240,8 +244,8 @@ const ProofOfWork: React.FC = () => {
         onChallengeInvalidatedData: {
           errorCode: ErrorCode.ANSWER_INVALID,
           // TODO: More-specific error handling.
-          errorMessage: resources.Description.VerificationError
-        }
+          errorMessage: resources.Description.VerificationError,
+        },
       });
     }
   };
@@ -261,8 +265,8 @@ const ProofOfWork: React.FC = () => {
         onChallengeInvalidatedData: {
           errorCode: ErrorCode.UNKNOWN,
           // TODO: More-specific error handling.
-          errorMessage: resources.Description.VerificationError
-        }
+          errorMessage: resources.Description.VerificationError,
+        },
       });
       closeModal();
       return;
@@ -302,14 +306,12 @@ const ProofOfWork: React.FC = () => {
   useEffect(() => {
     // Check if the component with the same session id has initialized the challenge flow previously,
     // if so then we quit early, if not then we will memoize it in the local storage.
-    const currentSessionId = localStorageService.getLocalStorage(SESSION_ID_KEY) as
-      | string
-      | undefined;
+    const currentSessionId = getItem(SESSION_ID_KEY);
     if (sessionId === currentSessionId) {
       // eslint-disable-next-line @typescript-eslint/no-empty-function
       return () => {};
     }
-    localStorageService.setLocalStorage(SESSION_ID_KEY, sessionId);
+    setItem(SESSION_ID_KEY, sessionId);
     eventService.sendChallengeInitializedEvent();
     metricsService.fireChallengeInitializedEvent();
 
@@ -328,18 +330,21 @@ const ProofOfWork: React.FC = () => {
    */
 
   const getPageContent = () => {
-    const BodyElement = renderInline ? InlineChallengeBody : Modal.Body;
+    const BodyElement = renderInline ? InlineChallengeBody : DialogBody;
     const progressPercentage = (progress || 0) * 100;
 
     return (
       <React.Fragment>
         <BodyElement>
-          <div className='computation-progress-body'>
+          <div className="flex flex-col gap-small [margin-block:18px]">
             <ProgressBar
-              now={progressPercentage}
-              label={getProgressLabelString(progressPercentage)}
-              striped
+              variant="Determinate"
+              value={progressPercentage}
+              ariaLabel={resources.Description.VerifyingYouAreNotBot}
             />
+            <p className="text-body-medium content-default">
+              {getProgressLabelString(progressPercentage)}
+            </p>
           </div>
         </BodyElement>
       </React.Fragment>
@@ -355,12 +360,8 @@ const ProofOfWork: React.FC = () => {
       {getPageContent()}
     </InlineChallenge>
   ) : (
-    <Modal
-      className='modal-modern modal-modern-challenge-computation-progress'
-      show={isModalVisible}
-      onHide={terminateComputationAndCloseModal}
-      backdrop='static'>
-      <FragmentModalHeader
+    <AccountSecurityDialog open={isModalVisible} onClose={terminateComputationAndCloseModal}>
+      <AccountSecurityDialogHeader
         headerText={resources.Description.VerifyingYouAreNotBot}
         buttonType={HeaderButtonType.CLOSE}
         buttonAction={terminateComputationAndCloseModal}
@@ -368,7 +369,7 @@ const ProofOfWork: React.FC = () => {
         headerInfo={null}
       />
       {getPageContent()}
-    </Modal>
+    </AccountSecurityDialog>
   );
 };
 

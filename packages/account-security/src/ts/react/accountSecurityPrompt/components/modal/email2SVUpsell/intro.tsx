@@ -1,23 +1,30 @@
-import React, { useState } from 'react';
-import { Modal } from 'react-style-guide';
-import * as PromptAssignments from '../../../../../common/request/types/promptAssignments';
-import { FooterButtonConfig, FragmentModalFooter } from '../../../../common/modalFooter';
+import React, { useState } from "react";
+import { window } from "@rbx/core-lib/browser";
+import { DialogBody, ProgressCircle } from "@rbx/foundation-ui";
+import * as PromptAssignments from "../../../../../common/request/types/promptAssignments";
+import {
+  AccountSecurityDialogFooter,
+  FooterButtonConfig,
+} from "../../../../common/accountSecurityDialogFooter";
 
-import { FragmentModalHeader, HeaderButtonType } from '../../../../common/modalHeader';
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../../common/accountSecurityDialogHeader";
 import {
   ACCOUNT_SETTINGS_SECURITY_PATH,
   EMAIL_HIGHLIGHT_REDIRECT_URL_SIGNIFIER,
-  LOG_PREFIX
-} from '../../../app.config';
-import { ModalFragmentProps } from '../../../constants/types';
-import useAccountSecurityPromptContext from '../../../hooks/useAccountSecurityPromptContext';
+  LOG_PREFIX,
+} from "../../../app.config";
+import { ModalFragmentProps } from "../../../constants/types";
+import useAccountSecurityPromptContext from "../../../hooks/useAccountSecurityPromptContext";
 
 /**
  * The start of the account restore policy upsell modal flow.
  */
 const ModalEmail2SVUpsell: React.FC<ModalFragmentProps> = ({ closeModal }: ModalFragmentProps) => {
   const {
-    state: { resources, requestService, promptAssignment }
+    state: { resources, requestService, promptAssignment },
   } = useAccountSecurityPromptContext();
 
   /*
@@ -35,14 +42,14 @@ const ModalEmail2SVUpsell: React.FC<ModalFragmentProps> = ({ closeModal }: Modal
     // If the user actually sets it up they won't get it again at all.
     const result = await requestService.promptAssignments.updateForCurrentUser(
       PromptAssignments.UpdateAction.DISMISS_PROMPT,
-      promptAssignment.promptType
+      promptAssignment.promptType,
     );
     if (result.isError) {
       // eslint-disable-next-line no-console
       console.warn(
         LOG_PREFIX,
-        'Dismissing Account Restores Policy Upsell prompt failed with error',
-        result.error && PromptAssignments.PromptAssignmentsError[result.error]
+        "Dismissing Account Restores Policy Upsell prompt failed with error",
+        result.error && PromptAssignments.PromptAssignmentsError[result.error],
       );
     }
   };
@@ -59,7 +66,7 @@ const ModalEmail2SVUpsell: React.FC<ModalFragmentProps> = ({ closeModal }: Modal
     await dismissTemporary();
 
     // The `_self` target opens the redirect URL in the current page.
-    window.open(ACCOUNT_SETTINGS_SECURITY_PATH + EMAIL_HIGHLIGHT_REDIRECT_URL_SIGNIFIER, '_self');
+    window?.open(ACCOUNT_SETTINGS_SECURITY_PATH + EMAIL_HIGHLIGHT_REDIRECT_URL_SIGNIFIER, "_self");
   };
 
   /*
@@ -69,13 +76,17 @@ const ModalEmail2SVUpsell: React.FC<ModalFragmentProps> = ({ closeModal }: Modal
   const positiveButton: FooterButtonConfig = {
     // Show a spinner as the button content when a request is in flight.
     content: requestInFlight ? (
-      <span className='spinner spinner-xs spinner-no-margin' />
+      <ProgressCircle
+        variant="Indeterminate"
+        size="Small"
+        ariaLabel={resources.Action.SetUpEmail2SV}
+      />
     ) : (
       resources.Action.SetUpEmail2SV
     ),
     label: resources.Action.SetUpEmail2SV,
     enabled: !requestInFlight,
-    action: continueToEmail2SVSetup
+    action: continueToEmail2SVSetup,
   };
 
   /*
@@ -84,28 +95,22 @@ const ModalEmail2SVUpsell: React.FC<ModalFragmentProps> = ({ closeModal }: Modal
 
   return (
     <React.Fragment>
-      <FragmentModalHeader
+      <AccountSecurityDialogHeader
         headerText={resources.Header.Email2SVUpsell}
         buttonType={HeaderButtonType.CLOSE}
         buttonAction={closeModalAndDismissTemporary}
         buttonEnabled
         headerInfo={null}
       />
-      <Modal.Body>
-        <div className='modal-lock-icon' />
+      <DialogBody>
+        <div className="modal-lock-icon" />
 
-        <p
-          className='modal-margin-bottom-sm'
-          // We need to do this since the translated text injects tags. There
-          // should be no vulnerability since we control the translated text.
-          // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{
-            __html: resources.Description.Email2SVUpsellMessageBody(ACCOUNT_SETTINGS_SECURITY_PATH)
-          }}
-        />
-        <p className='text-error xsmall'>{requestError}</p>
-      </Modal.Body>
-      <FragmentModalFooter positiveButton={positiveButton} negativeButton={null} />
+        <p className="modal-margin-bottom-sm">
+          {resources.Description.Email2SVUpsellMessageBody(ACCOUNT_SETTINGS_SECURITY_PATH)}
+        </p>
+        <p className="text-caption-small content-system-alert xsmall">{requestError}</p>
+      </DialogBody>
+      <AccountSecurityDialogFooter positiveButton={positiveButton} negativeButton={null} />
     </React.Fragment>
   );
 };

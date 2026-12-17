@@ -1,11 +1,16 @@
 import React, { useRef, useState, useCallback, useMemo } from "react";
 import classNames from "classnames";
 import { authenticatedUser } from "@rbx/core-scripts/meta/user";
-import { RobloxVideoPlayer, VideoPlayerRef, VideoAnalyticsConfig } from "@rbx/video-player";
+import {
+  getCurrentEnvironment,
+  RobloxVideoPlayer,
+  VideoPlayerRef,
+  VideoAnalyticsConfig,
+} from "@rbx/video-player";
 import { md5 } from "js-md5";
+import { fireEvent } from "@rbx/www-common/event-tracker";
 import useAutoPlayVideoCarouselItem from "../hooks/useAutoPlayVideoCarouselItem";
 import ErrorBoundary from "../../common/components/ErrorBoundary";
-import getCurrentEnvironment from "../utils/environmentUtils";
 import gamePreviewVideoConstants from "../constants/gamePreviewVideoConstants";
 import {
   getVideoCmcdInstanceType,
@@ -77,21 +82,21 @@ const GamePreviewVideoPlayer = ({
   const playVideo = useCallback(async () => {
     const video = videoRef.current;
     if (!video) {
-      window.EventTracker?.fireEvent(gamePreviewVideoCounters.GamePreviewVideoMissingOnPlayError);
+      fireEvent(gamePreviewVideoCounters.GamePreviewVideoMissingOnPlayError);
       return;
     }
 
     try {
       await video.play();
     } catch {
-      window.EventTracker?.fireEvent(gamePreviewVideoCounters.GamePreviewVideoPlayError);
+      fireEvent(gamePreviewVideoCounters.GamePreviewVideoPlayError);
     }
   }, []);
 
   const pauseVideo = useCallback(() => {
     const video = videoRef.current;
     if (!video) {
-      window.EventTracker?.fireEvent(gamePreviewVideoCounters.GamePreviewVideoMissingOnPauseError);
+      fireEvent(gamePreviewVideoCounters.GamePreviewVideoMissingOnPauseError);
       return;
     }
 
@@ -134,13 +139,13 @@ const GamePreviewVideoPlayer = ({
   }, [onEnd]);
 
   const handleErrorBoundaryError = useCallback(() => {
-    window.EventTracker?.fireEvent(gamePreviewVideoCounters.GamePreviewVideoErrorBoundaryError);
+    fireEvent(gamePreviewVideoCounters.GamePreviewVideoErrorBoundaryError);
 
     handleFailure();
   }, [handleFailure]);
 
   const handleError = useCallback(() => {
-    window.EventTracker?.fireEvent(gamePreviewVideoCounters.GamePreviewVideoErrorCallback);
+    fireEvent(gamePreviewVideoCounters.GamePreviewVideoErrorCallback);
 
     handleFailure();
   }, [handleFailure]);

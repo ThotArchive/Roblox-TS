@@ -1,25 +1,25 @@
 import React, {
   createContext,
-  ReactChild,
+  ReactNode,
   ReactElement,
   useEffect,
   useReducer,
-  useState
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { RequestService } from '../../../../common/request';
-import { getResources } from '../constants/resources';
+  useState,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { RequestService } from "../../../../common/request";
+import { getResources } from "../constants/resources";
 import {
   OnChallengeCompletedCallback,
   OnChallengeDisplayedCallback,
   OnChallengeInvalidatedCallback,
-  OnModalChallengeAbandonedCallback
-} from '../interface';
-import { EventService } from '../services/eventService';
-import { MetricsService } from '../services/metricsService';
-import { PrivateAccessTokenAction } from './action';
-import { PrivateAccessTokenState } from './state';
-import privateAccessTokenStateReducer from './stateReducer';
+  OnModalChallengeAbandonedCallback,
+} from "../interface";
+import { EventService } from "../services/eventService";
+import { MetricsService } from "../services/metricsService";
+import { PrivateAccessTokenAction } from "./action";
+import { PrivateAccessTokenState } from "./state";
+import privateAccessTokenStateReducer from "./stateReducer";
 
 export type PrivateAccessTokenContext = {
   state: PrivateAccessTokenState;
@@ -34,12 +34,11 @@ type Props = {
   eventService: EventService;
   metricsService: MetricsService;
   requestService: RequestService;
-  translate: TranslateFunction;
   onChallengeDisplayed: OnChallengeDisplayedCallback;
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 /**
@@ -53,15 +52,15 @@ export const PrivateAccessTokenContextProvider = ({
   eventService,
   metricsService,
   requestService,
-  translate,
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
-  children
+  children,
 }: Props): ReactElement => {
   // We declare these variables as lazy-initialized state variables since they
   // do not need to be re-computed if this component re-renders.
+  const translate = useTranslations("Feature.PrivateAccessTokenChallenge");
   const [resources] = useState(() => getResources(translate));
   const [initialState] = useState<PrivateAccessTokenState>(() => ({
     // Immutable parameters:
@@ -77,7 +76,7 @@ export const PrivateAccessTokenContextProvider = ({
     // Mutable state:
     onChallengeCompletedData: null,
     onChallengeInvalidatedData: null,
-    isModalVisible: false
+    isModalVisible: false,
   }));
 
   // Components will access and mutate state via these variables:
@@ -116,7 +115,7 @@ export const PrivateAccessTokenContextProvider = ({
     metricsService,
     state.onChallengeCompletedData,
     state.onChallengeInvalidatedData,
-    onChallengeInvalidated
+    onChallengeInvalidated,
   ]);
 
   return (

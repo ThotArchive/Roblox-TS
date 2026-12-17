@@ -5,29 +5,31 @@
 
 import {
   ParseChallengeSpecificProperties as NewParseChallengeSpecificProperties,
-  ForceActionRedirect
-} from '@rbx/generic-challenge-types';
-import * as Captcha from '../../captcha/interface';
-import * as DeviceIntegrity from '../../deviceIntegrity/interface';
-import * as EmailVerification from '../../emailVerification/interface';
-import * as PhoneVerification from '../../phoneVerification/interface';
-import * as PrivateAccessToken from '../../privateAccessToken/interface';
-import * as ProofOfSpace from '../../proofOfSpace/interface';
-import * as ProofOfWork from '../../proofOfWork/interface';
-import * as Rostile from '../../rostile/interface';
-import * as SecurityQuestions from '../../securityQuestions/interface';
-import * as TwoStepVerification from '../../twoStepVerification/interface';
-import * as Biometric from '../../biometric/interface';
-import ChallengeType from './challengeType';
-import * as Metadata from './metadata/interface';
+  ForceActionRedirect,
+} from "@rbx/generic-challenge-types";
+import * as Captcha from "../../captcha/interface";
+import * as DeviceIntegrity from "../../deviceIntegrity/interface";
+import * as EmailVerification from "../../emailVerification/interface";
+import * as PhoneVerification from "../../phoneVerification/interface";
+import * as PrivateAccessToken from "../../privateAccessToken/interface";
+import * as ProofOfSpace from "../../proofOfSpace/interface";
+import * as ProofOfWork from "../../proofOfWork/interface";
+import * as Rostile from "../../rostile/interface";
+import * as SecurityQuestions from "../../securityQuestions/interface";
+import * as TwoStepVerification from "../../twoStepVerification/interface";
+import * as Biometric from "../../biometric/interface";
+import * as CaptchaV2 from "../../captchaV2/interface";
+import * as Turnstile from "../../turnstile/interface";
+import ChallengeType from "./challengeType";
+import * as Metadata from "./metadata/interface";
 
-export { default as ChallengeType } from './challengeType';
+export { default as ChallengeType } from "./challengeType";
 
 /**
  * An error code for exceptions during the continue flow.
  */
 export enum ErrorCodeGeneric {
-  UNKNOWN = 0
+  UNKNOWN = 0,
 }
 
 /**
@@ -48,6 +50,9 @@ export type ErrorCode<T extends ChallengeType> = {
   [ChallengeType.PHONE_VERIFICATION]: PhoneVerification.ErrorCode;
   [ChallengeType.BLOCK_SESSION]: ForceActionRedirect.ErrorCode;
   [ChallengeType.BIOMETRIC]: Biometric.ErrorCode;
+  [ChallengeType.CAPTCHA_V2]: CaptchaV2.ErrorCode;
+  [ChallengeType.TURNSTILE]: Turnstile.ErrorCode;
+  [ChallengeType.FORCE_PASSWORDLESS_LOGIN]: ForceActionRedirect.ErrorCode;
 }[T];
 
 /*
@@ -253,7 +258,7 @@ export declare const renderChallenge: RenderChallenge;
 export type ParseChallengeSpecificProperties = (
   challengeId: string,
   challengeTypeRaw: string,
-  challengeMetadataJson: string
+  challengeMetadataJson: string,
 ) => ChallengeSpecificProperties | null;
 
 /**
@@ -271,9 +276,9 @@ export declare const parseChallengeSpecificProperties: ParseChallengeSpecificPro
  * The kind of a `ChallengeError` returned by a generic challenge interceptor.
  */
 export enum ChallengeErrorKind {
-  UNKNOWN = 'unknown',
-  ABANDONED = 'abandoned',
-  INVALIDATED = 'invalidated'
+  UNKNOWN = "unknown",
+  ABANDONED = "abandoned",
+  INVALIDATED = "invalidated",
 }
 
 /**
@@ -310,14 +315,12 @@ export interface ChallengeError<P extends ChallengeErrorParameters = ChallengeEr
  */
 export interface ChallengeErrorConstructor {
   match(error: unknown): error is ChallengeError;
-  matchAbandoned(
-    error: unknown
-  ): error is ChallengeError<{
+  matchAbandoned(error: unknown): error is ChallengeError<{
     kind: ChallengeErrorKind.ABANDONED;
     data: ChallengeErrorData<ChallengeErrorKind.ABANDONED>;
   }>;
   new <P extends ChallengeErrorParameters = ChallengeErrorParameters>(
-    parameters: P
+    parameters: P,
   ): ChallengeError<P>;
 }
 
@@ -340,7 +343,7 @@ export declare const ChallengeError: ChallengeErrorConstructor;
  */
 export type RetryRequest<T> = (
   challengeId: string,
-  redemptionMetadataJsonBase64: string
+  redemptionMetadataJsonBase64: string,
 ) => PromiseLike<T>;
 
 /**

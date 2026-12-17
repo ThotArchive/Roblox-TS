@@ -1,6 +1,5 @@
-import { AxiosPromise } from 'axios';
-import { parse } from 'query-string';
-import { Result } from '../result';
+import { parse } from "query-string";
+import { Result } from "../result";
 
 /**
  * Parses a JavaScript object, which can take on any type, into an array of
@@ -8,7 +7,7 @@ import { Result } from '../result';
  */
 const getApiErrorCodes = (error: unknown): number[] => {
   const errorCodes: number[] = [];
-  if (!error || typeof error !== 'object') {
+  if (!error || typeof error !== "object") {
     return [];
   }
 
@@ -18,12 +17,12 @@ const getApiErrorCodes = (error: unknown): number[] => {
   }
 
   errors.forEach((errorObject: unknown) => {
-    if (!errorObject || typeof errorObject !== 'object') {
+    if (!errorObject || typeof errorObject !== "object") {
       return;
     }
 
     const { code } = errorObject as Record<string, unknown>;
-    if (typeof code === 'number') {
+    if (typeof code === "number") {
       errorCodes.push(code);
     }
   });
@@ -42,7 +41,7 @@ const getApiErrorCodes = (error: unknown): number[] => {
  * `Roblox.CoreScripts.WebApp`.
  */
 const parseErrorCode = (error: unknown): number | null => {
-  if (typeof error !== 'object') {
+  if (typeof error !== "object") {
     return null;
   }
 
@@ -68,12 +67,12 @@ export const toEnum = <T>(enumType: T, value: unknown): T[keyof T] | null => {
  * Gets a status code from an Axios error.
  */
 export const getAxiosErrorStatusCode = (error: unknown): number | null => {
-  if (typeof error !== 'object' || error === null) {
+  if (typeof error !== "object" || error === null) {
     return null;
   }
 
   const status: unknown = (error as Record<string, unknown>).status || null;
-  if (typeof status !== 'number') {
+  if (typeof status !== "number") {
     return null;
   }
 
@@ -81,19 +80,19 @@ export const getAxiosErrorStatusCode = (error: unknown): number | null => {
 };
 
 /**
- * Converts an Axios HTTP request into a `Result`.
+ * Converts a `requestTransport` request into a `Result`.
  */
 export const toResult = async <T, M>(
-  request: AxiosPromise<T>,
+  request: Promise<T>,
   errorEnum: M,
-  additionalProcessingFunction?: (unProcessedResult: T) => T
+  additionalProcessingFunction?: (unProcessedResult: T) => T,
 ): Promise<Result<T, M[keyof M] | null>> => {
   try {
-    const response = await request;
+    const data = await request;
     if (additionalProcessingFunction !== undefined) {
-      return Result.ok(additionalProcessingFunction(response.data));
+      return Result.ok(additionalProcessingFunction(data));
     }
-    return Result.ok(response.data);
+    return Result.ok(data);
   } catch (error) {
     const errorCode = parseErrorCode(error);
     const errorStatusCode = getAxiosErrorStatusCode(error);
@@ -108,7 +107,7 @@ export const toResultCustomRequest = async <T, M>(
   request: Promise<T>,
   errorEnum: M,
   parseCustomErrorCode: (error: unknown) => number | null = parseErrorCode,
-  additionalProcessingFunction?: (unProcessedResult: T) => T
+  additionalProcessingFunction?: (unProcessedResult: T) => T,
 ): Promise<Result<T, M[keyof M] | null>> => {
   try {
     const response = await request;

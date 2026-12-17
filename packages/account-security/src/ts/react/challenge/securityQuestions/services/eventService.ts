@@ -1,5 +1,5 @@
-import Roblox from 'Roblox';
-import { EVENT_CONSTANTS } from '../app.config';
+import { sendEventWithTarget, targetTypes } from "@rbx/core-scripts/event-stream";
+import { EVENT_CONSTANTS } from "../app.config";
 
 /**
  * A class encapsulating the events fired by this web app.
@@ -13,17 +13,17 @@ export class EventServiceDefault {
 
   sendAnswerChoicesFailedToLoadEvent(
     answerChoicesWithNoCaption: string[],
-    answerChoicesWithNoIcon: string[]
+    answerChoicesWithNoIcon: string[],
   ): void {
-    Roblox.EventStream.SendEventWithTarget(
+    sendEventWithTarget(
       EVENT_CONSTANTS.eventName,
       EVENT_CONSTANTS.context.answerChoicesFailedToLoad,
       {
         sessionId: this.sessionId,
         answerChoicesWithNoCaption: JSON.stringify(answerChoicesWithNoCaption),
-        answerChoicesWithNoIcon: JSON.stringify(answerChoicesWithNoIcon)
+        answerChoicesWithNoIcon: JSON.stringify(answerChoicesWithNoIcon),
       },
-      Roblox.EventStream.TargetTypes.WWW
+      targetTypes.WWW,
     );
   }
 }

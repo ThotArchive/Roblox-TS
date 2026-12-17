@@ -79,6 +79,7 @@ export type DeleteCookieOptions<Key extends keyof CookieRegistry = keyof CookieR
  *
  * The registry is also used to more easily audit the list of cookies in use (i.e., for compliance purposes).
  */
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
 export interface CookieRegistry {
   "__placeholder-cookie-do-not-use": CookieOptions;
 }
@@ -95,8 +96,11 @@ const _: AllEntriesHaveValidOptions = true;
 export const getAll = (): Cookie[] =>
   // eslint-disable-next-line no-restricted-properties
   document.cookie.split("; ").map(kv => {
-    const [name, value] = kv.split("=");
-    return { name: name ?? "", value: decodeURIComponent(value ?? "") };
+    const separator = kv.indexOf("=");
+    if (separator === -1) {
+      return { name: kv, value: "" };
+    }
+    return { name: kv.slice(0, separator), value: decodeURIComponent(kv.slice(separator + 1)) };
   });
 
 /** Get a cookie from the browser. */
@@ -106,7 +110,7 @@ export const get = (name: keyof CookieRegistry): Cookie | null => {
   const value = document.cookie
     .split("; ")
     .find(row => row.startsWith(prefix))
-    ?.split("=")[1];
+    ?.slice(prefix.length);
 
   if (value == null) {
     return null;

@@ -1,27 +1,20 @@
 import { useMemo } from "react";
-import { isVideoPlayerSupportedByBrowser } from "@rbx/video-player";
 import { authenticatedUser } from "@rbx/core-scripts/meta/user";
-import {
-  usePlayabilityStatus,
-  PlayabilityStatus,
-  useAgeRecommendationDataForUniverseId,
-} from "@rbx/game-play-button";
+import { useIsEligibleForVideoPreview as useIsEligibleForVideoPreviewHook } from "@rbx/sdui-client/hooks/useIsEligibleForVideoPreview";
 import useExperimentValues from "../../common/hooks/useExperimentValues";
 import experimentConstants from "../../common/constants/experimentConstants";
+import isUnauthenticatedSupportedCrawler from "../utils/isUnauthenticatedSupportedCrawler";
 
 const { layerNames, defaultValues } = experimentConstants;
 
 /**
  * Determines whether an experience is eligible to show a game preview video.
  *
- * Authenticated users must:
- * - be in a browser that supports the video player
- * - be enrolled in the IXP experiment (or bypassed)
- * - have a playability response that is eligible for video
- *
- * Unauthenticated users must:
- * - be in a browser that supports the video player
- * - be on an experience with a content maturity rating of "minimal"
+ * Calls the base eligibility check from `@rbx/sdui-client`, then adds a game-details IXP check:
+ * - Unsupported browsers and signed-out users ignore IXP.
+ * - Authenticated users are eligible only if the base result is eligible
+ *    and they are enrolled in the IXP experiment.
+ * - With `shouldBypassIxpCheck`, authenticated users get the base result unchanged too.
  *
  * @param universeId - The universe ID of the experience
  * @param shouldBypassIxpCheck - If true, skip the IXP experiment check (used for tile video
@@ -34,42 +27,9 @@ const useIsEligibleForVideoPreview = (
   isEligibleForVideoPreview: boolean;
   isLoadingEligibility: boolean;
 } => {
-  const browserCompatibilityResult = useMemo(() => {
-    return isVideoPlayerSupportedByBrowser();
-  }, []);
-
-  const ineligibleVideoPlayabilityStatuses: Set<string> = useMemo(() => {
-    return new Set([
-      PlayabilityStatus.UnderReview,
-      PlayabilityStatus.UniverseRootPlaceIsPrivate,
-      PlayabilityStatus.InsufficientPermissionFriendsOnly,
-      PlayabilityStatus.InsufficientPermissionGroupOnly,
-      PlayabilityStatus.GameUnapproved,
-      PlayabilityStatus.AccountRestricted,
-      PlayabilityStatus.ComplianceBlocked,
-      PlayabilityStatus.ContextualPlayabilityRegionalCompliance,
-      PlayabilityStatus.ContextualPlayabilityAgeRecommendationParentalControls,
-      PlayabilityStatus.ContextualPlayabilityAgeGated,
-      PlayabilityStatus.ContextualPlayabilityUnrated,
-      PlayabilityStatus.ContextualPlayabilityAgeGatedByDescriptor,
-      PlayabilityStatus.ContextualPlayabilityExperienceBlockedParentalControls,
-      PlayabilityStatus.ContextualPlayabilityRequireParentApproval,
-      PlayabilityStatus.ContextualPlayabilityAgeCheckRequired,
-      PlayabilityStatus.ContextualPlayabilityCoreGated,
-      PlayabilityStatus.ContextualPlayabilityUnverifiedSeventeenPlusUser,
-    ]);
-  }, []);
-
-  const { playabilityStatus, isPlayable, isFetchingPlayability } = usePlayabilityStatus(universeId);
-
+  const { isEligibleForVideoPreview, isLoadingEligibility, isBrowserSupported } =
+    useIsEligibleForVideoPreviewHook(universeId, true, isUnauthenticatedSupportedCrawler());
   const isAuthenticated = Boolean(authenticatedUser()?.isAuthenticated);
-
-  const { ageRecommendationData, isLoading: isLoadingAgeRecommendationData } =
-    useAgeRecommendationDataForUniverseId(
-      universeId,
-      // Disable fetch for authenticated users and for unsupported browsers (maturity rating is not used)
-      isAuthenticated || !browserCompatibilityResult.isSupported,
-    );
 
   const { ixpData, isLoading } = useExperimentValues(
     layerNames.gameDetails,
@@ -79,69 +39,29 @@ const useIsEligibleForVideoPreview = (
   const isGamePreviewVideoEnabledIxp = shouldBypassIxpCheck || ixpData.IsGamePreviewVideoEnabled;
 
   return useMemo(() => {
-    if (!browserCompatibilityResult.isSupported) {
-      return {
-        isEligibleForVideoPreview: false,
-        isLoadingEligibility: false,
-      };
+    // Unsupported browsers and signed-out users ignore IXP.
+    if (!isBrowserSupported || !isAuthenticated) {
+      return { isEligibleForVideoPreview, isLoadingEligibility };
     }
 
-    if (!isAuthenticated) {
-      // Unauthenticated users are eligible for video if the experience maturity rating is minimal (ignore IXP and playability)
-      if (isLoadingAgeRecommendationData) {
-        return {
-          isEligibleForVideoPreview: false,
-          isLoadingEligibility: true,
-        };
-      }
-
-      const contentMaturityRating =
-        ageRecommendationData?.ageRecommendationDetails?.summary.ageRecommendation?.contentMaturity;
-
-      if (contentMaturityRating === "minimal") {
-        return {
-          isEligibleForVideoPreview: true,
-          isLoadingEligibility: false,
-        };
-      }
-
-      return {
-        isEligibleForVideoPreview: false,
-        isLoadingEligibility: false,
-      };
-    }
-
-    // Authenticated users are eligible for video if IXP is enabled (or bypassed) and playability is valid
-    if (isLoadingIxp || isFetchingPlayability) {
+    if (isLoadingIxp) {
       return {
         isEligibleForVideoPreview: false,
         isLoadingEligibility: true,
       };
     }
 
-    // Experience is eligible if playable, or if not playable but the reason is not in the ineligible list
-    const isEligibleFromPlayabilityStatus =
-      isPlayable === true ||
-      (playabilityStatus !== undefined &&
-        !ineligibleVideoPlayabilityStatuses.has(playabilityStatus));
-
-    const isEligible = isGamePreviewVideoEnabledIxp && isEligibleFromPlayabilityStatus;
-
     return {
-      isEligibleForVideoPreview: isEligible,
-      isLoadingEligibility: false,
+      isEligibleForVideoPreview: isGamePreviewVideoEnabledIxp && isEligibleForVideoPreview,
+      isLoadingEligibility,
     };
   }, [
+    isBrowserSupported,
+    isEligibleForVideoPreview,
+    isLoadingEligibility,
+    isAuthenticated,
     isGamePreviewVideoEnabledIxp,
     isLoadingIxp,
-    isAuthenticated,
-    playabilityStatus,
-    isPlayable,
-    isFetchingPlayability,
-    ageRecommendationData,
-    isLoadingAgeRecommendationData,
-    ineligibleVideoPlayabilityStatuses,
-    browserCompatibilityResult.isSupported,
   ]);
 };
 

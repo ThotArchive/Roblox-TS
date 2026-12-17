@@ -1,5 +1,5 @@
-import { CLIENT_TRIGGER_PATHS } from '../constants/clientTriggerConstants';
-import { requestTrustedFriendsAcceptModal } from './clientTriggerModalBridge';
+import { CLIENT_TRIGGER_PATHS } from "../constants/clientTriggerConstants";
+import { requestTrustedFriendsAcceptModal } from "./clientTriggerModalBridge";
 
 export type ClientTriggerPayload = {
   senderId?: string;
@@ -10,7 +10,6 @@ export function executeClientTrigger(
   path: string,
   payload: ClientTriggerPayload,
 ): Promise<boolean> {
-
   switch (path) {
     case CLIENT_TRIGGER_PATHS.TrustedFriendsAcceptModal: {
       if (!payload.senderId) {

@@ -1,24 +1,30 @@
-import React, { Fragment, useState } from 'react';
-import { Modal } from 'react-style-guide';
-import * as Passwords from '../../../../../common/request/types/passwords';
-import InputControl, {
-  validateChained,
-  validateEquals,
-  validatePassword,
-  validateTrue
-} from '../../../../common/inputControl';
-import { FooterButtonConfig, FragmentModalFooter } from '../../../../common/modalFooter';
-import { FragmentModalHeader, HeaderButtonType } from '../../../../common/modalHeader';
+import React, { useState } from "react";
+import { DialogBody, Icon, ProgressCircle } from "@rbx/foundation-ui";
+import * as Passwords from "../../../../../common/request/types/passwords";
+import AccountSecurityInput from "../../../../common/accountSecurityInput";
+import { validateChained, validateEquals, validateTrue } from "../../../../common/inputValidation";
+import {
+  AccountSecurityDialogFooter,
+  FooterButtonConfig,
+} from "../../../../common/accountSecurityDialogFooter";
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../../common/accountSecurityDialogHeader";
 import {
   CHANGE_PASSWORD_SUGGESTED_CHARACTER_COUNT,
-  FORGOT_PASSWORD_SUPPORT_URL
-} from '../../../app.config';
-import { mapPasswordErrorToResource } from '../../../constants/resources';
-import { ModalFragmentProps } from '../../../constants/types';
-import useAccountSecurityPromptContext from '../../../hooks/useAccountSecurityPromptContext';
-import { AccountSecurityPromptActionType } from '../../../store/action';
-import ModalState from '../../../store/modalState';
-import { returnToIntro } from '../../commonHandlers';
+  FORGOT_PASSWORD_SUPPORT_URL,
+} from "../../../app.config";
+import { mapPasswordErrorToResource } from "../../../constants/resources";
+import { ModalFragmentProps } from "../../../constants/types";
+import useAccountSecurityPromptContext from "../../../hooks/useAccountSecurityPromptContext";
+import { AccountSecurityPromptActionType } from "../../../store/action";
+import ModalState from "../../../store/modalState";
+import { returnToIntro } from "../../commonHandlers";
+import validatePassword from "./validatePassword";
+
+// Legacy small labels sitting close to their inputs.
+const INPUT_CLASS_NAME = "!gap-xsmall [&_label]:text-label-small";
 
 /**
  * The change password form.
@@ -26,18 +32,18 @@ import { returnToIntro } from '../../commonHandlers';
 const ModalChangePasswordForm: React.FC<ModalFragmentProps> = () => {
   const {
     state: { username, resources, requestService },
-    dispatch
+    dispatch,
   } = useAccountSecurityPromptContext();
 
   /*
    * Component State
    */
 
-  const [currentPassword, setCurrentPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState("");
   const [currentPasswordError, setCurrentPasswordError] = useState<string | null>(null);
-  const [newPassword, setNewPassword] = useState('');
+  const [newPassword, setNewPassword] = useState("");
   const [newPasswordError, setNewPasswordError] = useState<string | null>(null);
-  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [confirmNewPasswordError, setConfirmNewPasswordError] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [requestErrorForCurrentPassword, setRequestErrorForCurrentPassword] = useState(false);
@@ -51,18 +57,18 @@ const ModalChangePasswordForm: React.FC<ModalFragmentProps> = () => {
   const clearNewPasswordError = () => setNewPasswordError(null);
   const clearConfirmNewPasswordError = () => setConfirmNewPasswordError(null);
   /** Applies multiple void functions to an error value. */
-  const applyToError = (...errorFunctions: ((error: string | null) => void)[]) => (
-    error: string | null
-  ) => {
-    errorFunctions.forEach(errorFunction => errorFunction(error));
-  };
+  const applyToError =
+    (...errorFunctions: ((error: string | null) => void)[]) =>
+    (error: string | null) => {
+      errorFunctions.forEach(errorFunction => errorFunction(error));
+    };
 
   const changePassword = async () => {
     setRequestError(null);
     setRequestInFlight(true);
     const passwordResult = await requestService.password.changeForCurrentUser(
       currentPassword,
-      newPassword
+      newPassword,
     );
     if (passwordResult.isError) {
       setRequestInFlight(false);
@@ -78,7 +84,7 @@ const ModalChangePasswordForm: React.FC<ModalFragmentProps> = () => {
     // Transition: Password was successfully changed.
     dispatch({
       type: AccountSecurityPromptActionType.SET_MODAL_STATE,
-      modalState: ModalState.CHANGE_PASSWORD_CONFIRMATION
+      modalState: ModalState.CHANGE_PASSWORD_CONFIRMATION,
     });
   };
 
@@ -87,42 +93,47 @@ const ModalChangePasswordForm: React.FC<ModalFragmentProps> = () => {
    */
 
   const inputValid =
-    currentPassword !== '' &&
+    currentPassword !== "" &&
     currentPasswordError === null &&
-    newPassword !== '' &&
+    newPassword !== "" &&
     newPasswordError === null &&
-    confirmNewPassword !== '' &&
+    confirmNewPassword !== "" &&
     confirmNewPasswordError === null;
 
   const positiveButton: FooterButtonConfig = {
     // Show a spinner as the button content when a request is in flight.
     content: requestInFlight ? (
-      <span className='spinner spinner-xs spinner-no-margin' />
+      <ProgressCircle
+        variant="Indeterminate"
+        size="Small"
+        ariaLabel={resources.Action.SubmitChangePassword}
+      />
     ) : (
       resources.Action.SubmitChangePassword
     ),
     label: resources.Action.SubmitChangePassword,
     enabled: !requestInFlight && inputValid,
-    action: changePassword
+    action: changePassword,
   };
 
   const currentPasswordBottomLabel = (
     <a
       href={FORGOT_PASSWORD_SUPPORT_URL}
-      className='bottom-label-link'
-      target='_blank'
-      rel='noreferrer'>
+      className="bottom-label-link xsmall"
+      target="_blank"
+      rel="noreferrer"
+    >
       {resources.Label.IForgotMyPassword}
     </a>
   );
 
   const newPasswordBottomLabel = (
-    <Fragment>
-      <div className='shield-check-icon xsmall' />
-      <div className='bottom-label-text-with-start-margin text-label xsmall'>
+    <span className="flex items-center">
+      <Icon name="icon-filled-shield-check" size="XSmall" />
+      <span className="bottom-label-text-with-start-margin text-label xsmall">
         {resources.Label.UseAUniquePassword}
-      </div>
-    </Fragment>
+      </span>
+    </span>
   );
 
   /*
@@ -131,21 +142,23 @@ const ModalChangePasswordForm: React.FC<ModalFragmentProps> = () => {
 
   return (
     <React.Fragment>
-      <FragmentModalHeader
+      <AccountSecurityDialogHeader
         headerText={resources.Header.CreateAStrongPassword}
         buttonType={HeaderButtonType.BACK}
         buttonAction={returnToIntro(dispatch)}
         buttonEnabled={!requestInFlight}
         headerInfo={null}
       />
-      <Modal.Body>
-        <InputControl
-          id='inputCurrentPassword'
+      <DialogBody className="account-security-prompt-form flex flex-col gap-large max-[542px]:gap-small">
+        <AccountSecurityInput
+          showFeedback
+          className={INPUT_CLASS_NAME}
+          id="inputCurrentPassword"
           label={resources.Label.CurrentPassword}
           bottomLabel={currentPasswordBottomLabel}
-          inputType='password'
-          autoComplete='current-password'
-          placeholder=''
+          inputType="password"
+          autoComplete="current-password"
+          placeholder=""
           disabled={requestInFlight}
           value={currentPassword}
           setValue={setCurrentPassword}
@@ -156,12 +169,14 @@ const ModalChangePasswordForm: React.FC<ModalFragmentProps> = () => {
           handleSubmit={changePassword}
           onChange={clearRequestError}
         />
-        <InputControl
-          id='inputNewPassword'
+        <AccountSecurityInput
+          showFeedback
+          className={INPUT_CLASS_NAME}
+          id="inputNewPassword"
           label={resources.Label.NewPassword}
           bottomLabel={newPasswordBottomLabel}
-          inputType='password'
-          autoComplete='new-password'
+          inputType="password"
+          autoComplete="new-password"
           placeholder={resources.Label.AtLeastCharacters(CHANGE_PASSWORD_SUGGESTED_CHARACTER_COUNT)}
           disabled={requestInFlight}
           value={newPassword}
@@ -173,25 +188,27 @@ const ModalChangePasswordForm: React.FC<ModalFragmentProps> = () => {
               requestService,
               resources,
               username,
-              resources.Message.Error.PasswordValidation.Default
+              resources.Message.Error.PasswordValidation.Default,
             ),
-            confirmNewPassword !== ''
+            confirmNewPassword !== ""
               ? validateEquals(
                   resources.Message.Error.Input.PasswordsDoNotMatch,
-                  confirmNewPassword
+                  confirmNewPassword,
                 )
-              : validateTrue
+              : validateTrue,
           )}
           canSubmit={inputValid}
           handleSubmit={changePassword}
           onChange={clearRequestError}
         />
-        <InputControl
-          id='inputNewPasswordAgain'
+        <AccountSecurityInput
+          showFeedback
+          className={INPUT_CLASS_NAME}
+          id="inputNewPasswordAgain"
           label={resources.Label.ConfirmNewPassword}
-          inputType='password'
-          autoComplete='new-password'
-          placeholder=''
+          inputType="password"
+          autoComplete="new-password"
+          placeholder=""
           disabled={requestInFlight}
           value={confirmNewPassword}
           setValue={setConfirmNewPassword}
@@ -205,15 +222,15 @@ const ModalChangePasswordForm: React.FC<ModalFragmentProps> = () => {
               requestService,
               resources,
               username,
-              resources.Message.Error.PasswordValidation.Default
-            )
+              resources.Message.Error.PasswordValidation.Default,
+            ),
           )}
           canSubmit={inputValid}
           handleSubmit={changePassword}
           onChange={clearRequestError}
         />
-      </Modal.Body>
-      <FragmentModalFooter positiveButton={positiveButton} negativeButton={null} />
+      </DialogBody>
+      <AccountSecurityDialogFooter positiveButton={positiveButton} negativeButton={null} />
     </React.Fragment>
   );
 };

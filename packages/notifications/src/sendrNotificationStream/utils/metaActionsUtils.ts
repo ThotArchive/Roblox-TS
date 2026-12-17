@@ -2,8 +2,8 @@ import {
   PageState,
   VisualItemMetaAction,
   Action,
-  ActionType
-} from '../types/NotificationTemplateTypes';
+  ActionType,
+} from "../types/NotificationTemplateTypes";
 
 const flattenAllMetaActions = (metaActions: VisualItemMetaAction[]): Action[] => {
   const actions = metaActions.reduce<Action[]>((actionsList, currentMetaAction) => {
@@ -18,13 +18,13 @@ const getIdempotenceKeyFromState = (currentState: PageState | undefined): string
   if (currentState?.visualItems.metaAction?.length) {
     const allAction = flattenAllMetaActions(currentState.visualItems.metaAction);
     const abuseReportAction = allAction.find(
-      action => action.actionType === ActionType.ReportNotification
+      action => action.actionType === ActionType.ReportNotification,
     );
     if (abuseReportAction) {
-      return abuseReportAction.path ?? '';
+      return abuseReportAction.path ?? "";
     }
   }
-  return '';
+  return "";
 };
 
 export { flattenAllMetaActions, getIdempotenceKeyFromState };

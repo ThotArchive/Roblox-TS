@@ -10,7 +10,7 @@ export enum Fido2Error {
   JSON_EXCEPTION = 4,
   CREDENTIALS_PROTOCOL_NOT_SUPPORTED = 5,
   NO_CREDENTIALS_FOUND = 6,
-  INVALID_STATE_ERROR = 11
+  INVALID_STATE_ERROR = 11,
 }
 
 export type GetNativeResponseReturnType = string | null;

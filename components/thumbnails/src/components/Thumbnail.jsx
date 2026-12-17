@@ -26,13 +26,7 @@ function Thumbnail({
   return (
     <span className={wrapperClass}>
       {thumbnailUrl && (
-        <img
-          className={thumbnailClass}
-          src={thumbnailUrl}
-          alt={altName}
-          title={altName}
-          onLoad={imageLoad}
-        />
+        <img className={thumbnailClass} src={thumbnailUrl} alt={altName} onLoad={imageLoad} />
       )}
     </span>
   );

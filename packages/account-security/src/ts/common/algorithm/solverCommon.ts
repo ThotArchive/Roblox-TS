@@ -1,12 +1,12 @@
-import { TimeLockPuzzleAnswer, TimeLockPuzzleParameters } from './proofOfWork/timeLockPuzzleSolver';
+import { TimeLockPuzzleAnswer, TimeLockPuzzleParameters } from "./proofOfWork/timeLockPuzzleSolver";
 import {
   GraphPebblingPuzzleAnswer,
-  GraphPebblingPuzzleParameters
-} from './proofOfSpace/graphPebblingPuzzleSolver';
+  GraphPebblingPuzzleParameters,
+} from "./proofOfSpace/graphPebblingPuzzleSolver";
 
 export enum SolverType {
   TIME_LOCK_PUZZLE,
-  GRAPH_PEBBLING_PUZZLE
+  GRAPH_PEBBLING_PUZZLE,
 }
 
 type SolverCommonParameters = {

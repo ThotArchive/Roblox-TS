@@ -1,31 +1,35 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, ProgressBar } from 'react-style-guide';
-import { localStorageService } from 'core-roblox-utilities';
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { DialogBody, ProgressBar } from "@rbx/foundation-ui";
+import { getItem, setItem } from "@rbx/core-lib/local-storage";
 import {
   GraphPebblingPuzzleAnswer,
   GraphPebblingPuzzleMessage,
   GraphPebblingPuzzleParameters,
-  GraphPebblingPuzzleSolver
-} from '../../../../common/algorithm/proofOfSpace/graphPebblingPuzzleSolver';
-import { SolverParameters, SolverType } from '../../../../common/algorithm/solverCommon';
-import InlineChallenge from '../../../common/inlineChallenge';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
-import { FragmentModalHeader, HeaderButtonType } from '../../../common/modalHeader';
+  GraphPebblingPuzzleSolver,
+} from "../../../../common/algorithm/proofOfSpace/graphPebblingPuzzleSolver";
+import { SolverParameters, SolverType } from "../../../../common/algorithm/solverCommon";
+import AccountSecurityDialog from "../../../common/accountSecurityDialog";
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../common/accountSecurityDialogHeader";
+import InlineChallenge from "../../../common/inlineChallenge";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
 import {
   CHALLENGE_ID_KEY,
   PROGRESS_CHECK_ENABLE,
   PROGRESS_CHECK_MINIMUM_PROGRESS,
   PROGRESS_CHECK_PERIOD_MILLISECONDS,
   PROGRESS_DISPLAY_PERCENTAGE_PRECISION,
-  VISIBILITY_DELAY_MILLISECONDS
-} from '../constants/challengeConfig';
-import { AnswerState } from '../constants/types';
-import { mapProofOfSpaceErrorToChallengeErrorCode } from '../constants/resources';
-import useProofOfSpaceContext from '../hooks/useProofOfSpaceContext';
-import { ErrorCode } from '../interface';
-import { ProofOfSpaceActionType } from '../store/action';
-import graphPebblingPuzzle from '../worker/graphPebblingPuzzle';
-import { LOG_PREFIX } from '../app.config';
+  VISIBILITY_DELAY_MILLISECONDS,
+} from "../constants/challengeConfig";
+import { AnswerState } from "../constants/types";
+import { mapProofOfSpaceErrorToChallengeErrorCode } from "../constants/resources";
+import useProofOfSpaceContext from "../hooks/useProofOfSpaceContext";
+import { ErrorCode } from "../interface";
+import { ProofOfSpaceActionType } from "../store/action";
+import graphPebblingPuzzle from "../worker/graphPebblingPuzzle";
+import { LOG_PREFIX } from "../app.config";
 
 /**
  * Utility functions.
@@ -50,9 +54,9 @@ const ProofOfSpace: React.FC = () => {
       metricsService,
       requestService,
       onChallengeDisplayed,
-      isModalVisible
+      isModalVisible,
     },
-    dispatch
+    dispatch,
   } = useProofOfSpaceContext();
 
   /*
@@ -84,7 +88,7 @@ const ProofOfSpace: React.FC = () => {
   const setVisibilityTimer = useCallback(() => {
     visibilityTimer.current = setTimeout(() => {
       dispatch({
-        type: ProofOfSpaceActionType.SHOW_MODAL_CHALLENGE
+        type: ProofOfSpaceActionType.SHOW_MODAL_CHALLENGE,
       });
       onChallengeDisplayed({ displayed: true });
     }, VISIBILITY_DELAY_MILLISECONDS);
@@ -112,12 +116,12 @@ const ProofOfSpace: React.FC = () => {
 
   const closeModal = () =>
     dispatch({
-      type: ProofOfSpaceActionType.HIDE_MODAL_CHALLENGE
+      type: ProofOfSpaceActionType.HIDE_MODAL_CHALLENGE,
     });
 
   const terminateComputationAndCloseModal = () => {
     dispatch({
-      type: ProofOfSpaceActionType.SET_CHALLENGE_ABANDONED
+      type: ProofOfSpaceActionType.SET_CHALLENGE_ABANDONED,
     });
     resetChallengeState();
     closeModal();
@@ -126,7 +130,7 @@ const ProofOfSpace: React.FC = () => {
   const timeoutComputationAndCloseModal = () => {
     dispatch({
       type: ProofOfSpaceActionType.SET_CHALLENGE_TIMEOUT,
-      progress: curProgress.current
+      progress: curProgress.current,
     });
     resetChallengeState();
     closeModal();
@@ -154,8 +158,8 @@ const ProofOfSpace: React.FC = () => {
         onChallengeInvalidatedData: {
           errorCode: ErrorCode.UNKNOWN,
           // TODO: More-specific error handling.
-          errorMessage: resources.Description.VerificationError
-        }
+          errorMessage: resources.Description.VerificationError,
+        },
       });
       closeModal();
       return;
@@ -164,7 +168,7 @@ const ProofOfSpace: React.FC = () => {
     const parameters: GraphPebblingPuzzleParameters = {
       seed: artifacts.seed,
       layers: parseInt(artifacts.layers, 10),
-      rounds: parseInt(artifacts.rounds, 10)
+      rounds: parseInt(artifacts.rounds, 10),
     };
 
     if (worker.current == null) {
@@ -185,9 +189,9 @@ const ProofOfSpace: React.FC = () => {
         // Abort callback:
         (error: string) => {
           // eslint-disable-next-line no-console
-          console.error(LOG_PREFIX, 'exception caught in fallback solver:', error);
+          console.error(LOG_PREFIX, "exception caught in fallback solver:", error);
           timeoutComputationAndCloseModal();
-        }
+        },
       );
       setTimeout(checkProgress, PROGRESS_CHECK_PERIOD_MILLISECONDS);
       return;
@@ -197,12 +201,12 @@ const ProofOfSpace: React.FC = () => {
     worker.current.onmessage = (event: MessageEvent<GraphPebblingPuzzleMessage>) => {
       // Some older browsers send Worker messages as strings.
       const message =
-        typeof event.data === 'object'
+        typeof event.data === "object"
           ? event.data
           : (JSON.parse(event.data) as GraphPebblingPuzzleMessage);
       if (message.error) {
         // eslint-disable-next-line no-console
-        console.error(LOG_PREFIX, 'exception caught in worker:', message.error);
+        console.error(LOG_PREFIX, "exception caught in worker:", message.error);
         timeoutComputationAndCloseModal();
         return;
       }
@@ -216,8 +220,8 @@ const ProofOfSpace: React.FC = () => {
     worker.current.postMessage(
       JSON.stringify({
         solverType: SolverType.GRAPH_PEBBLING_PUZZLE,
-        solverParameters: parameters
-      } as SolverParameters<SolverType.GRAPH_PEBBLING_PUZZLE>)
+        solverParameters: parameters,
+      } as SolverParameters<SolverType.GRAPH_PEBBLING_PUZZLE>),
     );
     setTimeout(checkProgress, PROGRESS_CHECK_PERIOD_MILLISECONDS);
   };
@@ -235,8 +239,8 @@ const ProofOfSpace: React.FC = () => {
         onChallengeInvalidatedData: {
           errorCode: mapProofOfSpaceErrorToChallengeErrorCode(result.error),
           // TODO: More-specific error handling.
-          errorMessage: resources.Description.VerificationError
-        }
+          errorMessage: resources.Description.VerificationError,
+        },
       });
       return;
     }
@@ -248,8 +252,8 @@ const ProofOfSpace: React.FC = () => {
       dispatch({
         type: ProofOfSpaceActionType.SET_CHALLENGE_COMPLETED,
         onChallengeCompletedData: {
-          redemptionToken: result.value.redemptionToken
-        }
+          redemptionToken: result.value.redemptionToken,
+        },
       });
     } else {
       // CASE: Incorrect answer
@@ -259,8 +263,8 @@ const ProofOfSpace: React.FC = () => {
         onChallengeInvalidatedData: {
           errorCode: ErrorCode.ANSWER_INVALID,
           // TODO: More-specific error handling.
-          errorMessage: resources.Description.VerificationError
-        }
+          errorMessage: resources.Description.VerificationError,
+        },
       });
     }
   };
@@ -306,14 +310,12 @@ const ProofOfSpace: React.FC = () => {
   useEffect(() => {
     // Check if the component with the same challenge id has initialized the challenge flow previously,
     // if so then we quit early, if not then we will memoize it in the local storage.
-    const currentChallengeId = localStorageService.getLocalStorage(CHALLENGE_ID_KEY) as
-      | string
-      | undefined;
+    const currentChallengeId = getItem(CHALLENGE_ID_KEY);
     if (challengeId === currentChallengeId) {
       // eslint-disable-next-line @typescript-eslint/no-empty-function
       return () => {};
     }
-    localStorageService.setLocalStorage(CHALLENGE_ID_KEY, challengeId);
+    setItem(CHALLENGE_ID_KEY, challengeId);
     eventService.sendChallengeInitializedEvent();
     metricsService.fireChallengeInitializedEvent();
 
@@ -332,18 +334,21 @@ const ProofOfSpace: React.FC = () => {
    */
 
   const getPageContent = () => {
-    const BodyElement = renderInline ? InlineChallengeBody : Modal.Body;
+    const BodyElement = renderInline ? InlineChallengeBody : DialogBody;
     const progressPercentage = (progress || 0) * 100;
 
     return (
       <React.Fragment>
         <BodyElement>
-          <div className='computation-progress-body'>
+          <div className="flex flex-col gap-small [margin-block:18px]">
             <ProgressBar
-              now={progressPercentage}
-              label={getProgressLabelString(progressPercentage)}
-              striped
+              variant="Determinate"
+              value={progressPercentage}
+              ariaLabel={resources.Description.VerifyingYouAreNotBot}
             />
+            <p className="text-body-medium content-default">
+              {getProgressLabelString(progressPercentage)}
+            </p>
           </div>
         </BodyElement>
       </React.Fragment>
@@ -359,12 +364,8 @@ const ProofOfSpace: React.FC = () => {
       {getPageContent()}
     </InlineChallenge>
   ) : (
-    <Modal
-      className='modal-modern modal-modern-challenge-computation-progress'
-      show={isModalVisible}
-      onHide={terminateComputationAndCloseModal}
-      backdrop='static'>
-      <FragmentModalHeader
+    <AccountSecurityDialog open={isModalVisible} onClose={terminateComputationAndCloseModal}>
+      <AccountSecurityDialogHeader
         headerText={resources.Description.VerifyingYouAreNotBot}
         buttonType={HeaderButtonType.CLOSE}
         buttonAction={terminateComputationAndCloseModal}
@@ -372,7 +373,7 @@ const ProofOfSpace: React.FC = () => {
         headerInfo={null}
       />
       {getPageContent()}
-    </Modal>
+    </AccountSecurityDialog>
   );
 };
 

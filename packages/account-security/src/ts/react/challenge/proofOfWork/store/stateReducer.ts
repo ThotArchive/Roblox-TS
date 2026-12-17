@@ -1,11 +1,11 @@
-import { ProofOfWorkAction, ProofOfWorkActionType } from './action';
-import { ProofOfWorkState } from './state';
+import { ProofOfWorkAction, ProofOfWorkActionType } from "./action";
+import { ProofOfWorkState } from "./state";
 
 // NOTE: Do not put side-effects with respect to the app state inside this
 // reducer. Those should go in `contextProvider.tsx` as `useEffect` blocks.
 const proofOfWorkStateReducer = (
   oldState: ProofOfWorkState,
-  action: ProofOfWorkAction
+  action: ProofOfWorkAction,
 ): ProofOfWorkState => {
   const newState = { ...oldState };
   switch (action.type) {

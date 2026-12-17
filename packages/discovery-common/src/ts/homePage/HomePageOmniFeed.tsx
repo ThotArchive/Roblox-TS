@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { withTranslations, WithTranslationsProps } from "@rbx/core-scripts/react";
 import { useSystemFeedback } from "@rbx/core-ui";
 import dataStores from "@rbx/core-scripts/data-store";
+import { InlinePrompt } from "@rbx/prompts-orchestrator";
+import { fireEvent } from "@rbx/www-common/event-tracker";
 import bedev2Services, { TGetOmniRecommendationsResponse } from "../common/services/bedev2Services";
 import ErrorContainer from "../common/components/ErrorContainer";
 import OmniFeedItem from "../omniFeed/OmniFeedItem";
@@ -34,7 +36,6 @@ import HomePageUpsellCardContainerEntry from "../../js/homePageUpsellCard/App";
 import InterestCatcher from "./interestCatcher/InterestCatcher";
 import { isGameSortFromOmniRecommendations } from "../omniFeed/utils/gameSortUtils";
 import FriendsCarousel from "./FriendsCarousel";
-import useIsHigherResolutionWideGameTileThumbnailEnabled from "../common/hooks/useIsHigherResolutionWideGameTileThumbnailEnabled";
 
 const { maxTilesPerCarouselPage } = homePage;
 
@@ -55,10 +56,6 @@ export const HomePageOmniFeed = ({ translate }: WithTranslationsProps): JSX.Elem
   const deviceFeatures = useMemo(() => {
     return getDeviceFeatures();
   }, []);
-  // initiate request to get IXP data in parallel with fetching recommendations
-  // to minimize impact on time to display the thumbnails
-  useIsHigherResolutionWideGameTileThumbnailEnabled();
-
   const authIntentFeatures = useMemo(() => {
     try {
       const {
@@ -87,13 +84,13 @@ export const HomePageOmniFeed = ({ translate }: WithTranslationsProps): JSX.Elem
         )
         .then(data => {
           setRecommendations(data);
-          window.EventTracker?.fireEvent(homePage.omniRecommendationEndpointSuccessEvent);
+          fireEvent(homePage.omniRecommendationEndpointSuccessEvent);
 
           logOmniFeedStats(data, sessionId);
         })
         .catch(() => {
           setError(true);
-          window.EventTracker?.fireEvent(homePage.omniRecommendationEndpointErrorEvent);
+          fireEvent(homePage.omniRecommendationEndpointErrorEvent);
         });
     },
     [deviceFeatures, authIntentFeatures],
@@ -234,6 +231,7 @@ export const HomePageOmniFeed = ({ translate }: WithTranslationsProps): JSX.Elem
             appendContentMetadata,
           }}
         >
+          <InlinePrompt entryPoint="HomepageLaunchWeb" promptStyle="InlineBanner" />
           <HomePageUpsellCardContainerEntry translate={translate} context={undefined} />
           {shouldShowLocalFriendsCarousel && (
             <FriendsCarousel

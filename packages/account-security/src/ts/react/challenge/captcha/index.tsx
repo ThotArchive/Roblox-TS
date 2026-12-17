@@ -1,11 +1,11 @@
-import React from 'react';
-import { render, unmountComponentAtNode } from 'react-dom';
-import { RequestServiceDefault } from '../../../common/request';
-import App from './App';
-import { LOG_PREFIX, USE_LIGHTBOX_MODAL } from './app.config';
-import { RenderChallenge } from './interface';
-import { EventServiceDefault } from './services/eventService';
-import { MetricsServiceDefault } from './services/metricsService';
+import React from "react";
+import { RequestServiceDefault } from "../../../common/request";
+import App from "./App";
+import { LOG_PREFIX, TRANSLATION_NAMESPACES, USE_LIGHTBOX_MODAL } from "./app.config";
+import { RenderChallenge } from "./interface";
+import { EventServiceDefault } from "./services/eventService";
+import { MetricsServiceDefault } from "./services/metricsService";
+import { mountChallenge, unmountChallenge } from "../challengeMount";
 
 // Global instance since we do not need captcha parameters for instantiation.
 const requestServiceDefault = new RequestServiceDefault();
@@ -13,7 +13,7 @@ const requestServiceDefault = new RequestServiceDefault();
 // Export some additional enums that are declared in the shared interface (they
 // are also defined in the shared interface, but we need to expose them in the
 // object hierarchy for the challenge component).
-export { ActionType, ErrorCode } from './interface';
+export { ActionType, ErrorCode } from "./interface";
 
 /**
  * Renders the Captcha UI for a given set of parameters.
@@ -29,21 +29,21 @@ export const renderChallenge: RenderChallenge = async ({
   onChallengeDisplayed,
   onChallengeCompleted,
   onChallengeInvalidated,
-  onModalChallengeAbandoned
+  onModalChallengeAbandoned,
 }) => {
   const container = document.getElementById(containerId);
   if (container !== null) {
     // Remove any existing instances of the app.
-    unmountComponentAtNode(container);
+    unmountChallenge(container);
 
     // Instantiate services externally to the app, which will offer future
     // flexibility (e.g. for mocking).
     const metricsService = new MetricsServiceDefault(
       actionType,
-      'FunCaptcha',
+      "FunCaptcha",
       appType,
       requestServiceDefault,
-      unifiedCaptchaId
+      unifiedCaptchaId,
     );
 
     // Query for captcha metadata, which is necessary to render the challenge.
@@ -53,20 +53,21 @@ export const renderChallenge: RenderChallenge = async ({
       // eslint-disable-next-line no-console
       console.error(
         LOG_PREFIX,
-        `Got error code ${metadata.error?.toString() || 'null'} fetching metadata`
+        `Got error code ${metadata.error?.toString() || "null"} fetching metadata`,
       );
       return false;
     }
 
     // Instantiate services externally to the app, which will offer future
     // flexibility (e.g. for mocking).
-    const eventService = new EventServiceDefault('FunCaptcha');
+    const eventService = new EventServiceDefault("FunCaptcha");
 
     // Set the captcha version.
     const captchaVersion = USE_LIGHTBOX_MODAL;
 
     // Render the app on the selected element.
-    render(
+    mountChallenge(
+      container,
       <App
         actionType={actionType}
         appType={appType}
@@ -83,7 +84,7 @@ export const renderChallenge: RenderChallenge = async ({
         onChallengeInvalidated={onChallengeInvalidated}
         onModalChallengeAbandoned={onModalChallengeAbandoned}
       />,
-      container
+      TRANSLATION_NAMESPACES,
     );
     return true;
   }

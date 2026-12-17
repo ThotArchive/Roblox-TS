@@ -1,12 +1,11 @@
 import React, { useCallback } from "react";
-import { Loading } from "@rbx/core-ui/legacy/react-style-guide";
-import { TranslateFunction, withTranslations } from "@rbx/core-scripts/legacy/react-utilities";
 import ActionNeededButton from "./ActionNeededButton";
+import LoadingButton from "./LoadingButton";
 import SelfUpdateSettingModal from "./SelfUpdateSettingModal";
-import { translations } from "../constants/translations";
 import RestrictedUnplayableModal from "./RestrictedUnplayableModal";
 import useFetchParentalControlsUpsellData from "../hooks/useFetchParentalControlsUpsellData";
 import useContextualParentalControlsUpsell from "../hooks/useContextualParentalControlsUpsell";
+import { usePlayButtonTranslate } from "../hooks/usePlayButtonTranslate";
 import {
   TAppsFlyerReferralProperties,
   type TPlayButtonPageContext,
@@ -22,6 +21,7 @@ type TParentalControlsActionNeededButtonProps = {
   eventProperties?: Record<string, string | number | undefined>;
   appsFlyerReferralProperties?: TAppsFlyerReferralProperties;
   pageContext: TPlayButtonPageContext;
+  hasShownCompleteIarcRating?: boolean;
 };
 
 const ParentalControlsActionNeededButton = ({
@@ -34,10 +34,9 @@ const ParentalControlsActionNeededButton = ({
   eventProperties,
   appsFlyerReferralProperties,
   pageContext,
-  translate,
-}: TParentalControlsActionNeededButtonProps & {
-  translate: TranslateFunction;
-}) => {
+  hasShownCompleteIarcRating = false,
+}: TParentalControlsActionNeededButtonProps) => {
+  const translate = usePlayButtonTranslate();
   const { contentAgeRestriction, contentMaturityRating, isFetching, hasError } =
     useFetchParentalControlsUpsellData(universeId);
 
@@ -57,6 +56,7 @@ const ParentalControlsActionNeededButton = ({
     gameInstanceId,
     eventProperties,
     appsFlyerReferralProperties,
+    hasShownCompleteIarcRating,
   );
 
   const onPlayButtonClick = useCallback(
@@ -70,7 +70,9 @@ const ParentalControlsActionNeededButton = ({
   );
 
   if (!hasError && isFetching) {
-    return <Loading />;
+    return (
+      <LoadingButton buttonClassName={buttonClassName ?? "game-play-button-action-needed-lg"} />
+    );
   }
 
   return (
@@ -102,9 +104,7 @@ ParentalControlsActionNeededButton.defaultProps = {
   gameInstanceId: undefined,
   eventProperties: {},
   appsFlyerReferralProperties: {},
+  hasShownCompleteIarcRating: false,
 };
 
-export default withTranslations<TParentalControlsActionNeededButtonProps>(
-  ParentalControlsActionNeededButton,
-  translations,
-);
+export default ParentalControlsActionNeededButton;

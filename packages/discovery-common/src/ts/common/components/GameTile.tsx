@@ -1,128 +1,15 @@
-import React, { Ref, forwardRef, useEffect, useMemo, useState } from "react";
-import { TranslateFunction } from "@rbx/core-scripts/react";
-import "../../../css/common/_gameTiles.scss";
-import "../../../css/gameCarousel/_tooltip.scss";
-import useFocused from "../hooks/useFocused";
-import useGetGameLayoutData from "../hooks/useGetGameLayoutData";
-import bedev1Services from "../services/bedev1Services";
-import { TGetFriendsResponse, TGetPlaceDetails } from "../types/bedev1Types";
-import { THoverStyle } from "../types/bedev2Types";
-import { PageContext } from "../types/pageContext";
-import { getGameTileTextFooterData } from "../utils/gameTileLayoutUtils";
-import { getInGameFriends } from "../utils/parsingUtils";
-import {
-  GameTileBase,
-  GameTileFriendActivityFooter,
-  GameTileFriendsInGame,
-  GameTileSponsoredFooter,
-  GameTileStats,
-  GameTileTextFooter,
-  TSharedGameTileProps,
-} from "./GameTileUtils";
+import React, { forwardRef } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "@rbx/core-scripts/react";
+import GameTileContent, { TGameTileProps } from "./GameTileContent";
+import GameTileOverflowMenu from "./GameTileOverflowMenu";
 
-export type TGameTileProps = TSharedGameTileProps & {
-  friendData?: TGetFriendsResponse[];
-  className?: string;
-  page?: PageContext;
-  isOnScreen?: boolean;
-  isSponsoredFooterAllowed?: boolean;
-  hideTileMetadata?: boolean;
-  hoverStyle?: THoverStyle;
-  translate: TranslateFunction;
-};
+export type { TGameTileProps } from "./GameTileContent";
 
-export const GameTile = forwardRef<HTMLDivElement, TGameTileProps>(
-  (
-    {
-      id,
-      buildEventProperties,
-      gameData,
-      page = PageContext.HomePage,
-      className = "grid-item-container game-card-container",
-      friendData = [],
-      isOnScreen = true,
-      hideTileMetadata = false,
-      isSponsoredFooterAllowed = false,
-      topicId,
-      translate,
-    }: TGameTileProps,
-    ref: Ref<HTMLDivElement>,
-  ): JSX.Element => {
-    const [gameDetails, setGameDetails] = useState<TGetPlaceDetails | undefined>();
-    const [isFocused, onFocus, onFocusLost] = useFocused();
-
-    const friendsInGame = useMemo(
-      () => getInGameFriends(friendData, gameData.universeId),
-      [friendData, gameData.universeId],
-    );
-    const gameLayoutData = useGetGameLayoutData(gameData, topicId);
-
-    useEffect(() => {
-      const fetchGameDetails = async () => {
-        try {
-          const response = await bedev1Services.getPlaceDetails(gameData.placeId.toString());
-          setGameDetails(response);
-        } catch (e) {
-          console.error(e);
-        }
-      };
-      if (gameDetails === undefined && friendsInGame.length > 0) {
-        // eslint-disable-next-line no-void
-        void fetchGameDetails();
-      }
-    }, [friendsInGame, gameDetails]);
-
-    const getGameTileContent = (): JSX.Element => {
-      if (hideTileMetadata) {
-        return <React.Fragment />;
-      }
-
-      if (gameData?.isShowSponsoredLabel || (gameData?.isSponsored && isSponsoredFooterAllowed)) {
-        return <GameTileSponsoredFooter translate={translate} />;
-      }
-      const gameLayoutFooterData = getGameTileTextFooterData(gameLayoutData);
-      if (gameLayoutFooterData) {
-        return <GameTileTextFooter footerData={gameLayoutFooterData} />;
-      }
-      if (friendsInGame.length > 0 && gameDetails) {
-        return <GameTileFriendsInGame friendData={friendsInGame} gameData={gameDetails} />;
-      }
-      if (gameData?.friendActivityTitle) {
-        return <GameTileFriendActivityFooter footerText={gameData.friendActivityTitle} />;
-      }
-      return (
-        <GameTileStats
-          totalUpVotes={gameData.totalUpVotes}
-          totalDownVotes={gameData.totalDownVotes}
-          playerCount={gameData.playerCount}
-        />
-      );
-    };
-
-    return (
-      <div
-        ref={ref}
-        className={className}
-        data-testid="game-tile"
-        onMouseOver={onFocus}
-        onMouseLeave={onFocusLost}
-        onFocus={onFocus}
-        onBlur={onFocusLost}
-      >
-        <GameTileBase
-          id={id}
-          isOnScreen={isOnScreen}
-          buildEventProperties={buildEventProperties}
-          gameData={gameData}
-          page={page}
-          isFocused={isFocused}
-          topicId={topicId}
-        >
-          {getGameTileContent()}
-        </GameTileBase>
-      </div>
-    );
-  },
-);
+export const GameTile = forwardRef<HTMLDivElement, TGameTileProps>((props, ref) => (
+  <QueryClientProvider client={queryClient}>
+    <GameTileContent {...props} OverflowMenu={GameTileOverflowMenu} ref={ref} />
+  </QueryClientProvider>
+));
 GameTile.displayName = "GameTile";
 export default GameTile;

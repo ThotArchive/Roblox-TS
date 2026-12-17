@@ -1,11 +1,11 @@
-import { ProofOfSpaceAction, ProofOfSpaceActionType } from './action';
-import { ProofOfSpaceState } from './state';
+import { ProofOfSpaceAction, ProofOfSpaceActionType } from "./action";
+import { ProofOfSpaceState } from "./state";
 
 // NOTE: Do not put side-effects with respect to the app state inside this
 // reducer. Those should go in `contextProvider.tsx` as `useEffect` blocks.
 const proofOfSpaceStateReducer = (
   oldState: ProofOfSpaceState,
-  action: ProofOfSpaceAction
+  action: ProofOfSpaceAction,
 ): ProofOfSpaceState => {
   const newState = { ...oldState };
   switch (action.type) {

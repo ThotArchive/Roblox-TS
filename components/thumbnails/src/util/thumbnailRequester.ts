@@ -150,10 +150,12 @@ function defaultThumbnailProcessorKeySerializer({
   isCircular,
   version = 0,
   headShape,
+  includeBackground = false,
+  includeProfileFrame = false,
 }: ThumbnailQueueItem): string {
   return `${targetId.toString()}:${token}:${type}:${size}:${format}:${
     isCircular ? "circular" : "regular"
-  }:${version}:${headShape ?? ""}`;
+  }:${version}:${headShape ?? ""}:${includeBackground}:${includeProfileFrame}`;
 }
 
 export const defaultThumbnailRequester = new ThumbnailRequester<ThumbnailQueueItem>(

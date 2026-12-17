@@ -7,14 +7,14 @@ import {
   ThumbnailGameThumbnailSize,
   ThumbnailTypes,
 } from "@rbx/thumbnails";
-import "../../../css/common/_gameTiles.scss";
+import "../../../css/common/gameTiles.css";
 import { isValidHttpUrl } from "@rbx/core-scripts/util/url";
 import classNames from "classnames";
 import useFocused from "../hooks/useFocused";
 import useFriendsPresence from "../hooks/useFriendsPresence";
 import useGetGameLayoutData from "../hooks/useGetGameLayoutData";
 import bedev1Services from "../services/bedev1Services";
-import { TGetPlaceDetails } from "../types/bedev1Types";
+import { TGameData, TGetPlaceDetails, TLayoutMetadata } from "../types/bedev1Types";
 import { buildGameDetailUrl } from "../utils/browserUtils";
 import { getInGameFriends, isWideTileComponentType } from "../utils/parsingUtils";
 import { CreatorLabel } from "./CreatorLabel";
@@ -23,13 +23,50 @@ import GameTilePlayButtonV2 from "./GameTilePlayButtonV2";
 import WideGameThumbnail from "./WideGameThumbnail";
 import {
   GameTileFriendsInGame,
+  GameTileRatingWithGenreFooter,
   GameTileStats,
   GameTileTextFooter,
   TSharedGameTileProps,
 } from "./GameTileUtils";
-import { getGameTileTextFooterData } from "../utils/gameTileLayoutUtils";
+import {
+  getGameTileRatingWithGenreFooterData,
+  getGameTileTextFooterData,
+} from "../utils/gameTileLayoutUtils";
 import { TComponentType } from "../types/bedev2Types";
 import type { PageContext } from "../types/pageContext";
+import IarcRatingIcon from "./IarcRatingIcon";
+
+const FeaturedGameTileFooter = ({
+  gameLayoutData,
+  gameData,
+}: {
+  gameLayoutData: TLayoutMetadata | undefined;
+  gameData: TGameData;
+}): JSX.Element => {
+  const ratingWithGenreFooterData = getGameTileRatingWithGenreFooterData(gameLayoutData);
+  if (ratingWithGenreFooterData) {
+    return (
+      <GameTileRatingWithGenreFooter
+        footerData={ratingWithGenreFooterData}
+        totalUpVotes={gameData.totalUpVotes}
+        totalDownVotes={gameData.totalDownVotes}
+      />
+    );
+  }
+
+  const textFooterData = getGameTileTextFooterData(gameLayoutData);
+  if (textFooterData) {
+    return <GameTileTextFooter footerData={textFooterData} />;
+  }
+
+  return (
+    <GameTileStats
+      totalUpVotes={gameData.totalUpVotes}
+      totalDownVotes={gameData.totalDownVotes}
+      playerCount={gameData.playerCount}
+    />
+  );
+};
 
 export const FeaturedGridTile = forwardRef(
   (
@@ -105,9 +142,8 @@ export const FeaturedGridTile = forwardRef(
       string | number | undefined
     >;
 
-    const gameLayoutFooterData = getGameTileTextFooterData(gameLayoutData);
-
     const isWideTile = isWideTileComponentType(componentType);
+    const hasRating = Boolean(gameData.ageRatingDisplayText?.trim());
 
     const thumbnailComponent = useMemo(() => {
       if (isWideTileComponentType(componentType)) {
@@ -148,21 +184,28 @@ export const FeaturedGridTile = forwardRef(
       >
         <Link url={linkUrl} className="game-card-link" id={gameData.universeId.toString()}>
           <GameTileOverlayPill gameLayoutData={gameLayoutData} isFocused={isFocused} />
-          {thumbnailComponent}
+          {hasRating ? (
+            <div className="game-card-rating-thumbnail">
+              {thumbnailComponent}
+              <IarcRatingIcon
+                className="search-iarc-rating-icon"
+                maxWidth="none"
+                contentId={gameData.ratingFullIconContentId}
+                fallbackContentId={gameData.ratingMinimizedIconContentId}
+                displayText={gameData.ageRatingDisplayText}
+                aspectRatio={gameData.ratingFullIconAspectRatio}
+                fallbackAspectRatio={gameData.ratingMinimizedIconAspectRatio}
+              />
+            </div>
+          ) : (
+            thumbnailComponent
+          )}
           <div className="game-card-name-info">
             <div>
               <div className="game-card-name game-name-title" title={gameData.name}>
                 {gameData.name}
               </div>
-              {gameLayoutFooterData ? (
-                <GameTileTextFooter footerData={gameLayoutFooterData} />
-              ) : (
-                <GameTileStats
-                  totalUpVotes={gameData.totalUpVotes}
-                  totalDownVotes={gameData.totalDownVotes}
-                  playerCount={gameData.playerCount}
-                />
-              )}
+              <FeaturedGameTileFooter gameLayoutData={gameLayoutData} gameData={gameData} />
             </div>
             <GameTilePlayButtonV2
               universeId={gameData.universeId.toString()}

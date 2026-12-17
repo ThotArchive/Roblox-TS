@@ -1,3 +1,4 @@
+// Deprecated: new launch code goes in @rbx/www-common/game-launch. See ../../AGENTS.md.
 import $ from "jquery";
 import { uuidService } from "@rbx/core-scripts/legacy/core-utilities";
 import AuthenticationChecker from "./authenticationChecker";
@@ -92,6 +93,8 @@ function joinMultiplayerGame(
   joinAttemptOrigin,
   joinData,
   referredByPlayerId,
+  isEarlyTesting,
+  showedMaturityRating,
 ) {
   let params = {
     placeId,
@@ -101,12 +104,23 @@ function joinMultiplayerGame(
     referredByPlayerId,
   };
 
+  if (isEarlyTesting === true) {
+    params.isEarlyTesting = "true";
+  }
+  if (showedMaturityRating === true) {
+    params.showedMaturityRating = "true";
+  }
+
   if (gameLauncher.gameLaunchInterface.isJoinAttemptIdEnabled) {
     params = generateGameLaunchParams(params, joinAttemptId, joinAttemptOrigin);
   }
 
-  const deferred = AuthenticationChecker.restrictGuests(params).then(
-    gameLauncher.gameLaunchInterface.joinMultiplayerGame,
+  const deferred = AuthenticationChecker.restrictGuests(params).then(guestCheckedParams =>
+    gameLauncher.gameLaunchInterface.joinMultiplayerGame(
+      guestCheckedParams,
+      joinData?.getPlayOnWeb,
+      joinData?.offersDownload,
+    ),
   );
   return deferred;
 }
@@ -132,6 +146,8 @@ function joinGameInstance(
   joinAttemptId,
   joinAttemptOrigin,
   referredByPlayerId,
+  getPlayOnWeb,
+  offersDownload,
 ) {
   let params = {
     placeId,
@@ -144,13 +160,25 @@ function joinGameInstance(
     params = generateGameLaunchParams(params, joinAttemptId, joinAttemptOrigin);
   }
 
-  const deferred = AuthenticationChecker.restrictGuests(params).then(
-    gameLauncher.gameLaunchInterface.joinGameInstance,
+  const deferred = AuthenticationChecker.restrictGuests(params).then(guestCheckedParams =>
+    gameLauncher.gameLaunchInterface.joinGameInstance(
+      guestCheckedParams,
+      getPlayOnWeb,
+      offersDownload,
+    ),
   );
   return deferred;
 }
 
-async function joinPrivateGame(placeId, accessCode, linkCode, joinAttemptId, joinAttemptOrigin) {
+async function joinPrivateGame(
+  placeId,
+  accessCode,
+  linkCode,
+  joinAttemptId,
+  joinAttemptOrigin,
+  getPlayOnWeb,
+  offersDownload,
+) {
   await gameLauncher.initialized;
   let params = {
     placeId,
@@ -162,7 +190,11 @@ async function joinPrivateGame(placeId, accessCode, linkCode, joinAttemptId, joi
     params = generateGameLaunchParams(params, joinAttemptId, joinAttemptOrigin);
   }
 
-  const deferred = gameLauncher.gameLaunchInterface.joinPrivateGame(params);
+  const deferred = gameLauncher.gameLaunchInterface.joinPrivateGame(
+    params,
+    getPlayOnWeb,
+    offersDownload,
+  );
   return deferred;
 }
 

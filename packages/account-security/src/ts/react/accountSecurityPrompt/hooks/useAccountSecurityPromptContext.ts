@@ -1,5 +1,5 @@
-import { useContext } from 'react';
-import { AccountSecurityPromptContext } from '../store/contextProvider';
+import { useContext } from "react";
+import { AccountSecurityPromptContext } from "../store/contextProvider";
 
 /**
  * A wrapper around `useContext` for the prompt state, which throws if the
@@ -12,7 +12,7 @@ import { AccountSecurityPromptContext } from '../store/contextProvider';
 const useAccountSecurityPromptContext: () => AccountSecurityPromptContext = () => {
   const context = useContext(AccountSecurityPromptContext);
   if (context === null) {
-    throw new Error('AccountSecurityPromptContext was not provided in the current scope');
+    throw new Error("AccountSecurityPromptContext was not provided in the current scope");
   }
 
   return context;

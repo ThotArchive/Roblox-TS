@@ -1,8 +1,8 @@
-import { UrlConfig } from 'core-utilities';
+import type { RequestConfig } from "../requestConfig";
 
-export const LegacyAccountInfoUrlConfig: UrlConfig = {
-  url: '/my/settings/json',
-  withCredentials: true
+export const LegacyAccountInfoUrlConfig: RequestConfig = {
+  url: "/my/settings/json",
+  withCredentials: true,
 };
 
 /**
@@ -10,7 +10,7 @@ export const LegacyAccountInfoUrlConfig: UrlConfig = {
  */
 
 export enum LegacyAccountInfoError {
-  UNKNOWN = 0
+  UNKNOWN = 0,
 }
 
 export type LegacyAccountInfoResponse = {

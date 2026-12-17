@@ -1,9 +1,9 @@
-import EventTimer from '../../../../common/eventTimer';
-import RobloxEventTracker from '../../../../common/eventTracker';
-import { RequestServiceDefault } from '../../../../common/request';
-import { MetricName } from '../../../../common/request/types/metrics';
-import { METRICS_CONSTANTS, USE_LIGHTBOX_MODAL } from '../app.config';
-import { ActionType } from '../interface';
+import EventTimer from "../../../../common/eventTimer";
+import RobloxEventTracker from "../../../../common/eventTracker";
+import { RequestServiceDefault } from "../../../../common/request";
+import { MetricName } from "../../../../common/request/types/metrics";
+import { METRICS_CONSTANTS, USE_LIGHTBOX_MODAL } from "../app.config";
+import { ActionType } from "../interface";
 
 /**
  * A class encapsulating the metrics fired by this web app.
@@ -28,7 +28,7 @@ export class MetricsServiceDefault {
     provider: string,
     applicationType: string | null,
     requestServiceDefault: RequestServiceDefault,
-    challengeId: string
+    challengeId: string,
   ) {
     this.applicationType = applicationType;
     this.requestServiceDefault = requestServiceDefault;
@@ -84,9 +84,9 @@ export class MetricsServiceDefault {
         labelValues: {
           action_type: this.actionType,
           event_type: `${this.provider}_${METRICS_CONSTANTS.event.success}`,
-          application_type: this.applicationType || 'unknown',
-          version
-        }
+          application_type: this.applicationType || "unknown",
+          version,
+        },
       })
       // Swallow errors if metrics failed to send; this should not be fatal.
       // eslint-disable-next-line @typescript-eslint/no-empty-function
@@ -106,10 +106,10 @@ export class MetricsServiceDefault {
         labelValues: {
           action_type: this.actionType,
           event_type: `${this.provider}_${metricName}`,
-          application_type: this.applicationType || 'unknown',
-          version
+          application_type: this.applicationType || "unknown",
+          version,
         },
-        identifier: this.challengeId
+        identifier: this.challengeId,
       })
       // Swallow errors if metrics failed to send; this should not be fatal.
       // eslint-disable-next-line @typescript-eslint/no-empty-function

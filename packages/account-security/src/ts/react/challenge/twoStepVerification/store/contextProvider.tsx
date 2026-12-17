@@ -1,29 +1,29 @@
 import React, {
   createContext,
-  ReactChild,
+  ReactNode,
   ReactElement,
   useEffect,
   useReducer,
-  useState
-} from 'react';
-import { TranslateFunction } from 'react-utilities';
-import { RequestService } from '../../../../common/request';
-import { TIMEOUT_BEFORE_CALLBACK_MILLISECONDS } from '../app.config';
-import { getResources } from '../constants/resources';
-import { useActiveMediaType } from '../hooks/useActiveMediaType';
+  useState,
+} from "react";
+import { useTranslations } from "@rbx/www-common/i18n";
+import { RequestService } from "../../../../common/request";
+import { TIMEOUT_BEFORE_CALLBACK_MILLISECONDS } from "../app.config";
+import { getResources } from "../constants/resources";
+import { useActiveMediaType } from "../hooks/useActiveMediaType";
 import {
   ActionType,
   OnChallengeCompletedCallback,
   OnChallengeInvalidatedCallback,
   OnModalChallengeAbandonedCallback,
-  RecoveryParameters
-} from '../interface';
-import { EventService } from '../services/eventService';
-import { MetricsService } from '../services/metricsService';
-import { TwoStepVerificationAction } from './action';
-import { TwoStepVerificationState } from './state';
-import TwoStepVerificationStateReducer from './stateReducer';
-import { DelayParameters } from '../delay';
+  RecoveryParameters,
+} from "../interface";
+import { EventService } from "../services/eventService";
+import { MetricsService } from "../services/metricsService";
+import { TwoStepVerificationAction } from "./action";
+import { TwoStepVerificationState } from "./state";
+import TwoStepVerificationStateReducer from "./stateReducer";
+import { DelayParameters } from "../delay";
 
 export type TwoStepVerificationContext = {
   state: TwoStepVerificationState;
@@ -42,7 +42,7 @@ export const TwoStepVerificationContext = createContext<TwoStepVerificationConte
   // the time that `useContext` is called. To avoid runtime errors as a result
   // of forgetting to wrap a subtree with a provider, we use `null` as the
   // default value and test for it whenever global state is accessed.
-  null
+  null,
 );
 
 type Props = {
@@ -54,13 +54,12 @@ type Props = {
   eventService: EventService;
   metricsService: MetricsService;
   requestService: RequestService;
-  translate: TranslateFunction;
   onChallengeCompleted: OnChallengeCompletedCallback;
   onChallengeInvalidated: OnChallengeInvalidatedCallback;
   onModalChallengeAbandoned: OnModalChallengeAbandonedCallback | null;
   delayParameters?: DelayParameters;
   recoveryParameters?: RecoveryParameters;
-  children: ReactChild;
+  children: ReactNode;
 };
 
 /**
@@ -77,14 +76,14 @@ export const TwoStepVerificationContextProvider = ({
   eventService,
   metricsService,
   requestService,
-  translate,
   onChallengeCompleted,
   onChallengeInvalidated,
   onModalChallengeAbandoned,
   delayParameters,
   recoveryParameters,
-  children
+  children,
 }: Props): ReactElement => {
+  const translate = useTranslations("Authentication.TwoStepVerification");
   // We declare these variables as lazy-initialized state variables since they
   // do not need to be re-computed if this component re-renders.
   const [resources] = useState(() => getResources(translate));
@@ -112,7 +111,7 @@ export const TwoStepVerificationContextProvider = ({
     enabledMediaTypes: [],
     onChallengeCompletedData: null,
     onChallengeInvalidatedData: null,
-    isModalVisible: true
+    isModalVisible: true,
   }));
   const activeMediaType = useActiveMediaType();
 
@@ -140,7 +139,7 @@ export const TwoStepVerificationContextProvider = ({
     // to complete.
     setTimeout(
       () => onChallengeCompleted(onChallengeCompletedData),
-      TIMEOUT_BEFORE_CALLBACK_MILLISECONDS
+      TIMEOUT_BEFORE_CALLBACK_MILLISECONDS,
     );
   }, [state.onChallengeCompletedData, state.onChallengeInvalidatedData, onChallengeCompleted]);
 
@@ -161,7 +160,7 @@ export const TwoStepVerificationContextProvider = ({
     // to complete.
     setTimeout(
       () => onChallengeInvalidated(onChallengeInvalidatedData),
-      TIMEOUT_BEFORE_CALLBACK_MILLISECONDS
+      TIMEOUT_BEFORE_CALLBACK_MILLISECONDS,
     );
   }, [
     state.onChallengeCompletedData,
@@ -169,7 +168,7 @@ export const TwoStepVerificationContextProvider = ({
     onChallengeInvalidated,
     eventService,
     metricsService,
-    activeMediaType
+    activeMediaType,
   ]);
 
   useEffect(() => {

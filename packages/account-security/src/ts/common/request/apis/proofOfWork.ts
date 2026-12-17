@@ -1,24 +1,24 @@
-import { httpService } from 'core-utilities';
-import { Result } from '../../result';
-import { toResult } from '../common';
-import * as ProofOfWork from '../types/proofOfWork';
+import transport from "../requestTransport";
+import { Result } from "../../result";
+import { toResult } from "../common";
+import * as ProofOfWork from "../types/proofOfWork";
 
 export const getPuzzle = (
-  sessionID: string
+  sessionID: string,
 ): Promise<Result<ProofOfWork.GetPuzzleReturnType, ProofOfWork.ProofOfWorkError | null>> =>
   toResult(
-    httpService.get(ProofOfWork.GET_PUZZLE_CONFIG, { sessionID }),
-    ProofOfWork.ProofOfWorkError
+    transport.get(ProofOfWork.GET_PUZZLE_CONFIG, { sessionID }),
+    ProofOfWork.ProofOfWorkError,
   );
 
 export const verifyPuzzle = async (
   sessionID: string,
-  solution: string
+  solution: string,
 ): Promise<Result<ProofOfWork.VerifyPuzzleReturnType, ProofOfWork.ProofOfWorkError | null>> =>
   toResult(
-    httpService.post(ProofOfWork.VERIFY_PUZZLE_CONFIG, {
+    transport.post(ProofOfWork.VERIFY_PUZZLE_CONFIG, {
       sessionID,
-      solution
+      solution,
     }),
-    ProofOfWork.ProofOfWorkError
+    ProofOfWork.ProofOfWorkError,
   );

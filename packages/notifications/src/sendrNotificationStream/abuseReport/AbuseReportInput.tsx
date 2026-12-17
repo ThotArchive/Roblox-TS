@@ -1,91 +1,80 @@
-import React, { FC } from 'react';
-import { Controller } from 'react-hook-form';
-import { TextField } from '../../styledMuiComponents/index';
-import { useNotificationLocalization } from '../context/NotificationsLocalization';
-import { AbuseReportInputProps } from './abuseReportFormType';
-import { REPORTER_COMMENT_LIMIT } from './constants/abuseReportConstants';
+import React, { FC } from "react";
+import { Controller } from "react-hook-form";
+import { TextArea } from "@rbx/foundation-ui";
+import { useNotificationLocalization } from "../context/NotificationsLocalization";
+import { AbuseReportInputProps } from "./abuseReportFormType";
+import { REPORTER_COMMENT_LIMIT } from "./constants/abuseReportConstants";
 
 const AbuseReportInput: FC<AbuseReportInputProps> = ({
   control,
   config,
   errors,
   register,
-  disabled
+  disabled,
 }) => {
   // TODO: move translation to separate namespace and remove dependency from notifications
   const translate = useNotificationLocalization();
 
   const getHelperText = (
-    error: Partial<{ type: string | number; message: string }> | undefined
+    error: Partial<{ type: string | number; message: string }> | undefined,
   ) => {
-    if (error && error.type === 'required') {
-      return translate('Error.FieldRequired');
+    if (error && error.type === "required") {
+      return translate("Error.FieldRequired");
     }
-    if (error && error.type === 'maxLength') {
-      return translate('Error.MaxLength.AbuseReporterComment', {
-        maxLength: REPORTER_COMMENT_LIMIT
+    if (error && error.type === "maxLength") {
+      return translate("Error.MaxLength.AbuseReporterComment", {
+        maxLength: REPORTER_COMMENT_LIMIT,
       });
     }
     return undefined;
   };
 
-  if (config.type === 'textfield') {
+  if (config.type === "textfield") {
     return (
       <Controller
         name={config.name as never}
         control={control}
         rules={config.validation}
-        render={({
-          onChange,
-          onBlur,
-          value,
-          ref
-        }: {
-          onChange: (e: unknown) => void;
-          onBlur: () => void;
-          value: unknown;
-          ref: React.Ref<unknown>;
-        }) => (
-          <TextField
-            value={value as unknown}
-            onChange={onChange as React.ChangeEventHandler<HTMLTextAreaElement | HTMLInputElement>}
-            onBlur={onBlur as React.FocusEventHandler<HTMLInputElement | HTMLTextAreaElement>}
+        render={({ field: { onChange, onBlur, value, ref } }) => (
+          <TextArea
+            value={value as string}
+            onChange={onChange as React.ChangeEventHandler<HTMLTextAreaElement>}
+            onBlur={onBlur as React.FocusEventHandler<HTMLTextAreaElement>}
             id={config.name}
-            inputRef={ref as React.Ref<unknown>}
+            ref={ref as React.Ref<HTMLTextAreaElement>}
             placeholder={config.placeHolder}
-            error={!!errors[config.name]}
-            multiline
-            minRows={6}
-            fullWidth
+            hasError={!!errors[config.name]}
+            rows={6}
             required
             helperText={getHelperText(errors[config.name])}
-            disabled={disabled}
+            isDisabled={disabled}
+            className="width-full"
           />
         )}
       />
     );
   }
-  if (config.type === 'select') {
+  if (config.type === "select") {
     // using native select because MUI select has issues with windows webview
     return (
       <React.Fragment>
-        <label className='text-label' htmlFor={config.name}>
+        <label className="text-label" htmlFor={config.name}>
           {config.label}
         </label>
-        <div className='rbx-select-group select-group'>
+        <div className="rbx-select-group select-group">
           <select
-            name={config.name}
-            ref={register(config.validation)}
-            className='input-field rbx-select select-option select-label'
+            {...register(config.name, config.validation)}
+            className="input-field rbx-select select-option select-label"
             id={config.name}
-            disabled={disabled}>
+            disabled={disabled}
+          >
             {config.options?.map(menuOption => (
               <option key={menuOption.label} value={menuOption.value}>
                 {menuOption.label}
               </option>
             ))}
           </select>
-          <span className='icon-arrow icon-down-16x16' />
+          <span className="icon-arrow icon-down-16x16" />
         </div>
       </React.Fragment>
     );

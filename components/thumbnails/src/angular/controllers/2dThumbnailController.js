@@ -77,9 +77,16 @@ function twoDThumbnailController($scope, thumbnailService) {
 
     const thumbnailSize = ctrl.thumbnailOptions?.size || DefaultThumbnailSize;
     const thumbnailFormat = ctrl.thumbnailOptions?.format || DefaultThumbnailFormat;
+    const includeProfileFrame = ctrl.thumbnailOptions?.includeProfileFrame;
     ctrl.isThumbnailRequestSending = true;
     thumbnailService
-      .getThumbnailImage(ctrl.thumbnailType, ctrl.thumbnailTargetId, thumbnailSize, thumbnailFormat)
+      .getThumbnailImage(
+        ctrl.thumbnailType,
+        ctrl.thumbnailTargetId,
+        thumbnailSize,
+        thumbnailFormat,
+        includeProfileFrame,
+      )
       .then(({ thumbnail: { state, imageUrl, version }, performance }) => {
         ctrl.thumbnailState = state;
         ctrl.thumbnailUrl = imageUrl;

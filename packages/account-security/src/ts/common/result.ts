@@ -19,18 +19,18 @@ export type Result<T, E> =
 
 const ok = <T, E>(value: T): Result<T, E> => ({
   isError: false,
-  value
+  value,
 });
 
 const error = <T, E>(
   errorValue: E,
   errorRaw: unknown,
-  errorStatusCode: number | null = null
+  errorStatusCode: number | null = null,
 ): Result<T, E> => ({
   isError: true,
   error: errorValue,
   errorRaw,
-  errorStatusCode
+  errorStatusCode,
 });
 
 const map = <T, E, R>(result: Result<T, E>, mapper: (value: T) => R): Result<R, E> =>

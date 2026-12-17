@@ -8,3 +8,16 @@ export const trustedFriendVpcAmpQueryKey = (userId: number): readonly [string, n
   "trustedFriendVpcAmp",
   userId,
 ];
+
+export const trustedFriendActionQueryKey = (
+  userId: number,
+  linkTokens?: number[],
+): readonly [string, number, string | undefined] => [
+  "trustedFriendAction",
+  userId,
+  linkTokens?.join(",") ?? undefined,
+];
+
+export const trustedFriendRequestsListQueryKey = ["trustedFriendRequestsList"] as const;
+
+export const trustedFriendRequestsCountQueryKey = ["trustedFriendRequestsCount"] as const;

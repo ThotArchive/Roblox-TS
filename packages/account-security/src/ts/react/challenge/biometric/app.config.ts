@@ -1,55 +1,38 @@
-import { TranslationConfig } from 'react-utilities';
+export const FEATURE_NAME = "Biometric" as const;
+export const LOG_PREFIX = "Biometric:" as const;
 
 /**
- * Language resource keys for Biometric challenge that are requested
- * dynamically.
+ * Translation namespaces used by this web app. Keep in sync with the challenge
+ * SCC's `component.json` (.NET) and `www-nextjs/src/i18n/config.ts` (Next.js).
  */
-export const FEATURE_NAME = 'Biometric' as const;
-export const LOG_PREFIX = 'Biometric:' as const;
-
-/**
- * Translation configuration for Biometric challenge.
- */
-export const TRANSLATION_CONFIG: TranslationConfig = {
-  common: ['CommonUI.Messages'],
-  feature: 'Feature.BiometricChallenge'
-};
-
-/**
- * Language resource keys for biometric challenge that are requested dynamically.
- */
-export const BIOMETRIC_LANGUAGE_RESOURCES = [
-  'Title.ConfirmHuman',
-  'Content.LivenessHostedPrompt',
-  'Content.Loading',
-  'Action.Cancel',
-  'Action.Continue'
-] as const;
+export const TRANSLATION_NAMESPACES = ["Feature.BiometricChallenge", "CommonUI.Messages"] as const;
 
 /**
  * Constants for event tracker metrics.
  */
 export const METRICS_CONSTANTS = {
   event: {
-    challengeInitialized: 'ChallengeInitialized',
-    challengeCompleted: 'ChallengeCompleted',
-    challengeInvalidated: 'ChallengeInvalidated',
-    challengeAbandoned: 'ChallengeAbandoned'
+    challengeInitialized: "ChallengeInitialized",
+    challengeDisplayed: "ChallengeDisplayed",
+    challengeCompleted: "ChallengeCompleted",
+    challengeInvalidated: "ChallengeInvalidated",
+    challengeAbandoned: "ChallengeAbandoned",
   },
   sequence: {
-    challengeSolveTime: 'ChallengeSolveTime'
-  }
+    challengeSolveTime: "ChallengeSolveTime",
+  },
 } as const;
 
 /**
  * Constants for event stream events.
  */
 export const EVENT_CONSTANTS = {
-  eventName: 'accountSecurityChallengeBiometricEvent',
+  eventName: "accountSecurityChallengeBiometricEvent",
   context: {
-    challengeInitialized: 'challengeInitialized',
-    challengeCompleted: 'challengeCompleted',
-    challengeInvalidated: 'challengeInvalidated',
-    challengeAbandoned: 'challengeAbandoned'
-  }
+    challengeInitialized: "challengeInitialized",
+    challengeDisplayed: "challengeDisplayed",
+    challengeCompleted: "challengeCompleted",
+    challengeInvalidated: "challengeInvalidated",
+    challengeAbandoned: "challengeAbandoned",
+  },
 } as const;

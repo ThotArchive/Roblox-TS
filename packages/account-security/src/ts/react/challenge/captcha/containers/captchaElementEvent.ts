@@ -1,11 +1,11 @@
 export enum CaptchaElementEventId {
-  ChallengeComplete = 'challenge-complete',
-  ChallengeError = 'challenge-error',
-  ChallengeSuppressed = 'challenge-suppressed',
-  ChallengeShown = 'challenge-shown',
-  ChallengeResize = 'challenge-resize',
-  ChallengeReady = 'challenge-ready',
-  ChallengeHidden = 'challenge-hidden'
+  ChallengeComplete = "challenge-complete",
+  ChallengeError = "challenge-error",
+  ChallengeSuppressed = "challenge-suppressed",
+  ChallengeShown = "challenge-shown",
+  ChallengeResize = "challenge-resize",
+  ChallengeReady = "challenge-ready",
+  ChallengeHidden = "challenge-hidden",
 }
 
 /**

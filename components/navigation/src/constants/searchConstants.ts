@@ -1,4 +1,6 @@
 import environmentUrls from "@rbx/environment-urls";
+import * as PageNames from "@rbx/page-names/names";
+import { forViewer } from "../util/searchLinks";
 import linkConstants from "./linkConstants";
 
 export const getNavigationContainer = () => document.getElementById("navigation-container");
@@ -26,21 +28,16 @@ export default {
     withCredentials: true,
   },
   englishLanguageCode: "en",
-  avatarAutocompleteUrlLocations: ["Catalog", "Trades", "Inventory", "Avatar", "CatalogItem"],
+  avatarAutocompleteUrlLocations: [
+    PageNames.Catalog,
+    PageNames.Trades,
+    PageNames.Inventory,
+    PageNames.Avatar,
+    PageNames.CatalogItem,
+  ],
   avatarAutocompleteSuggestionLimit: 5,
-  isSpecialTreatmentAutocompleteRestricted: (): boolean =>
-    parseInt(getNavigationContainer()?.dataset.numberOfAutocompleteSuggestions ?? "", 10) === 7 &&
-    linkConstants.miscSearchLink
-      .reduce<string[]>((acc, link) => {
-        acc.push(...link.pageSort);
-        return acc;
-      }, [])
-      .reduce((r, keyword) => r || window.location.pathname.includes(keyword), false),
-  isSpecialTreatment: (): boolean =>
-    parseInt(getNavigationContainer()?.dataset.numberOfAutocompleteSuggestions ?? "", 10) === 7,
-  numberOfSpecialTreatmentAutocompleteSuggestions: 3,
-  isAutocompleteSuggestionsIXPTestEnabled: (): boolean =>
-    parseInt(getNavigationContainer()?.dataset.numberOfAutocompleteSuggestions ?? "", 10) > 0,
-  numberOfAutocompleteSuggestions: (): number =>
-    parseInt(getNavigationContainer()?.dataset.numberOfAutocompleteSuggestions ?? "", 10) || 0,
-};
+  isSpecialTreatmentAutocompleteRestricted: (pathname: string, isAuthenticated: boolean): boolean =>
+    forViewer(linkConstants.miscSearchLink, isAuthenticated)
+      .flatMap(link => link.pageSort)
+      .some(keyword => pathname.includes(keyword)),
+} as const;

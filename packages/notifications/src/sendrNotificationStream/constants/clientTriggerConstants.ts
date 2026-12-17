@@ -1,6 +1,6 @@
 export const CLIENT_TRIGGER_PATHS = {
-  TrustedFriendsAcceptModal: 'TrustedFriendsAcceptModal',
+  TrustedFriendsAcceptModal: "TrustedFriendsAcceptModal",
 } as const;
 
 export const CLIENT_TRIGGER_TRUSTED_FRIENDS_MODAL_EVENT =
-  'sendrClientTriggerTrustedFriendsAcceptModal' as const;
+  "sendrClientTriggerTrustedFriendsAcceptModal" as const;

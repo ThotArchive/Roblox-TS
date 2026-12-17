@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 
+/**
+ * @deprecated Use `useResolvedColorMode` from `@rbx/foundation-ui` instead.
+ */
 const useTheme = (): "dark" | "light" => {
   const [darktheme, setDarkTheme] = useState(document.body.classList.contains("dark-theme"));
 

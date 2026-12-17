@@ -1,41 +1,41 @@
 export enum VisualItemType {
-  Button = 'button',
-  TextBody = 'textBody',
-  Thumbnail = 'thumbnail',
-  MetaAction = 'metaAction',
-  MetaActionsButton = 'metaActionsButton'
+  Button = "button",
+  TextBody = "textBody",
+  Thumbnail = "thumbnail",
+  MetaAction = "metaAction",
+  MetaActionsButton = "metaActionsButton",
 }
 
 export enum ThumbnailType {
-  User = 'userThumbnail',
-  Game = 'gameThumbnail',
-  Group = 'groupThumbnail',
-  Asset = 'assetThumbnail',
-  Bundle = 'bundleThumbnail',
-  Icon = 'icon',
-  GamePass = 'gamePassThumbnail',
-  AvatarImageUrl = 'avatarImageUrlThumbnail'
+  User = "userThumbnail",
+  Game = "gameThumbnail",
+  Group = "groupThumbnail",
+  Asset = "assetThumbnail",
+  Bundle = "bundleThumbnail",
+  Icon = "icon",
+  GamePass = "gamePassThumbnail",
+  AvatarImageUrl = "avatarImageUrlThumbnail",
 }
 
 export enum ButtonStyle {
-  Primary = 'Primary',
-  Secondary = 'Secondary',
-  Alert = 'Alert',
-  Growth = 'Growth'
+  Primary = "Primary",
+  Secondary = "Secondary",
+  Alert = "Alert",
+  Growth = "Growth",
 }
 
 export enum ActionType {
-  ReportNotification = 'reportNotification',
-  Deeplink = 'deeplink',
-  NotificationAPI = 'notificationAPI',
-  ClientTrigger = 'clientTrigger',
-  Dismiss = 'dismiss',
-  Reload = 'reload',
-  None = 'none'
+  ReportNotification = "reportNotification",
+  Deeplink = "deeplink",
+  NotificationAPI = "notificationAPI",
+  ClientTrigger = "clientTrigger",
+  Dismiss = "dismiss",
+  Reload = "reload",
+  None = "none",
 }
 
 export enum NotificationLayoutType {
-  Default = 'Default'
+  Default = "Default",
 }
 
 export type Action = {
@@ -47,15 +47,13 @@ export type Action = {
 
 export type HandleActionCallback = (visualItem: InteractibleVisualItem) => void;
 
-export type HandleBundleDismissCallback = (dismissedIndex: number) => void;
-
 export type HandleEventStreamEventCallback = (
   eventName: string,
   visualItemType: VisualItemType,
   params?: Record<string, string>,
   visualItemName?: string,
   bundlePosition?: number,
-  bundleId?: string
+  bundleId?: string,
 ) => void;
 
 export type StyleElement = {
@@ -120,8 +118,8 @@ export type PageState = {
 export type NotificationContent = {
   currentState: string;
   states: { [stateName: string]: PageState };
-  minVersion: number;
-  timeBeforeRefresh: number;
+  minVersion: string;
+  timeBeforeRefresh: string;
   notificationType: string;
   clientEventsPayload?: Record<string, string>;
 };
@@ -136,7 +134,6 @@ export type NotificationData = {
   bundleIndex?: number;
   bundleId?: string;
   isReadOnly?: boolean;
-  handleBundleDismiss?: HandleBundleDismissCallback;
 };
 
 export type NotificationsBundle = {
@@ -156,6 +153,7 @@ export type NotificationTemplateProps = {
   toggleMetaActions: () => void;
   isMetaActionsOverlay?: boolean;
   isReadOnly?: boolean;
+  notificationData?: NotificationData;
 };
 
 export type ButtonRowProps = {
@@ -165,10 +163,16 @@ export type ButtonRowProps = {
 
 export type SendrNotificationProps = {
   notificationData: NotificationData;
+  /** Called once the dismiss slide-out has finished, so the owner can drop the row. */
+  onRemoved?: () => void;
+  /** Called when a notificationAPI action fails, so the owner can resync a stale list. */
+  onActionFailed?: () => void;
 };
 
 export type SendrNotificationsBundleProps = {
   notificationsBundle: NotificationsBundle;
+  onRemoveNotification?: (notificationId: string) => void;
+  onActionFailed?: () => void;
 };
 
 export type NotificationActionApiResponse = {

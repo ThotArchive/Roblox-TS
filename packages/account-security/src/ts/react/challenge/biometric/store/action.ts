@@ -1,11 +1,15 @@
-import { OnChallengeCompletedData, OnChallengeInvalidatedData } from '../interface';
+import {
+  OnChallengeAbandonedData,
+  OnChallengeCompletedData,
+  OnChallengeInvalidatedData,
+} from "../interface";
 /**
  * Action types for biometric challenge state management.
  */
 export enum BiometricActionType {
-  SET_CHALLENGE_COMPLETED = 'SET_CHALLENGE_COMPLETED',
-  SET_CHALLENGE_INVALIDATED = 'SET_CHALLENGE_INVALIDATED',
-  SET_CHALLENGE_ABANDONED = 'SET_CHALLENGE_ABANDONED'
+  SET_CHALLENGE_COMPLETED = "SET_CHALLENGE_COMPLETED",
+  SET_CHALLENGE_INVALIDATED = "SET_CHALLENGE_INVALIDATED",
+  SET_CHALLENGE_ABANDONED = "SET_CHALLENGE_ABANDONED",
 }
 
 /**
@@ -22,4 +26,5 @@ export type BiometricAction =
     }
   | {
       type: BiometricActionType.SET_CHALLENGE_ABANDONED;
+      onChallengeAbandonedData: OnChallengeAbandonedData;
     };

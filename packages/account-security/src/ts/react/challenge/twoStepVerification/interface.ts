@@ -13,31 +13,32 @@ import { DelayParameters } from "./delay";
  * The context in which 2SV is being called.
  */
 export enum ActionType {
-  Unknown = 'Unknown',
-  Login = 'Login',
-  RobuxSpend = 'RobuxSpend',
-  ItemTrade = 'ItemTrade',
-  Resale = 'Resale',
-  PasswordReset = 'PasswordReset',
-  RevertAccount = 'RevertAccount',
-  Generic = 'Generic',
-  GenericWithRecoveryCodes = 'GenericWithRecoveryCodes'
+  Unknown = "Unknown",
+  Login = "Login",
+  RobuxSpend = "RobuxSpend",
+  ItemTrade = "ItemTrade",
+  Resale = "Resale",
+  PasswordReset = "PasswordReset",
+  RevertAccount = "RevertAccount",
+  Generic = "Generic",
+  GenericWithRecoveryCodes = "GenericWithRecoveryCodes",
+  SsoLogin = "SsoLogin",
 }
 
 /**
  * A 2SV media type.
  */
 export enum MediaType {
-  None = 'None',
-  Email = 'Email',
-  Authenticator = 'Authenticator',
-  RecoveryCode = 'RecoveryCode',
-  SMS = 'SMS',
-  SecurityKey = 'SecurityKey',
-  CrossDevice = 'CrossDevice',
-  Password = 'Password',
-  Passkey = 'Passkey',
-  QuickSignIn = 'QuickSignIn'
+  None = "None",
+  Email = "Email",
+  Authenticator = "Authenticator",
+  RecoveryCode = "RecoveryCode",
+  SMS = "SMS",
+  SecurityKey = "SecurityKey",
+  CrossDevice = "CrossDevice",
+  Password = "Password",
+  Passkey = "Passkey",
+  QuickSignIn = "QuickSignIn",
 }
 
 /**
@@ -45,7 +46,7 @@ export enum MediaType {
  */
 export enum ErrorCode {
   UNKNOWN = 0,
-  SESSION_EXPIRED = 1
+  SESSION_EXPIRED = 1,
 }
 
 /*

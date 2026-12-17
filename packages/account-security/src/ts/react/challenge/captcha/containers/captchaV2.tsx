@@ -1,28 +1,31 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import InlineChallenge from '../../../common/inlineChallenge';
-import InlineChallengeBody from '../../../common/inlineChallengeBody';
+import environmentUrls from "@rbx/environment-urls";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ProgressCircle } from "@rbx/foundation-ui";
+import InlineChallenge from "../../../common/inlineChallenge";
+import InlineChallengeBody from "../../../common/inlineChallengeBody";
 import {
   EVENT_CONSTANTS,
   FUNCAPTCHA_PUBLIC_KEY_MAP,
   FUNCAPTCHA_VERSION_V2,
-  LOG_PREFIX
-} from '../app.config';
-import useCaptchaContext from '../hooks/useCaptchaContext';
-import { ErrorCode } from '../interface';
-import { CaptchaReducerActionType } from '../store/action';
-import ArkoseIframeInlineShim from './arkoseIframeInlineShim';
-import { CaptchaElementEvent, CaptchaElementEventId } from './captchaElementEvent';
+  LOG_PREFIX,
+} from "../app.config";
+import useCaptchaContext from "../hooks/useCaptchaContext";
+import { ErrorCode } from "../interface";
+import { CaptchaReducerActionType } from "../store/action";
+import ArkoseIframeInlineShim from "./arkoseIframeInlineShim";
+import { CaptchaElementEvent, CaptchaElementEventId } from "./captchaElementEvent";
+import "../../../../../css/challenge/captcha/captcha.css";
 
 /*
  * Visible Captcha Override Control
  */
 
-const QUERY_KEY_FC_NOSUPPRESS = 'fc_nosuppress' as const;
+const QUERY_KEY_FC_NOSUPPRESS = "fc_nosuppress" as const;
 const queryParameterFcNosuppress =
   window.URLSearchParams === undefined
     ? null
     : new URLSearchParams(window.location.search).get(QUERY_KEY_FC_NOSUPPRESS);
-const QUERY_KEY_FC_SUPPRESS = 'fc_suppress' as const;
+const QUERY_KEY_FC_SUPPRESS = "fc_suppress" as const;
 const queryParameterFcSuppress =
   window.URLSearchParams === undefined
     ? null
@@ -32,12 +35,37 @@ const queryStringToPropagate =
   queryParameterFcNosuppress !== null
     ? `&${QUERY_KEY_FC_NOSUPPRESS}=${queryParameterFcNosuppress}`
     : queryParameterFcSuppress !== null
-    ? `&${QUERY_KEY_FC_SUPPRESS}=${queryParameterFcSuppress}`
-    : '';
+      ? `&${QUERY_KEY_FC_SUPPRESS}=${queryParameterFcSuppress}`
+      : "";
 const queryParametersToPropagate = {
   [QUERY_KEY_FC_NOSUPPRESS]: queryParameterFcNosuppress || undefined,
-  [QUERY_KEY_FC_SUPPRESS]: queryParameterFcSuppress || undefined
+  [QUERY_KEY_FC_SUPPRESS]: queryParameterFcSuppress || undefined,
 };
+
+const ARKOSE_SITETEST_DOMAINS: readonly string[] = [
+  "sitetest1.robloxlabs.com",
+  "sitetest2.robloxlabs.com",
+  "sitetest3.robloxlabs.com",
+];
+
+const ARKOSE_SCRIPT_HOST = ARKOSE_SITETEST_DOMAINS.includes(environmentUrls.domain)
+  ? `arkoselabs.${environmentUrls.domain}`
+  : "arkoselabs.roblox.com";
+
+const ARKOSE_ORIGIN = `https://${ARKOSE_SCRIPT_HOST}`;
+
+// Origins allowed to deliver `CaptchaElementEvent` messages to our `message`
+// listener. This is defense-in-depth for our own listener only: it does NOT
+// affect the Arkose-hosted challenge frame, which is responsible for
+// validating the messages it receives from its parent.
+const TRUSTED_MESSAGE_ORIGINS: ReadonlySet<string> = new Set(
+  [
+    // Same-origin (legacy same-origin captcha iframe, if any).
+    typeof window !== "undefined" ? window.location.origin : "",
+    // The Arkose FunCaptcha challenge origin (env-specific).
+    ARKOSE_ORIGIN,
+  ].filter(Boolean),
+);
 
 // An instance counter for this component used to route messages from an Arkose
 // `iframe` to the instance that spawned it.
@@ -60,9 +88,9 @@ const CaptchaV2: React.FC = () => {
       metricsService,
       onChallengeDisplayed,
       onModalChallengeAbandoned,
-      isModalVisible
+      isModalVisible,
     },
-    dispatch
+    dispatch,
   } = useCaptchaContext();
   /*
    * Component State
@@ -73,7 +101,7 @@ const CaptchaV2: React.FC = () => {
     nextArkoseIframeId += 1;
     return id.toString();
   });
-  const [publicKey, setPublicKey] = useState<string>('');
+  const [publicKey, setPublicKey] = useState<string>("");
   const [pageLoading, setPageLoading] = useState<boolean>(true);
   const [gotActiveCaptcha, setGotActiveCaptcha] = useState<boolean>(false);
   const [captchaElementListenerReady, setCaptchaElementListenerReady] = useState<boolean>(false);
@@ -93,13 +121,13 @@ const CaptchaV2: React.FC = () => {
     }
     challengeDone.current = true;
     dispatch({
-      type: CaptchaReducerActionType.HIDE_MODAL_CHALLENGE
+      type: CaptchaReducerActionType.HIDE_MODAL_CHALLENGE,
     });
     if (onModalChallengeAbandoned !== null) {
       onModalChallengeAbandoned(() =>
         dispatch({
-          type: CaptchaReducerActionType.SHOW_MODAL_CHALLENGE
-        })
+          type: CaptchaReducerActionType.SHOW_MODAL_CHALLENGE,
+        }),
       );
     }
   }, [dispatch, onModalChallengeAbandoned]);
@@ -113,10 +141,10 @@ const CaptchaV2: React.FC = () => {
       challengeDone.current = true;
       dispatch({
         type: CaptchaReducerActionType.SET_CHALLENGE_COMPLETED,
-        onChallengeCompletedData: { captchaToken, captchaId }
+        onChallengeCompletedData: { captchaToken, captchaId },
       });
     },
-    [dispatch]
+    [dispatch],
   );
 
   const onError = useCallback(() => {
@@ -127,14 +155,14 @@ const CaptchaV2: React.FC = () => {
     challengeDone.current = true;
     dispatch({
       type: CaptchaReducerActionType.SET_CHALLENGE_INVALIDATED,
-      errorCode: ErrorCode.UNKNOWN
+      errorCode: ErrorCode.UNKNOWN,
     });
   }, [dispatch]);
 
   const onShown = useCallback(() => {
     setPageLoading(false);
     dispatch({
-      type: CaptchaReducerActionType.SHOW_MODAL_CHALLENGE
+      type: CaptchaReducerActionType.SHOW_MODAL_CHALLENGE,
     });
     setGotActiveCaptcha(true);
     onChallengeDisplayed({ displayed: true });
@@ -152,7 +180,7 @@ const CaptchaV2: React.FC = () => {
     // Use metadata to select the right Arkose key for our current action type.
     const { funCaptchaPublicKeys } = metadataResponse;
     const publicKeyName = FUNCAPTCHA_PUBLIC_KEY_MAP[actionType];
-    setPublicKey(funCaptchaPublicKeys[publicKeyName] || '');
+    setPublicKey(funCaptchaPublicKeys[publicKeyName] || "");
     metricsService.fireTriggeredEvent();
   }, [actionType, metadataResponse, metricsService]);
 
@@ -187,7 +215,7 @@ const CaptchaV2: React.FC = () => {
             true,
             captchaElementEvent.payload.captchaToken,
             unifiedCaptchaId,
-            FUNCAPTCHA_VERSION_V2
+            FUNCAPTCHA_VERSION_V2,
           );
           break;
         }
@@ -198,10 +226,10 @@ const CaptchaV2: React.FC = () => {
           eventService.sendCaptchaInitiatedEvent(
             actionType,
             EVENT_CONSTANTS.captchaInitiatedChallengeType.error,
-            captchaElementEvent.payload.captchaToken || '',
+            captchaElementEvent.payload.captchaToken || "",
             unifiedCaptchaId,
             captchaElementEvent.payload.error,
-            FUNCAPTCHA_VERSION_V2
+            FUNCAPTCHA_VERSION_V2,
           );
           break;
         case CaptchaElementEventId.ChallengeShown:
@@ -213,7 +241,7 @@ const CaptchaV2: React.FC = () => {
             captchaElementEvent.payload.captchaToken,
             unifiedCaptchaId,
             null,
-            FUNCAPTCHA_VERSION_V2
+            FUNCAPTCHA_VERSION_V2,
           );
           break;
         case CaptchaElementEventId.ChallengeResize:
@@ -234,7 +262,7 @@ const CaptchaV2: React.FC = () => {
             captchaElementEvent.payload.captchaToken,
             unifiedCaptchaId,
             null,
-            FUNCAPTCHA_VERSION_V2
+            FUNCAPTCHA_VERSION_V2,
           );
           break;
         case CaptchaElementEventId.ChallengeReady:
@@ -260,8 +288,8 @@ const CaptchaV2: React.FC = () => {
       onComplete,
       onError,
       onShown,
-      unifiedCaptchaId
-    ]
+      unifiedCaptchaId,
+    ],
   );
 
   // Effect that sets up an `iframe` listener for the Arkose `iframe` (and
@@ -270,14 +298,21 @@ const CaptchaV2: React.FC = () => {
   // directly).
   useEffect(() => {
     const arkoseIframeListener = (event: MessageEvent) => {
+      // Reject cross-origin messages before doing any parsing. A malicious page
+      // that frames us (or that we frame) must not be able to spoof captcha
+      // lifecycle events. Also drop messages the window posts to itself, which
+      // are never a legitimate source for these events.
+      if (!TRUSTED_MESSAGE_ORIGINS.has(event.origin) || event.source === window) {
+        return;
+      }
       try {
         const captchaElementEvent: CaptchaElementEvent = JSON.parse(
-          event.data
+          event.data,
         ) as CaptchaElementEvent;
         // Validation sanity check (in case anything else on the page is using
         // the `postMessage` API). If the object has the `arkoseIframeId` prop
         // then we assume that it is from the Arkose `iframe`.
-        if (!Object.prototype.hasOwnProperty.call(captchaElementEvent, 'arkoseIframeId')) {
+        if (!Object.prototype.hasOwnProperty.call(captchaElementEvent, "arkoseIframeId")) {
           return;
         }
         handleCaptchaElementEvent(captchaElementEvent);
@@ -289,23 +324,23 @@ const CaptchaV2: React.FC = () => {
         }
         metricsService.fireProviderErrorEvent();
         // eslint-disable-next-line no-console
-        console.error(LOG_PREFIX, 'Got bad event data:', event.data);
+        console.error(LOG_PREFIX, "Got bad event data:", event.data);
         eventService.sendCaptchaInitiatedEvent(
           actionType,
           EVENT_CONSTANTS.captchaInitiatedChallengeType.error,
           null,
           unifiedCaptchaId,
           String(error),
-          FUNCAPTCHA_VERSION_V2
+          FUNCAPTCHA_VERSION_V2,
         );
       }
     };
 
-    window.addEventListener('message', arkoseIframeListener);
+    window.addEventListener("message", arkoseIframeListener);
     setCaptchaElementListenerReady(true);
     return () => {
       setCaptchaElementListenerReady(false);
-      window.removeEventListener('message', arkoseIframeListener);
+      window.removeEventListener("message", arkoseIframeListener);
     };
     // Do NOT add mutable component state dependencies here; this listener
     // effect should remain stable so as not to lose asynchronous messages
@@ -321,7 +356,7 @@ const CaptchaV2: React.FC = () => {
   // listener. Once visible, the `iframe` (or an equivalent shim) should take
   // up as much of its parent as it can without exceeding its parent's size.
   const captchaBody = (
-    <div className='challenge-captcha-body'>
+    <div className="challenge-captcha-body">
       <ArkoseIframeInlineShim
         arkoseIframeId={arkoseIframeId}
         dataExchangeBlob={dataExchangeBlob}
@@ -343,7 +378,13 @@ const CaptchaV2: React.FC = () => {
       <InlineChallenge titleText={resources.Description.VerifyingYouAreNotBot}>
         <InlineChallengeBody>
           {(pageLoading || !captchaElementListenerReady) && (
-            <span className='spinner spinner-default spinner-no-margin challenge-captcha-body' />
+            <div className="flex justify-center challenge-captcha-body">
+              <ProgressCircle
+                variant="Indeterminate"
+                size="Small"
+                ariaLabel={resources.Description.VerifyingYouAreNotBot}
+              />
+            </div>
           )}
           {captchaElementListenerReady && captchaBody}
         </InlineChallengeBody>

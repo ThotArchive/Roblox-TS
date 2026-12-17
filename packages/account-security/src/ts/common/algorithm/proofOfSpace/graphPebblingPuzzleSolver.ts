@@ -1,7 +1,7 @@
 /* eslint-disable no-bitwise */
 
-import FragmentedArray from './fragmentedArray';
-import Hasher from './hasher';
+import FragmentedArray from "./fragmentedArray";
+import Hasher from "./hasher";
 
 // The compute resolution used to report the progress. Resolution 100 will
 // report progress every 1%.
@@ -54,7 +54,7 @@ enum GraphPebblingPuzzleStep {
   INIT_GRAPH,
   PEBBLE_GRAPH,
   CREATE_MERKLE_TREE,
-  GENERATE_SOLUTION
+  GENERATE_SOLUTION,
 }
 
 /**
@@ -115,7 +115,7 @@ export class GraphPebblingPuzzleSolver {
     this.merkleTree = new FragmentedArray(
       2 * this.merkleLayers * this.layerSize - 1,
       this.blockSize,
-      true
+      true,
     );
 
     this.step = GraphPebblingPuzzleStep.INIT_GRAPH;
@@ -166,8 +166,8 @@ export class GraphPebblingPuzzleSolver {
         this.hasher.hashThreeValues(
           this.curLayer.getHead() + this.pebblingLayer * this.layerSize,
           this.prevLayer.get(pred1),
-          this.prevLayer.get(pred2)
-        )
+          this.prevLayer.get(pred2),
+        ),
       );
     }
 
@@ -203,8 +203,8 @@ export class GraphPebblingPuzzleSolver {
       this.merkleTree.push(
         this.hasher.hashTwoValues(
           this.merkleTree.get(readIndex),
-          this.merkleTree.get(readIndex + 1)
-        )
+          this.merkleTree.get(readIndex + 1),
+        ),
       );
       readIndex += 2;
     }
@@ -241,7 +241,7 @@ export class GraphPebblingPuzzleSolver {
   run(
     inProgressCallback: ProgressReportCallback,
     answerCallback: AnswerCallback,
-    abortCallback: AbortCallback
+    abortCallback: AbortCallback,
   ): void {
     const batchSize = Math.ceil(this.totalComputedNodes / PROGRESS_RESOLUTION);
     while (!this.isDone()) {
@@ -262,7 +262,7 @@ export class GraphPebblingPuzzleSolver {
     inProgressCallback: ProgressReportCallback,
     answerCallback: AnswerCallback,
     abortCallback: AbortCallback,
-    yieldAfterIterations?: number
+    yieldAfterIterations?: number,
   ): void {
     const runIterations = () => {
       const error = this.dispatch(yieldAfterIterations || DEFAULT_YIELD_AFTER_ITERATIONS);
@@ -340,7 +340,7 @@ export class GraphPebblingPuzzleSolver {
 
     return {
       commitment: commitment.toString(),
-      solutions
+      solutions,
     };
   }
 
@@ -350,7 +350,7 @@ export class GraphPebblingPuzzleSolver {
     // Nodes done computing in tree excluding those calculated during pebbling.
     const merkleProgress = Math.max(
       this.merkleTree.getHead() - this.merkleLayers * this.layerSize,
-      0
+      0,
     );
     return (pebblingProgress + merkleProgress) / this.totalComputedNodes;
   }

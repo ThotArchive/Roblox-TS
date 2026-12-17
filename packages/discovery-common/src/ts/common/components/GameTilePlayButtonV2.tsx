@@ -27,7 +27,8 @@ export const GameTilePlayButtonV2 = ({
   redirectPurchaseUrl?: ValidHttpUrl;
   page?: PageContext;
 }): JSX.Element => {
-  const { playabilityStatus, refetchPlayabilityData } = usePlayabilityStatus(universeId);
+  const { playabilityStatus, demoModeAvailable, refetchPlayabilityData } =
+    usePlayabilityStatus(universeId);
 
   const { shouldShowVpcPlayButtonUpsells, isFetchingPolicy } = useGetAppPolicyData();
 
@@ -75,12 +76,13 @@ export const GameTilePlayButtonV2 = ({
       eventProperties={playButtonEventProperties}
       disableLoadingState={disableLoadingState}
       buttonClassName={
-        isPurchaseRequired ? "btn-economy-robux-white-lg purchase-button" : undefined
+        isPurchaseRequired ? "game-play-button-purchase-lg purchase-button" : undefined
       }
       hideButtonText={!isPurchaseRequired}
       redirectPurchaseUrl={isPurchaseRequired ? redirectPurchaseUrl : undefined}
       showDefaultPurchaseText={playabilityStatus === PlayabilityStatus.FiatPurchaseRequired}
       shouldShowVpcPlayButtonUpsells={shouldShowVpcPlayButtonUpsells}
+      demoModeAvailable={demoModeAvailable}
       pageContext={pageContext}
     />
   );

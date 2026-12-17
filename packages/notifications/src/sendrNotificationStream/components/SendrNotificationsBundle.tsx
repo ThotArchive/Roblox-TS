@@ -1,24 +1,33 @@
-import classNames from 'classnames';
-import React, { useState } from 'react';
+import classNames from "classnames";
+import React, { useState } from "react";
 import {
   NotificationData,
-  SendrNotificationsBundleProps
-} from '../types/NotificationTemplateTypes';
-import SendrNotification from './SendrNotification';
-import { useNotificationLocalization } from '../context/NotificationsLocalization';
-import { sendEventStreamEvent } from '../services/NotificationStreamService';
-import eventConstants from '../constants/eventConstants';
+  SendrNotificationsBundleProps,
+} from "../types/NotificationTemplateTypes";
+import SendrNotification from "./SendrNotification";
+import { useNotificationLocalization } from "../context/NotificationsLocalization";
+import { sendEventStreamEvent } from "../services/NotificationStreamService";
+import eventConstants from "../constants/eventConstants";
+import type { JSX } from "react";
 
 export const SendrNotificationsBundle = ({
-  notificationsBundle
+  notificationsBundle,
+  onRemoveNotification,
+  onActionFailed,
 }: SendrNotificationsBundleProps): JSX.Element => {
   const translate = useNotificationLocalization();
 
   const [isBundleOpen, setIsBundleOpen] = useState(false);
   const [isAnimationEnabled, setIsAnimationEnabled] = useState(false);
-  const [notifications, setNotifications] = useState(notificationsBundle.notifications);
+  const [removedIds, setRemovedIds] = useState<Array<string>>([]);
 
-  const iconSize = '-16x16';
+  // Filtered locally as well as reported upward: the Angular mount keeps this bundle
+  // mounted with its original member list, so props alone never shrink there.
+  const notifications = notificationsBundle.notifications.filter(
+    notification => !removedIds.includes(notification.id),
+  );
+
+  const iconSize = "-16x16";
   const buttonZIndex = 2;
 
   const handleNotificationBundleClickEvent = (
@@ -27,14 +36,14 @@ export const SendrNotificationsBundle = ({
     bundleId: string,
     totalNotifications: number,
     notificationIds?: Array<string>,
-    clientEventsPayload?: Record<string, string>
+    clientEventsPayload?: Record<string, string>,
   ) => {
-    sendEventStreamEvent(eventName, 'click', {
+    sendEventStreamEvent(eventName, "click", {
       ...clientEventsPayload,
       bundleKey,
       bundleId,
       totalNotifications: totalNotifications.toString(),
-      notificationIds: `[${notificationIds?.toString() ?? ''}]`
+      notificationIds: `[${notificationIds?.toString() ?? ""}]`,
     });
   };
 
@@ -45,16 +54,16 @@ export const SendrNotificationsBundle = ({
     bundlePosition: number,
     bundleKey?: string,
     bundleId?: string,
-    clientEventsPayload?: Record<string, string>
+    clientEventsPayload?: Record<string, string>,
   ) => {
-    sendEventStreamEvent(eventName, 'seen', {
+    sendEventStreamEvent(eventName, "seen", {
       ...clientEventsPayload,
       notificationId,
-      sendrVersion: '1.0',
+      sendrVersion: "1.0",
       notificationType,
-      bundleKey: bundleKey ?? '',
-      bundleId: bundleId ?? '',
-      bundlePosition: bundlePosition.toString()
+      bundleKey: bundleKey ?? "",
+      bundleId: bundleId ?? "",
+      bundlePosition: bundlePosition.toString(),
     });
   };
 
@@ -70,7 +79,7 @@ export const SendrNotificationsBundle = ({
           notification.content.notificationType,
           index,
           notificationsBundle.bundleKey,
-          notificationsBundle.bundleId
+          notificationsBundle.bundleId,
         );
       });
     }
@@ -78,10 +87,10 @@ export const SendrNotificationsBundle = ({
       isBundleOpen
         ? eventConstants.NotificationBundleClosedEvent
         : eventConstants.NotificationBundleOpenedEvent,
-      notificationsBundle.bundleKey ?? '',
-      notificationsBundle.bundleId ?? '',
+      notificationsBundle.bundleKey ?? "",
+      notificationsBundle.bundleId ?? "",
       notificationsBundle.notifications.length,
-      notificationsBundle.notifications.map(x => x.id)
+      notificationsBundle.notifications.map(x => x.id),
     );
     setIsBundleOpen(!isBundleOpen);
     if (!isAnimationEnabled) {
@@ -89,19 +98,18 @@ export const SendrNotificationsBundle = ({
     }
   };
 
-  const handleBundleDismiss = (dismissedIndex: number) => {
-    setTimeout(() => {
-      setNotifications(notifications.filter((_, index) => index !== dismissedIndex));
-    }, 800);
+  const handleRemoved = (notificationId: string) => {
+    setRemovedIds(previous => [...previous, notificationId]);
+    onRemoveNotification?.(notificationId);
   };
 
   const bundleClassName = classNames({
-    'notification-bundle': true,
+    "notification-bundle": true,
     open: notifications.length > 1 && isBundleOpen,
     closed: notifications.length > 1 && !isBundleOpen,
-    'multiple-shadows': notifications.length > 2,
-    'single-shadow': notifications.length === 2,
-    'animation-enabled': isAnimationEnabled
+    "multiple-shadows": notifications.length > 2,
+    "single-shadow": notifications.length === 2,
+    "animation-enabled": isAnimationEnabled,
   });
 
   const createNotificationData = (notification: NotificationData, index: number) => {
@@ -110,7 +118,6 @@ export const SendrNotificationsBundle = ({
       isReadOnly: !isBundleOpen,
       bundleIndex: index,
       bundleId: notificationsBundle.bundleId,
-      handleBundleDismiss
     };
   };
 
@@ -118,15 +125,16 @@ export const SendrNotificationsBundle = ({
     <div className={bundleClassName}>
       {notifications.length > 1 && (
         <button
-          className={`bundle-button ${isBundleOpen ? 'open' : 'closed'}`}
-          type='button'
+          className={`bundle-button ${isBundleOpen ? "open" : "closed"}`}
+          type="button"
           style={{ zIndex: buttonZIndex }}
-          onClick={toggleOpen}>
-          <span className='bundle-button-label'>
+          onClick={toggleOpen}
+        >
+          <span className="bundle-button-label">
             {isBundleOpen
-              ? translate('Bundle.ShowLess')
-              : translate('Bundle.ShowMoreV2', {
-                  notificationCount: notifications.length - 1 > 0 ? notifications.length - 1 : ''
+              ? translate("Bundle.ShowLess")
+              : translate("Bundle.ShowMoreV2", {
+                  notificationCount: notifications.length - 1 > 0 ? notifications.length - 1 : "",
                 })}
           </span>
           <span className={isBundleOpen ? `icon-up${iconSize}` : `icon-down${iconSize}`} />
@@ -134,16 +142,18 @@ export const SendrNotificationsBundle = ({
       )}
       {!isBundleOpen && (
         <button
-          type='button'
-          aria-label={translate('Bundle.ExpandNotificationBundle')}
+          type="button"
+          aria-label={translate("Bundle.ExpandNotificationBundle")}
           onClick={toggleOpen}
-          className='bundle-wrapper-button'
+          className="bundle-wrapper-button"
         />
       )}
       {notifications.map((notification, index) => (
         <SendrNotification
           key={notification.id}
           notificationData={createNotificationData(notification, index)}
+          onRemoved={() => handleRemoved(notification.id)}
+          onActionFailed={onActionFailed}
         />
       ))}
     </div>

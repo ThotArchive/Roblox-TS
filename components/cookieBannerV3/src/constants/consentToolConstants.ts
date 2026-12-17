@@ -16,6 +16,10 @@ export default {
     cookieName: "RBXSource",
     description: "Description.RBXSource",
   },
+  RBXSessionTracking: {
+    cookieName: "RBXSessionTracking",
+    description: "Description.RBXSessionTracking",
+  },
   googleAnalytics: "Heading.GoogleAnalytics",
   ownedBy: "Label.OwnedBy",
   googleInc: "Google Inc.",

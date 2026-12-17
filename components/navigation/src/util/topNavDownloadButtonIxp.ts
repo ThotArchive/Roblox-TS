@@ -1,14 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import localStorage from "@rbx/core-scripts/local-storage";
-import { authenticatedUser } from "@rbx/core-scripts/meta/user";
+import { getItem, setItem } from "@rbx/core-lib/local-storage";
+import "../constants/localStorageRegistry";
 import { isTestSite } from "@rbx/core-scripts/meta/environment";
-import ixp from "@rbx/experimentation";
+import useMountedValue from "../hooks/useMountedValue";
+import { getNavCapability } from "./navCapabilities";
+import { useNavUser } from "./navUser";
 
 type LocalStorageData = Record<string, boolean>;
-const localStorageKey = "top-nav-download-button";
+const localStorageKey = "top-nav-download-button-v2";
 
 const readLocalStorage = (): LocalStorageData | null => {
-  const localData = localStorage.getLocalStorage(localStorageKey);
+  const localData = getItem(localStorageKey);
   if (localData == null || typeof localData !== "object") {
     return null;
   }
@@ -23,23 +25,28 @@ const readLocalStorage = (): LocalStorageData | null => {
   return userLookup as LocalStorageData;
 };
 
-export const useTopNavDownloadButton = () => {
-  const id = authenticatedUser()?.id?.toString();
-  const userLookup = readLocalStorage() ?? {};
+export const useTopNavDownloadButton = (isEnabledOnServer = false) => {
+  const id = useNavUser()?.id?.toString();
+  // The cached answer is in local storage, so it can only be used once mounted.
+  const cachedValue = useMountedValue(
+    () => (id == null ? false : (readLocalStorage()?.[id] ?? false)),
+    false,
+  );
   return useQuery({
     queryKey: ["top-nav-download-button"],
     queryFn: async () => {
       if (isTestSite()) {
         return true;
       }
-      const ixpData = await ixp.getAllValuesForLayer("Website.Navigation");
-      const ixpValue = ixpData.IsTopNavDownloadEnabled === true;
+      const isTopNavDownloadEnabled = getNavCapability("isTopNavDownloadEnabled");
+      const ixpValue = isTopNavDownloadEnabled == null ? false : await isTopNavDownloadEnabled();
+      const userLookup = readLocalStorage() ?? {};
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
       userLookup[id!] = ixpValue;
-      localStorage.setLocalStorage(localStorageKey, { data: userLookup });
+      setItem(localStorageKey, { data: userLookup });
       return ixpValue;
     },
     enabled: id != null,
-    placeholderData: id == null ? false : (userLookup[id] ?? false),
+    placeholderData: isEnabledOnServer || cachedValue,
   }).data;
 };

@@ -3,30 +3,32 @@
 // the types for the public interface separate in order to avoid compilation
 // errors arising from the strict mode mismatch.
 
-import * as Captcha from '../captcha/interface';
-import { ChallengeType } from '../generic/interface';
-import * as DeviceIntegrity from '../deviceIntegrity/interface';
-import * as PhoneVerification from '../phoneVerification/interface';
-import * as EmailVerification from '../emailVerification/interface';
-import * as PrivateAccessToken from '../privateAccessToken/interface';
-import * as ProofOfSpace from '../proofOfSpace/interface';
-import * as ProofOfWork from '../proofOfWork/interface';
-import * as Rostile from '../rostile/interface';
-import * as SecurityQuestions from '../securityQuestions/interface';
-import * as TwoStepVerification from '../twoStepVerification/interface';
-import * as Biometric from '../biometric/interface';
+import * as Captcha from "../captcha/interface";
+import { ChallengeType } from "../generic/interface";
+import * as DeviceIntegrity from "../deviceIntegrity/interface";
+import * as PhoneVerification from "../phoneVerification/interface";
+import * as EmailVerification from "../emailVerification/interface";
+import * as PrivateAccessToken from "../privateAccessToken/interface";
+import * as ProofOfSpace from "../proofOfSpace/interface";
+import * as ProofOfWork from "../proofOfWork/interface";
+import * as Rostile from "../rostile/interface";
+import * as SecurityQuestions from "../securityQuestions/interface";
+import * as TwoStepVerification from "../twoStepVerification/interface";
+import * as Biometric from "../biometric/interface";
+import * as CaptchaV2 from "../captchaV2/interface";
+import * as Turnstile from "../turnstile/interface";
 
 /**
  * Values of the `feature` field when sending a hybrid `navigateToFeature` back
  * to a hybrid challenge client.
  */
 export enum HybridTarget {
-  CHALLENGE_COMPLETED = 'challengeCompleted',
-  CHALLENGE_DISPLAYED = 'challengeDisplayed',
-  CHALLENGE_INITIALIZED = 'challengeInitialized',
-  CHALLENGE_INVALIDATED = 'challengeInvalidated',
-  CHALLENGE_PAGE_LOADED = 'challengePageLoaded',
-  CHALLENGE_PARSED = 'challengeParsed'
+  CHALLENGE_COMPLETED = "challengeCompleted",
+  CHALLENGE_DISPLAYED = "challengeDisplayed",
+  CHALLENGE_INITIALIZED = "challengeInitialized",
+  CHALLENGE_INVALIDATED = "challengeInvalidated",
+  CHALLENGE_PAGE_LOADED = "challengePageLoaded",
+  CHALLENGE_PARSED = "challengeParsed",
 }
 
 /**
@@ -48,7 +50,10 @@ export type OnChallengeCompletedData<T extends ChallengeType> = {
   [ChallengeType.PHONE_VERIFICATION]: PhoneVerification.OnChallengeCompletedData;
   [ChallengeType.EMAIL_VERIFICATION]: EmailVerification.OnChallengeCompletedData;
   [ChallengeType.BLOCK_SESSION]: never;
+  [ChallengeType.FORCE_PASSWORDLESS_LOGIN]: never;
   [ChallengeType.BIOMETRIC]: Biometric.OnChallengeCompletedData;
+  [ChallengeType.CAPTCHA_V2]: CaptchaV2.OnChallengeCompletedData;
+  [ChallengeType.TURNSTILE]: Turnstile.OnChallengeCompletedData;
 }[T];
 
 /**
@@ -63,7 +68,7 @@ export type ChallengeParameters = {
  * The type of `renderChallengeFromQueryParameters`.
  */
 export type RenderChallengeFromQueryParameters = (
-  challengeParameters: ChallengeParameters
+  challengeParameters: ChallengeParameters,
 ) => Promise<boolean>;
 
 /**

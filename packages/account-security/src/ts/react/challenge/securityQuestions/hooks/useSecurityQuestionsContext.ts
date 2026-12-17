@@ -1,5 +1,5 @@
-import { useContext } from 'react';
-import { SecurityQuestionsContext } from '../store/contextProvider';
+import { useContext } from "react";
+import { SecurityQuestionsContext } from "../store/contextProvider";
 
 /**
  * A wrapper around `useContext` for the prompt state, which throws if the
@@ -12,7 +12,7 @@ import { SecurityQuestionsContext } from '../store/contextProvider';
 const useSecurityQuestionsContext: () => SecurityQuestionsContext = () => {
   const context = useContext(SecurityQuestionsContext);
   if (context === null) {
-    throw new Error('SecurityQuestionsContext was not provided in the current scope');
+    throw new Error("SecurityQuestionsContext was not provided in the current scope");
   }
 
   return context;

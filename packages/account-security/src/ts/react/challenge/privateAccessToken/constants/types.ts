@@ -4,5 +4,5 @@
 export enum AnswerState {
   INITIAL,
   COMPLETED_ERROR,
-  COMPLETED_SUCCESS
+  COMPLETED_SUCCESS,
 }

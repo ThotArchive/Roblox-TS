@@ -3,11 +3,12 @@
 // the types for the public interface separate in order to avoid compilation
 // errors arising from the strict mode mismatch.
 
-import * as CaptchaInterface from '../../../captcha/interface';
-import * as ProofOfSpaceInterface from '../../../proofOfSpace/interface';
-import * as RostileInterface from '../../../rostile/interface';
-import * as TwoStepVerificationInterface from '../../../twoStepVerification/interface';
-import * as DelayInterface from '../../../twoStepVerification/delay';
+import * as CaptchaInterface from "../../../captcha/interface";
+import { CaptchaMode } from "../../../captchaV2/interface";
+import * as ProofOfSpaceInterface from "../../../proofOfSpace/interface";
+import * as RostileInterface from "../../../rostile/interface";
+import * as TwoStepVerificationInterface from "../../../twoStepVerification/interface";
+import * as DelayInterface from "../../../twoStepVerification/delay";
 
 /**
  * The challenge metadata type that all other metadata types share in common.
@@ -17,13 +18,13 @@ export type Shared = {
     shouldAnalyze?: boolean;
     genericChallengeId?: string;
     useContinueMode?: boolean;
-    delayParameters?: DelayInterface.DelayParameters | null
+    delayParameters?: DelayInterface.DelayParameters | null;
   };
 };
 
 export enum FrictionContext {
-  ZERO = 'FRICTION_CONTEXT_INVALID',
-  ONE = 'FRICTION_CONTEXT_ONE'
+  ZERO = "FRICTION_CONTEXT_INVALID",
+  ONE = "FRICTION_CONTEXT_ONE",
 }
 
 /**
@@ -145,5 +146,35 @@ export type EmailVerification = {
  * custom properties added by clients.
  */
 export type BlockSession = {
+  challengeId: string;
+} & Shared;
+
+/**
+ * The challenge metadata type returned by the GCS for `ForcePasswordlessLogin` with
+ * optional copy overrides. Its challenge ID is carried in the response header.
+ */
+export type ForcePasswordlessLogin = {
+  headerTranslationKey?: string;
+  bodyTranslationKey?: string;
+  actionTranslationKey?: string;
+} & Shared;
+
+/**
+ * The challenge metadata type returned by the GCS for `CaptchaV2` with any
+ * custom properties added by clients.
+ */
+export type CaptchaV2 = {
+  challengeId: string;
+  // Optional JSON key `mode`; may be absent.
+  mode?: CaptchaMode;
+  // Optional JSON key `actionType`; the canonical action that trigered the challenge.
+  actionType?: string;
+} & Shared;
+
+/**
+ * The challenge metadata type returned by the GCS for `Turnstile` with any
+ * custom properties added by clients.
+ */
+export type Turnstile = {
   challengeId: string;
 } & Shared;

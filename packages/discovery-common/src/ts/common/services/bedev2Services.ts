@@ -36,16 +36,12 @@ import {
 import { TPageType } from "../types/bedev1Types";
 import { TDeviceFeatures } from "../utils/deviceFeaturesUtils";
 import { getInputUniverseIdsRequestParam } from "../utils/parsingUtils";
-import { TOmniRecommendationSduiTree, TSduiPageResponseData } from "../../sdui/system/SduiTypes";
+import { TOmniRecommendationSduiTree } from "../../sdui/system/SduiTypes";
 
 export type TGetOmniRecommendationsResponse = {
   sorts: TOmniRecommendationSort[];
   sdui?: TOmniRecommendationSduiTree;
 } & TGetOmniRecommendationsMetadataResponse;
-
-export type TLandingPageResponse = {
-  sdui: TSduiPageResponseData;
-};
 
 const getExperimentationValues = async <T extends Record<string, number | string | boolean>>(
   layerName: string,
@@ -70,21 +66,6 @@ const getExperimentationValues = async <T extends Record<string, number | string
   } catch {
     return defaultValues;
   }
-};
-
-export const getLandingPageData = async (
-  pageSlug: string,
-  sessionId: string,
-): Promise<TLandingPageResponse> => {
-  const params = {
-    pageSlug,
-    sessionId,
-  };
-  const { data } = await http.get<TLandingPageResponse>(
-    bedev2Constants.url.getLandingPageData(),
-    params,
-  );
-  return data;
 };
 
 export const getOmniRecommendations = async (
@@ -143,13 +124,15 @@ export const getOmniRecommendationsMetadata = async (
 export const getOmniSearch = async (
   searchQuery: string,
   pageToken: string,
-  sessionId: string,
+  tabSpecificSessionId: string,
   pageType: string,
+  omniSearchSessionId: string,
 ): Promise<TGetOmniSearchParsedResponse> => {
   const { data } = await http.get<TGetOmniSearchResponse>(bedev2Constants.url.getOmniSearch, {
     searchQuery,
     pageToken,
-    sessionId,
+    globalSessionId: omniSearchSessionId,
+    sessionId: tabSpecificSessionId,
     pageType,
   });
 
@@ -299,8 +282,9 @@ const getProfiles = async (userIds: number[]): Promise<TGetProfilesResponse> => 
 
 const getSearchLandingRecommendations = async (
   sessionId: string,
+  deviceFeatures?: TDeviceFeatures,
 ): Promise<TExploreApiSortsResponse> => {
-  const params = { sessionId };
+  const params = { sessionId, ...deviceFeatures };
   const { data } = await http.get<TExploreApiSortsResponse>(
     bedev2Constants.url.getSearchLandingPage,
     params,
@@ -381,7 +365,6 @@ export default {
   getOmniSearch,
   getExploreSorts,
   getExploreSortContents,
-  getLandingPageData,
   postUserSignal,
   getThumbnailForAsset,
   getGuacAppPolicyBehaviorData,

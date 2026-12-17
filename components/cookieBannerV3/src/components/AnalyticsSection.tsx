@@ -73,6 +73,10 @@ const AnalyticsSection = ({
         cookieName={consentToolConstants.RBXSource.cookieName}
         description={translate(consentToolConstants.RBXSource.description)}
       />
+      <CookieItem
+        cookieName={consentToolConstants.RBXSessionTracking.cookieName}
+        description={translate(consentToolConstants.RBXSessionTracking.description)}
+      />
     </div>
   );
 

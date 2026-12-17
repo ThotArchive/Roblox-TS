@@ -1,24 +1,30 @@
-import React, { useState } from 'react';
-import { Modal } from 'react-style-guide';
-import * as PromptAssignments from '../../../../common/request/types/promptAssignments';
-import { FooterButtonConfig, FragmentModalFooter } from '../../../common/modalFooter';
-import { FragmentModalHeader, HeaderButtonType } from '../../../common/modalHeader';
-import { LOG_PREFIX } from '../../app.config';
-import { ModalFragmentProps } from '../../constants/types';
-import useAccountSecurityPromptContext from '../../hooks/useAccountSecurityPromptContext';
-import { AccountSecurityPromptActionType } from '../../store/action';
-import ModalState from '../../store/modalState';
+import React, { useState } from "react";
+import { DialogBody, ProgressCircle } from "@rbx/foundation-ui";
+import * as PromptAssignments from "../../../../common/request/types/promptAssignments";
+import {
+  AccountSecurityDialogFooter,
+  FooterButtonConfig,
+} from "../../../common/accountSecurityDialogFooter";
+import {
+  AccountSecurityDialogHeader,
+  HeaderButtonType,
+} from "../../../common/accountSecurityDialogHeader";
+import { LOG_PREFIX } from "../../app.config";
+import { ModalFragmentProps } from "../../constants/types";
+import useAccountSecurityPromptContext from "../../hooks/useAccountSecurityPromptContext";
+import { AccountSecurityPromptActionType } from "../../store/action";
+import ModalState from "../../store/modalState";
 
 /**
  * The dismiss forever confirmation page of either flow (logic switched based
  * on flow type).
  */
 const ModalDismissConfirmation: React.FC<ModalFragmentProps> = ({
-  closeModal
+  closeModal,
 }: ModalFragmentProps) => {
   const {
     state: { promptAssignment, resources, requestService },
-    dispatch
+    dispatch,
   } = useAccountSecurityPromptContext();
 
   /*
@@ -35,15 +41,15 @@ const ModalDismissConfirmation: React.FC<ModalFragmentProps> = ({
     setRequestInFlight(true);
     const result = await requestService.promptAssignments.updateForCurrentUser(
       PromptAssignments.UpdateAction.DISABLE_PROMPT,
-      promptAssignment.promptType
+      promptAssignment.promptType,
     );
     if (result.isError) {
       setRequestInFlight(false);
       // eslint-disable-next-line no-console
       console.warn(
         LOG_PREFIX,
-        'Disabling prompt failed with error',
-        result.error && PromptAssignments.PromptAssignmentsError[result.error]
+        "Disabling prompt failed with error",
+        result.error && PromptAssignments.PromptAssignmentsError[result.error],
       );
       return;
     }
@@ -54,7 +60,7 @@ const ModalDismissConfirmation: React.FC<ModalFragmentProps> = ({
   const abortAction = () => {
     dispatch({
       type: AccountSecurityPromptActionType.SET_MODAL_STATE,
-      modalState: ModalState.CHANGE_PASSWORD_INTRO
+      modalState: ModalState.CHANGE_PASSWORD_INTRO,
     });
   };
 
@@ -70,19 +76,19 @@ const ModalDismissConfirmation: React.FC<ModalFragmentProps> = ({
     content: abortActionText,
     label: abortActionText,
     enabled: !requestInFlight,
-    action: abortAction
+    action: abortAction,
   };
 
   const negativeButton: FooterButtonConfig = {
     // Show a spinner as the button content when a request is in flight.
     content: requestInFlight ? (
-      <span className='spinner spinner-xs spinner-no-margin' />
+      <ProgressCircle variant="Indeterminate" size="Small" ariaLabel={confirmActionText} />
     ) : (
       confirmActionText
     ),
     label: confirmActionText,
     enabled: !requestInFlight,
-    action: dismissForever
+    action: dismissForever,
   };
 
   /*
@@ -91,18 +97,21 @@ const ModalDismissConfirmation: React.FC<ModalFragmentProps> = ({
 
   return (
     <React.Fragment>
-      <FragmentModalHeader
+      <AccountSecurityDialogHeader
         headerText={resources.Header.AreYouSure}
         buttonType={HeaderButtonType.HIDDEN}
         buttonAction={closeModal}
         buttonEnabled
         headerInfo={null}
       />
-      <Modal.Body>
-        <div className='modal-lock-icon' />
+      <DialogBody>
+        <div className="modal-lock-icon" />
         <p>{bodyMessage}</p>
-      </Modal.Body>
-      <FragmentModalFooter positiveButton={positiveButton} negativeButton={negativeButton} />
+      </DialogBody>
+      <AccountSecurityDialogFooter
+        positiveButton={positiveButton}
+        negativeButton={negativeButton}
+      />
     </React.Fragment>
   );
 };

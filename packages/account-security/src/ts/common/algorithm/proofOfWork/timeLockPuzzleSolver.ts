@@ -1,4 +1,4 @@
-import bigInt, { BigInteger } from 'big-integer';
+import bigInt, { BigInteger } from "big-integer";
 
 // The compute resolution used to report the progress. Resolution 100 will
 // report progress every 1%.
@@ -79,7 +79,7 @@ export class TimeLockPuzzleSolver {
   runAsync(
     inProgressCallback: ProgressReportCallback,
     answerCallback: AnswerCallback,
-    yieldAfterIterations?: number
+    yieldAfterIterations?: number,
   ): void {
     const runIterations = () => {
       this.doRepeatedSquaring(yieldAfterIterations || DEFAULT_YIELD_AFTER_ITERATIONS);
@@ -100,7 +100,7 @@ export class TimeLockPuzzleSolver {
 
   doRepeatedSquaring(iterations?: number): void {
     const targetT =
-      typeof iterations !== 'undefined' ? Math.min(this.t, this.curT + iterations) : this.t;
+      typeof iterations !== "undefined" ? Math.min(this.t, this.curT + iterations) : this.t;
     for (; this.curT < targetT; this.curT += 1) {
       this.curBase = this.curBase.square().mod(this.n);
     }

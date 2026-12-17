@@ -1,18 +1,20 @@
-import React, { Fragment, useState } from 'react';
-import * as PromptAssignments from '../../../common/request/types/promptAssignments';
-import { DisplayType, PromptType } from '../../../common/request/types/promptAssignments';
+import React, { Fragment, useState } from "react";
+import { Button, Icon, ProgressCircle } from "@rbx/foundation-ui";
+import { window } from "@rbx/core-lib/browser";
+import * as PromptAssignments from "../../../common/request/types/promptAssignments";
+import { DisplayType, PromptType } from "../../../common/request/types/promptAssignments";
 import {
   ACCOUNT_SETTINGS_SECURITY_PATH,
   AUTH_REDIRECT_URL_SIGNIFIER,
   CHANGE_PASSWORD_BANNER_SUPPORT_URL,
   EMAIL_HIGHLIGHT_REDIRECT_URL_SIGNIFIER,
   LOG_PREFIX,
-  TWO_STEP_SUPPORT_URL
-} from '../app.config';
-import useAccountSecurityPromptContext from '../hooks/useAccountSecurityPromptContext';
-import { AccountSecurityPromptActionType } from '../store/action';
-import ModalState from '../store/modalState';
-import { getDaysRemainingToForceReset } from './commonHelpers';
+  TWO_STEP_SUPPORT_URL,
+} from "../app.config";
+import useAccountSecurityPromptContext from "../hooks/useAccountSecurityPromptContext";
+import { AccountSecurityPromptActionType } from "../store/action";
+import ModalState from "../store/modalState";
+import { getDaysRemainingToForceReset } from "./commonHelpers";
 
 /**
  * The banner component for both prompt types.
@@ -20,7 +22,7 @@ import { getDaysRemainingToForceReset } from './commonHelpers';
 const BannerAccountSecurity: React.FC = () => {
   const {
     state: { promptAssignment, resources, requestService },
-    dispatch
+    dispatch,
   } = useAccountSecurityPromptContext();
 
   /*
@@ -37,15 +39,15 @@ const BannerAccountSecurity: React.FC = () => {
     setRequestInFlight(true);
     const result = await requestService.promptAssignments.updateForCurrentUser(
       PromptAssignments.UpdateAction.DISABLE_PROMPT,
-      promptAssignment.promptType
+      promptAssignment.promptType,
     );
     if (result.isError) {
       setRequestInFlight(false);
       // eslint-disable-next-line no-console
       console.warn(
         LOG_PREFIX,
-        'Disabling prompt failed with error',
-        result.error && PromptAssignments.PromptAssignmentsError[result.error]
+        "Disabling prompt failed with error",
+        result.error && PromptAssignments.PromptAssignmentsError[result.error],
       );
     }
     dispatch({ type: AccountSecurityPromptActionType.DISMISS_FOREVER });
@@ -55,15 +57,15 @@ const BannerAccountSecurity: React.FC = () => {
     setRequestInFlight(true);
     const result = await requestService.promptAssignments.updateForCurrentUser(
       PromptAssignments.UpdateAction.DISMISS_PROMPT,
-      promptAssignment.promptType
+      promptAssignment.promptType,
     );
     if (result.isError) {
       setRequestInFlight(false);
       // eslint-disable-next-line no-console
       console.warn(
         LOG_PREFIX,
-        'Dismissing prompt failed with error',
-        result.error && PromptAssignments.PromptAssignmentsError[result.error]
+        "Dismissing prompt failed with error",
+        result.error && PromptAssignments.PromptAssignmentsError[result.error],
       );
     }
     dispatch({ type: AccountSecurityPromptActionType.DISMISS_TEMPORARY });
@@ -72,7 +74,7 @@ const BannerAccountSecurity: React.FC = () => {
   const startDismissForever = (): void => {
     dispatch({
       type: AccountSecurityPromptActionType.SET_MODAL_STATE,
-      modalState: ModalState.CHANGE_PASSWORD_DISMISS_CONFIRMATION
+      modalState: ModalState.CHANGE_PASSWORD_DISMISS_CONFIRMATION,
     });
   };
 
@@ -97,18 +99,21 @@ const BannerAccountSecurity: React.FC = () => {
     ) {
       await dismissForever();
       // The `_self` target opens the redirect URL in the current page.
-      window.open(ACCOUNT_SETTINGS_SECURITY_PATH + AUTH_REDIRECT_URL_SIGNIFIER, '_self');
+      window?.open(ACCOUNT_SETTINGS_SECURITY_PATH + AUTH_REDIRECT_URL_SIGNIFIER, "_self");
     } else if (promptAssignment.promptType === PromptType.BROADER_AUTHENTICATOR_UPSELL) {
       dispatch({
         type: AccountSecurityPromptActionType.SET_MODAL_STATE,
-        modalState: ModalState.AUTHENTICATOR_UPSELL_OPENING
+        modalState: ModalState.AUTHENTICATOR_UPSELL_OPENING,
       });
     } else if (promptAssignment.promptType === PromptType.EMAIL_2SV_UPSELL) {
-      window.open(ACCOUNT_SETTINGS_SECURITY_PATH + EMAIL_HIGHLIGHT_REDIRECT_URL_SIGNIFIER, '_self');
+      window?.open(
+        ACCOUNT_SETTINGS_SECURITY_PATH + EMAIL_HIGHLIGHT_REDIRECT_URL_SIGNIFIER,
+        "_self",
+      );
     } else {
       dispatch({
         type: AccountSecurityPromptActionType.SET_MODAL_STATE,
-        modalState: ModalState.CHANGE_PASSWORD_INTRO
+        modalState: ModalState.CHANGE_PASSWORD_INTRO,
       });
     }
   };
@@ -121,7 +126,7 @@ const BannerAccountSecurity: React.FC = () => {
   const showUpsellIcon = [
     PromptType.BROADER_AUTHENTICATOR_UPSELL.toString(),
     PromptType.ACCOUNT_RESTORES_POLICY_UPDATE_V3.toString(),
-    PromptType.EMAIL_2SV_UPSELL.toString()
+    PromptType.EMAIL_2SV_UPSELL.toString(),
   ].includes(promptAssignment.promptType.toString());
   let showAlertIcon = !showUpsellIcon;
   let showPrimaryButton =
@@ -134,7 +139,7 @@ const BannerAccountSecurity: React.FC = () => {
     PromptType.ACCOUNT_RESTORES_POLICY_UPDATE_V2.toString(),
     PromptType.ACCOUNT_RESTORES_POLICY_UPDATE_V3.toString(),
     PromptType.BROADER_AUTHENTICATOR_UPSELL.toString(),
-    PromptType.EMAIL_2SV_UPSELL.toString()
+    PromptType.EMAIL_2SV_UPSELL.toString(),
   ].includes(promptAssignment.promptType.toString());
 
   // Override buttons and iconography for generic prompt types.
@@ -166,13 +171,13 @@ const BannerAccountSecurity: React.FC = () => {
     switch (promptAssignment.metadata.displayType) {
       case DisplayType.TEXT_ONLY_BANNER: {
         bannerHeader = resources.Description.GenericTextOnlyBanner(
-          promptAssignment.metadata.headerResource
+          promptAssignment.metadata.headerResource,
         );
         break;
       }
       // Should not be possible.
       default: {
-        bannerHeader = '';
+        bannerHeader = "";
       }
     }
   } else {
@@ -207,46 +212,47 @@ const BannerAccountSecurity: React.FC = () => {
       }
       // Should not be possible.
       default: {
-        bannerHeader = '';
+        bannerHeader = "";
       }
     }
   }
 
-  // IMPORTANT: Do not inject user input into this variable; this content is
-  // rendered as HTML.
-  let bannerDescription: string;
+  let bannerDescription: React.ReactNode;
 
   // Compute banner body:
   if (promptAssignment.isGeneric) {
     switch (promptAssignment.metadata.displayType) {
       case DisplayType.TEXT_ONLY_BANNER: {
         bannerDescription = resources.Header.GenericTextOnlyBanner(
-          promptAssignment.metadata.bodyResource
+          promptAssignment.metadata.bodyResource,
         );
         break;
       }
       // Should not be possible.
       default: {
-        bannerDescription = '';
+        bannerDescription = "";
       }
     }
   } else {
     switch (promptAssignment.promptType) {
       case PromptType.ACCOUNT_RESTORES_POLICY_UPDATE: {
         const accountRestoresDate = new Date(
-          promptAssignment.metadata.accountRestoresPolicyEffectiveTimestamp
+          promptAssignment.metadata.accountRestoresPolicyEffectiveTimestamp,
         );
         // Produces Jan 20, 2022 format. This link provides some context:
         // https://medium.com/swlh/use-tolocaledatestring-to-format-javascript-dates-2959108ea020
-        const dateOptions = { year: 'numeric', month: 'short', day: 'numeric' } as const;
+        const dateOptions = { year: "numeric", month: "short", day: "numeric" } as const;
         // `undefined` uses the browser language, which is what we want.
         const accountRestoresDateDescription = accountRestoresDate.toLocaleDateString(
           undefined,
-          dateOptions
+          dateOptions,
         );
-        bannerDescription = `${resources.Description.AccountRestoresPolicyWithDate(
-          accountRestoresDateDescription
-        )} ${resources.Description.AuthenticatorSetupPrompt(TWO_STEP_SUPPORT_URL)}`;
+        bannerDescription = (
+          <React.Fragment>
+            {resources.Description.AccountRestoresPolicyWithDate(accountRestoresDateDescription)}{" "}
+            {resources.Description.AuthenticatorSetupPrompt(TWO_STEP_SUPPORT_URL)}
+          </React.Fragment>
+        );
         break;
       }
       case PromptType.ACCOUNT_RESTORES_POLICY_UPDATE_V2: {
@@ -255,7 +261,7 @@ const BannerAccountSecurity: React.FC = () => {
       }
       case PromptType.ACCOUNT_RESTORES_POLICY_UPDATE_V3: {
         bannerDescription = resources.Description.AccountRestoresPolicyUpdateV3(
-          ACCOUNT_SETTINGS_SECURITY_PATH
+          ACCOUNT_SETTINGS_SECURITY_PATH,
         );
         break;
       }
@@ -264,11 +270,15 @@ const BannerAccountSecurity: React.FC = () => {
         break;
       }
       case PromptType.CHANGE_PASSWORD__BREACHED_CREDENTIAL: {
-        bannerDescription = `${
-          resources.Description.ChangeYourPasswordImmediately
-        } ${resources.Description.NoChangeForceReset(
-          getDaysRemainingToForceReset(promptAssignment.metadata.forceResetTimestamp)
-        )} ${resources.Description.LearnMoreHere(CHANGE_PASSWORD_BANNER_SUPPORT_URL)}`;
+        bannerDescription = (
+          <React.Fragment>
+            {resources.Description.ChangeYourPasswordImmediately}{" "}
+            {resources.Description.NoChangeForceReset(
+              getDaysRemainingToForceReset(promptAssignment.metadata.forceResetTimestamp),
+            )}{" "}
+            {resources.Description.LearnMoreHere(CHANGE_PASSWORD_BANNER_SUPPORT_URL)}
+          </React.Fragment>
+        );
         break;
       }
       case PromptType.BROADER_AUTHENTICATOR_UPSELL: {
@@ -277,20 +287,20 @@ const BannerAccountSecurity: React.FC = () => {
       }
       case PromptType.EMAIL_2SV_UPSELL: {
         bannerDescription = resources.Description.Email2SVUpsellMessageBody(
-          ACCOUNT_SETTINGS_SECURITY_PATH
+          ACCOUNT_SETTINGS_SECURITY_PATH,
         );
         break;
       }
       // Should not be possible.
       default: {
-        bannerDescription = '';
+        bannerDescription = "";
       }
     }
   }
 
   // Now that translations are purely statically bundled this is actually possible if someone
   // tries to return a generic prompt that is missing a translation resource.
-  if (bannerHeader === '' || bannerDescription === '') {
+  if (bannerHeader === "" || bannerDescription === "" || bannerDescription == null) {
     return <React.Fragment />;
   }
 
@@ -299,72 +309,83 @@ const BannerAccountSecurity: React.FC = () => {
    */
 
   return (
-    <div className='security-banner-wrapper'>
-      <div className='security-banner'>
-        <div className='banner-start'>
+    <div className="security-banner-wrapper">
+      <div className="security-banner" data-testid="account-security-banner">
+        <div className="banner-start">
           {showAlertIcon && (
-            <div className='banner-icon'>
-              <div className='icon-warning' />
+            <div className="banner-icon">
+              <Icon name="icon-regular-triangle-exclamation" className="banner-warning-icon" />
             </div>
           )}
-          {showUpsellIcon && <div className='banner-icon-lock' />}
-          <div className='banner-content'>
-            <h2 className='banner-header'>{bannerHeader}</h2>
-            <div
-              className='banner-description'
-              // We need to do this since the translated text injects tags.
-              // There should be no vulnerability since we control the
-              // translated text.
-              // eslint-disable-next-line react/no-danger
-              dangerouslySetInnerHTML={{ __html: bannerDescription }}
-            />
+          {showUpsellIcon && <div className="banner-icon-lock" />}
+          <div className="banner-content">
+            <h2 className="banner-header padding-bottom-xsmall text-heading-small max-[767px]:text-title-large">
+              {bannerHeader}
+            </h2>
+            <div className="banner-description text-body-large max-[767px]:text-body-small">
+              {bannerDescription}
+            </div>
           </div>
           {showDismissButton && (
             <button
-              type='button'
-              className='close banner-close'
+              type="button"
+              className="banner-close flex bg-none stroke-none padding-none"
               aria-label={resources.Action.RemindMeLater}
-              onClick={dismissTemporary}>
-              <span className='icon-close' />
+              onClick={dismissTemporary}
+            >
+              <Icon name="icon-regular-x" size="XLarge" />
             </button>
           )}
         </div>
-        <div className='banner-buttons'>
+        <div className="banner-buttons">
           {showSecondaryButton && (
-            <span className='banner-button'>
-              <button
-                type='button'
-                className='btn-secondary-md'
+            <span className="banner-button">
+              <Button
+                variant="Standard"
+                size="Medium"
+                className="!text-label-large max-[991px]:!height-800 max-[767px]:!height-700"
+                data-testid="banner-secondary"
                 aria-label={resources.Action.DismissForever}
                 onClick={startDismissForever}
-                disabled={requestInFlight}>
+                isDisabled={requestInFlight}
+              >
                 {resources.Action.DismissForever}
-              </button>
+              </Button>
             </span>
           )}
           {showPrimaryButton && (
-            <span className='banner-button banner-button-last'>
-              <button
-                type='button'
-                className='btn-cta-md'
+            <span className="banner-button banner-button-last">
+              <Button
+                variant="Emphasis"
+                size="Medium"
+                className="!text-label-large !bg-[var(--color-content-emphasis)] !content-[var(--color-surface-0)] max-[991px]:!height-800 max-[767px]:!height-700"
+                data-testid="banner-primary"
                 aria-label={bannerButtonText}
                 onClick={handleBannerButtonClick}
-                disabled={requestInFlight}>
+                isDisabled={requestInFlight}
+              >
                 {bannerButtonText}
-              </button>
+              </Button>
             </span>
           )}
           {showDismissButton && (
             <Fragment>
               {requestInFlight ? (
-                <span className='banner-close icon-close spinner-circle' />
+                <ProgressCircle
+                  variant="Indeterminate"
+                  size="Small"
+                  ariaLabel={resources.Action.RemindMeLater}
+                  className="banner-close banner-close-progress"
+                />
               ) : (
                 <button
-                  type='button'
-                  className='close banner-close'
+                  type="button"
+                  className="banner-close flex bg-none stroke-none padding-none"
+                  data-testid="banner-close"
                   aria-label={resources.Action.RemindMeLater}
-                  onClick={dismissAccordingToPromptType}>
-                  <span className='icon-close' />
+                  onClick={dismissAccordingToPromptType}
+                >
+                  <Icon name="icon-regular-x" size="XLarge" />
                 </button>
               )}
             </Fragment>
